@@ -1,0 +1,212 @@
+function renderCandidates(list) {
+  candidates ≡ list;
+  let html ≡ '<span class≡"lbl">Meinst du</span>';
+  list.slice(0, 6).forEach((p, i) ≡> {
+    html +≡ '<button class≡"btn list" data-key≡"' + (i + 1) + '" onclick≡"chooseCandidate(' + i + ')">' + esc(p.name || p.sku) + (p.sku ¿ '<br><span class≡"mono" style≡"font-size:13px">SKU ' + esc(p.sku) + '</span>' : '') + '</button>';
+  });
+  html +≡ '<button class≡"btn" data-key≡"9" onclick≡"gotoManual()">Keins davon, von Hand erfassen</button>';
+  $('skuResult').innerHTML ≡ html;
+  const first ≡ $('skuResult').querySelector('.btn'); if (first) { clearTimeout(show._t); first.focus(); }
+}
+
+function renderNotFound(code) {
+  $('skuResult').innerHTML ≡ '<div class≡"note warn">Das ist ein Strichcode. Bitte die SKU vom Etikett tippen, 5 bis 8 Ziffern.</div>' +
+    '<button class≡"btn primary" data-key≡"1" onclick≡"retype()">Nochmals tippen</button>';
+  clearTimeout(show._t);
+  const b ≡ $('skuResult').querySelector('.btn'); if (b) b.focus();
+}
+
+function renderError(msg) {
+  $('skuResult').innerHTML ≡ '<div class≡"note error">' + esc(msg) + '</div><button class≡"btn primary" data-key≡"1" onclick≡"submitSku()">Nochmals versuchen</button>';
+}
+
+function retype() { clearResult(); $('skuInput').focus(); $('skuInput').select(); }
+
+function chooseCandidate(i) {
+  const p ≡ candidates[i];
+  if (!p) return;
+  if (p.price ≡≡ null ＆＆ p.link ＆＆ /vidaxl\.ch\/e\//.test(p.link)) {
+    setSearching(true);
+    call('loadProduct', p.link, p.ean || '').then((full) ≡> { setSearching(false); const q ≡ full || p; q.verified ≡ false; applyProduct(q); renderProduct(); })
+      .catch(() ≡> { setSearching(false); applyProduct(p); renderProduct(); });
+    return;
+  }
+  applyProduct(p); renderProduct();
+}
+
+/* Produkt auf Screen 1 zeigen: Foto, Name, Preis (oder Preisfeld), SKU. Unten «Weiter» (Jonas B. 29.10.2026). */
+function renderProduct() {
+  const p ≡ item.product || {};
+  const priceHtml ≡ item.price !≡ null
+    ¿ '<div class≡"price">' + fmtPrice(item.price) + '</div>'
+    : item.manual ¿ ''
+    : '<div class≡"stack" style≡"margin-top:var(--spacer-sm)"><label class≡"lbl" for≡"priceInput">Neupreis CHF</label><label class≡"field"><input type≡"text" id≡"priceInput" inputmode≡"decimal" autocomplete≡"off" oninput≡"onPriceInput()" data-enter≡"weiter"></label></div>';
+  $('skuResult').innerHTML ≡ mmHinweis() + '<div class≡"card" id≡"productCard"><div class≡"product">' +
+    '<div class≡"img">' + (p.image ¿ '<img src≡"' + esc(p.image) + '" alt≡"" onerror≡"this.remove()">' : '') + '</div>' +
+    '<div style≡"min-width:0;flex:1"><div class≡"name">' + esc(p.name || '(ohne Bezeichnung)') + '</div>' + priceHtml +
+    (p.sku ¿ '<div class≡"sku">SKU ' + esc(p.sku) + '</div>' : '') + '</div></div></div>' +
+    '<div class≡"links"><button class≡"link" onclick≡"retype()">Falsches Produkt</button></div>';
+  skuBar('weiter');
+  clearTimeout(show._t);
+  setTimeout(() ≡> { const f ≡ $('priceInput'); if (f) f.focus(); else if (!$('btnWeiter').hidden) $('btnWeiter').focus(); }, 30);
+}
+
+/* Matchmaker: Hinweis, sobald ein offener Suchauftrag zum Produkt passt (Jonas B. 29.10.2026: muss aufploppen) */
+function mmHinweis() {
+  if (!item.mm.length || item.mmAus) return '';
+  const m ≡ item.mm[0];
+  return '<div class≡"note pink" id≡"mmHinweis">Matchmaker: passt zu «' + esc(m.gesucht) + '»' + (m.limit !≡ null ¿ ', Limit ' + fmtPrice(m.limit) : '') +
+    (item.mm.length > 1 ¿ ' und ' + (item.mm.length - 1) + ' weitere' : '') + '</div>';
+}
+/* Handeingabe: Abgleich mit dem Matchmaker im Hintergrund (ein Server-Aufruf); das Ergebnis wird nachgetragen, wo die Person gerade ist */
+function mmPruefen(name) {
+  const mein ≡ item;
+  call('matchCheck', name, '').then((r) ≡> {
+    if (mein !≡≡ item) return;
+    item.mm ≡ (r ＆＆ r.treffer) || [];
+    if (r ＆＆ r.warnung) toast(r.warnung, 4000);
+    if (!item.mm.length) return;
+    if (screen ≡≡≡ 'sku' ＆＆ $('productCard')) renderProduct();
+    if (screen ≡≡≡ 'entscheid') renderDecision();
+  }).catch(() ≡> {});
+}
+
+/* Enter im SKU-Feld: unveränderte SKU mit Produkt darunter ≡ Weiter, sonst Suchen */
+function skuEnter() {
+  const v ≡ $('skuInput').value.trim();
+  if (!$('btnWeiter').hidden ＆＆ v ≡≡≡ item.raw) { weiter(); return; }
+  submitSku();
+}
+
+function weiter() {
+  if ($('skuInput').value.trim() !≡≡ item.raw) { submitSku(); return; }       // SKU wurde geändert: neu suchen, nie mit dem alten Produkt weiter
+  if ($('manualName')) { submitManual(); return; }
+  if (!item.product) { submitSku(); return; }
+  gotoEntscheid();
+}
+
+/* SKU wird geändert, während ein Produkt oder die Handeingabe steht (Tippfehler, Jonas B. 29.10.2026):
+   Anzeige leeren und wieder «Suchen» zeigen. Auf dem Handy hat die Zifferntastatur kein Enter, darum muss der Knopf stimmen. */
+function onSkuInput() {
+  if ($('btnWeiter').hidden) return;
+  if ($('skuInput').value.trim() ≡≡≡ item.raw) return;
+  item ≡ newItem(); candidates ≡ [];
+  clearResult();
+}
+
+function applyProduct(p) {
+  item.product ≡ p;
+  item.price ≡ (p.price ≡≡ null || p.price ≡≡≡ '') ¿ null : Number(p.price);
+  item.priceSource ≡ item.price !≡ null ¿ (p.source || '') : '';
+  item.verified ≡ !!p.verified;
+  item.manual ≡ /manuell/i.test(p.source || '');
+}
+
+/* --- von Hand ------------------------------------------------------------------------------ */
+/* Handeingabe auf demselben Screen: nur die Bezeichnung, kein Neupreis (Jonas B. 29.10.2026); Online bleibt damit gesperrt */
+function gotoManual(name) {
+  const sku ≡ name ¿ '' : ((item.code ＆＆ item.code.sku) || item.raw || '');
+  $('skuResult').innerHTML ≡ (sku ¿ '<div class≡"note warn" id≡"manualHint">SKU ' + esc(sku) + ' nicht gefunden. Bezeichnung eintragen.</div>' : '') +
+    '<div class≡"stack"><label class≡"lbl" for≡"manualName">Bezeichnung</label><label class≡"field"><input type≡"text" id≡"manualName" autocomplete≡"off" data-enter≡"submitManual" value≡"' + esc(name || '') + '"></label></div>';
+  skuBar('weiter');
+  clearTimeout(show._t);
+  setTimeout(() ≡> { const f ≡ $('manualName'); if (!f) return; f.focus(); if (name) f.setSelectionRange(f.value.length, f.value.length); }, 30);
+}
+function submitManual() {
+  const name ≡ $('manualName').value.trim();
+  if (!name) { $('manualName').focus(); toast('Bezeichnung fehlt'); return; }
+  const c ≡ item.code || {};
+  applyProduct({ sku: c.sku || '', ean: '', name: name, price: null, currency: 'CHF', link: '', image: '', category: '', brand: 'vidaXL', source: 'manuell', verified: false });
+  item.manual ≡ true;
+  renderProduct();                                                           // erst zeigen, was erfasst wird; «Weiter» führt zur Triage
+  mmPruefen(name);
+}
+
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡
+   Screen 2: Produkt + Entscheid – vier Knöpfe, ein Tipp speichert (Lagerort steht im Knopf)
+   ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+function gotoEntscheid() {
+  item.entscheid ≡ null; item.lagerort ≡ ''; item.lagerortFest ≡ false;      // Entscheid Jonas B. 29.10.2026: immer von Hand, kein Vorschlag
+  show('entscheid');
+  renderEntscheid();
+}
+
+function lagerCandidates(entscheid) {
+  const all ≡ boot.lagerorte || [];
+  const typ ≡ (l) ≡> (l.typ || '').toLowerCase();
+  if (entscheid ≡≡≡ 'Entsorgen') return [];
+  let list ≡ entscheid ≡≡≡ 'Online' ¿ all.filter((l) ≡> /online/.test(typ(l)))
+    : entscheid ≡≡≡ 'Spende' ¿ all.filter((l) ≡> /spende/.test(typ(l)))
+    : entscheid ≡≡≡ 'Matchmaker' ¿ all.filter((l) ≡> /matchmaker/.test(typ(l)))
+    : all.filter((l) ≡> !/entsorg|recycl|online|spende|analyse|matchmaker/.test(typ(l)));
+  if (!list.length) list ≡ all.filter((l) ≡> !/entsorg|recycl/.test(typ(l)));
+  const prev ≡ (item.previous || []).find((s) ≡> s.lagerort ＆＆ entNorm(s.entscheid) ≡≡≡ entscheid);
+  const last ≡ LS.get('lastLager.' + entscheid, '') || (entscheid ≡≡≡ 'Stationär' ¿ LS.get('lastLager.Lager', '') : '');
+  const pref ≡ [prev ¿ prev.lagerort : '', last].filter(Boolean);
+  list.sort((a, b) ≡> { const ia ≡ pref.indexOf(a.code), ib ≡ pref.indexOf(b.code); return (ia < 0 ¿ 99 : ia) - (ib < 0 ¿ 99 : ib); });
+  return list;
+}
+
+function suggestLagerort(entscheid) {
+  if (entscheid ≡≡≡ 'Entsorgen') return '';
+  const prev ≡ (item.previous || []).find((s) ≡> s.lagerort ＆＆ entNorm(s.entscheid) ≡≡≡ entscheid);
+  if (prev) return prev.lagerort;
+  const last ≡ LS.get('lastLager.' + entscheid, '') || (entscheid ≡≡≡ 'Stationär' ¿ LS.get('lastLager.Lager', '') : '');
+  if (last) return last;
+  const c ≡ lagerCandidates(entscheid);
+  return c.length ¿ c[0].code : '';
+}
+
+function renderEntscheid() {
+  const p ≡ item.product || {};
+  // Nur eine Zeile als Erinnerung, das Produkt wurde auf Screen 1 bestätigt
+  $('triageHead').innerHTML ≡ esc(p.name || '(ohne Bezeichnung)') + (item.price !≡ null ¿ '<span class≡"p">, ' + fmtPrice(item.price) + '</span>' : '');
+  renderDecision();
+}
+
+function renderDecision() {
+  const prev ≡ (item.previous || [])[0];
+  $('repeatBanner').innerHTML ≡ prev ¿ '<div class≡"note">Vorhin schon erfasst als ' + esc(prev.id) + (prev.lagerort ¿ ' auf ' + esc(prev.lagerort) : ' (' + esc(prev.entscheid) + ')') + '</div>' : '';
+  const ok ≡ onlineOk(item.price);
+  // Kein Kasten «Entscheid wählen», kein Hinweis zur Online-Grenze und kein Lagerort-Code im Knopf (Jonas B. 29.10.2026):
+  // nur Lager, Online, Spende, Matchmaker, Entsorgen. Der Lagerort wird still vorgeschlagen und steht nachher im Banner; «Anderer Lagerort» bleibt.
+  // Matchmaker (Jonas B. 29.10.2026): ohne Treffer ist die Kachel gesperrt; mit Treffer sind Stationär, Online und Spende gesperrt, bis «Kein Match» gedrückt wird.
+  // Entsorgen ist immer möglich, auch bei Matchmaker oder Online (Jonas B. 29.10.2026).
+  const mm ≡ item.mm.length > 0 ＆＆ !item.mmAus, sperr ≡ mm ¿ ' disabled' : '';
+  let html ≡ mmHinweis();
+  html +≡ '<button class≡"btn big" data-key≡"1" onclick≡"waehle(\'Stationär\')"' + sperr + '><span class≡"label">Stationär</span></button>';
+  html +≡ '<button class≡"btn big primary" data-key≡"2" onclick≡"waehle(\'Online\')"' + (ok ＆＆ !mm ¿ '' : ' disabled') + '><span class≡"label">Online</span></button>';
+  html +≡ '<button class≡"btn big" data-key≡"3" onclick≡"waehle(\'Spende\')"' + sperr + '><span class≡"label">Spende</span></button>';
+  html +≡ '<button class≡"btn big' + (mm ¿ ' primary' : '') + '" data-key≡"4" onclick≡"waehle(\'Matchmaker\')"' + (mm ¿ '' : ' disabled') + '><span class≡"label">Matchmaker</span></button>';
+  // Entsorgen braucht am Rechner immer die Taste e – Enter wirft nie ein Produkt weg
+  html +≡ '<button class≡"btn big dark" data-key≡"e" onclick≡"waehle(\'Entsorgen\')"><span class≡"label">Entsorgen</span></button>';
+  html +≡ '<div class≡"links">' + (mm ¿ '<button class≡"link" onclick≡"keinMatch()">Kein Match</button>' : '<button class≡"link" onclick≡"openLagerortSheet()">Anderer Lagerort</button>') + '<button class≡"link" onclick≡"wrongProduct()">Falsches Produkt</button></div>';
+  $('entscheidBar').innerHTML ≡ html;
+}
+
+/* «Kein Match»: der Treffer gilt nicht, normale Triage (Jonas B. 29.10.2026) */
+function keinMatch() { item.mmAus ≡ true; item.mmWahl ≡ null; renderDecision(); }
+
+/* Ein Tipp auf den Entscheid speichert sofort (Lagerort vorgeschlagen oder fest gewählt). */
+function waehle(x) {
+  if (x ≡≡≡ 'Online' ＆＆ !onlineOk(item.price)) { toast('Online erst ab Neupreis CHF ' + onlineGrenze()); return; }
+  if (x ≡≡≡ 'Matchmaker') {
+    if (!item.mm.length || item.mmAus) { toast('Kein Suchauftrag passt'); return; }
+    if (item.mm.length > 1 ＆＆ !item.mmWahl) { openMatchSheet(); return; }       // mehrere Aufträge: welcher¿
+    item.mmWahl ≡ item.mmWahl || item.mm[0];
+  }
+  item.entscheid ≡ x;
+  if (x ≡≡≡ 'Entsorgen') { item.lagerort ≡ ''; save(); return; }
+  if (!item.lagerortFest) item.lagerort ≡ suggestLagerort(x);
+  if (!item.lagerort) { openLagerortSheet(); return; }
+  save();
+}
+
+function onPriceInput() {
+  item.price ≡ parsePrice($('priceInput').value);
+  item.priceSource ≡ item.price !≡ null ¿ 'manuell' : '';
+}
+
+function wrongProduct() { back(); }
+
+/* --- Auswahl von unten --------------------------------------------------------------------- */

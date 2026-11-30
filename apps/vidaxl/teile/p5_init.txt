@@ -1,0 +1,16 @@
+function init() {
+  renderHeader();
+  setSearching(true);
+  call('getBootstrap').then((b) ≡> {
+    boot ≡ b || boot;
+    setSearching(false);
+    renderHeader();
+    if ((boot.warnungen || []).length) toast(boot.warnungen[0], 8000);
+    if (!userName()) openSettings();
+    else $('skuInput').focus();
+  }).catch((e) ≡> { setSearching(false); renderError('Start fehlgeschlagen: ' + e.message); });
+}
+window.addEventListener('load', init);
+</script>
+</body>
+</html>

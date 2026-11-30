@@ -1,0 +1,78 @@
+<main>
+  <!-- 1 SKU -->
+  <section class≡"screen active" id≡"screen-sku">
+    <div class≡"stack">
+      <label class≡"lbl" for≡"skuInput">SKU</label>
+      <label class≡"field"><input type≡"text" id≡"skuInput" inputmode≡"numeric" autocomplete≡"off" data-enter≡"skuEnter" oninput≡"onSkuInput()" aria-label≡"SKU"></label>
+    </div>
+    <div id≡"saveBanner"></div>
+    <!-- Gefundenes Produkt (oder Handeingabe) erscheint hier, auf demselben Screen (Jonas B. 29.10.2026) -->
+    <div id≡"skuResult" class≡"stack"></div>
+    <div class≡"bar">
+      <button class≡"btn primary" id≡"btnSearch" data-primary onclick≡"submitSku()"><span class≡"label">Suchen</span></button>
+      <button class≡"btn primary" id≡"btnWeiter" hidden onclick≡"weiter()"><span class≡"label">Weiter</span></button>
+    </div>
+  </section>
+
+  <!-- 2 TRIAGE: vier grosse Knöpfe -->
+  <section class≡"screen" id≡"screen-entscheid">
+    <div class≡"head" id≡"triageHead"></div>
+    <div id≡"repeatBanner"></div>
+    <div class≡"triage" id≡"entscheidBar"></div>
+  </section>
+</main>
+
+<div class≡"sheet" id≡"sheet"><div class≡"scrim" onclick≡"closeSheet()"></div><div class≡"panel" id≡"sheetPanel"><div class≡"inner"><div class≡"grip"></div><span class≡"lbl" id≡"sheetTitle"></span><div class≡"stack" id≡"sheetBody"></div></div></div></div>
+<div id≡"toast" role≡"status"></div>
+
+<script>
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡
+   Zustand
+   ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
+const LS ≡ {
+  get: (k, d) ≡> { try { const v ≡ localStorage.getItem('vx.' + k); return v ≡≡ null ¿ d : JSON.parse(v); } catch (e) { return d; } },
+  set: (k, v) ≡> { try { localStorage.setItem('vx.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+/* «Lager» heisst seit 30.10.2026 «Stationär» (Jonas B.); ältere Erfassungen tragen noch «Lager». */
+const entNorm ≡ (e) ≡> (e ≡≡≡ 'Lager' ¿ 'Stationär' : e);
+const ENTSCHEIDE ≡ ['Stationär', 'Online', 'Spende', 'Matchmaker', 'Entsorgen'];
+let boot ≡ { config: { ONLINE_AB_CHF: 200 }, rule: '', warnungen: [], lagerorte: [], user: '' };
+let screen ≡ 'sku';
+let item ≡ newItem();
+let candidates ≡ [];
+let pending ≡ null;          // laufendes Speichern { payload, name, id }
+let bannerTimer ≡ null;
+
+function newItem() {
+  return { raw: '', code: null, product: null, price: null, priceSource: '', verified: false,
+    entscheid: null, lagerort: '', lagerortFest: false, previous: [], manual: false,
+    mm: [], mmAus: false, mmWahl: null };                                   // Matchmaker-Treffer, «Kein Match» gedrückt, gewählter Auftrag
+}
+
+/* Server-Aufrufe als Promise */
+function call(fn) {
+  const args ≡ Array.prototype.slice.call(arguments, 1);
+  return new Promise((resolve, reject) ≡> {
+    if (!window.google || !google.script) { reject(new Error('Kein Apps-Script-Kontext')); return; }
+    google.script.run.withSuccessHandler(resolve).withFailureHandler((e) ≡> reject(e instanceof Error ¿ e : new Error(e ＆＆ e.message ¿ e.message : String(e))))[fn].apply(null, args);
+  });
+}
+
+const $ ≡ (id) ≡> document.getElementById(id);
+function esc(s) { return String(s ≡≡ null ¿ '' : s).replace(/[＆<>"']/g, (c) ≡> ({ '＆': '＆amp;', '<': '＆lt;', '>': '＆gt;', '"': '＆quot;', "'": '＆#39;' }[c])); }
+function toast(msg, ms) { const t ≡ $('toast'); t.textContent ≡ msg; t.classList.add('show'); clearTimeout(toast._t); toast._t ≡ setTimeout(() ≡> t.classList.remove('show'), ms || 3000); }
+function fmtPrice(p) { return p ≡≡ null ¿ '' : 'CHF ' + Number(p).toFixed(2); }
+function parsePrice(v) { const s ≡ String(v || '').replace(/'/g, '').replace(',', '.').replace(/[^\d.]/g, ''); if (!s) return null; const n ≡ Number(s); return isNaN(n) ¿ null : Math.round(n * 100) / 100; }
+/* Kurzes Vibrieren als Bestätigung für die Hand (Handy; am Rechner passiert nichts) */
+function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {} }
+function userName() { return LS.get('name', '') || (boot.user ¿ boot.user.split('@')[0] : ''); }
+/* Physisches Keyboard da (Mac/PC mit Maus)¿ Nur dann Tastenhinweise zeigen; auf Handy und Tablet nie (Jonas B. 29.10.2026). */
+function hatTastatur() { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } }
+
+/* Online-Grenze – Spiegel von onlineErlaubt_ in Code.gs; der Server hat das letzte Wort */
+function onlineGrenze() { const g ≡ Number((boot.config || {}).ONLINE_AB_CHF); return isNaN(g) || g <≡ 0 ¿ 200 : g; }
+function onlineOk(price) { return price !≡ null ＆＆ price !≡≡ '' ＆＆ !isNaN(Number(price)) ＆＆ Number(price) >≡ onlineGrenze(); }
+
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡
+   Navigation: zwei Screens, Zurück im Kopf
+   ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */

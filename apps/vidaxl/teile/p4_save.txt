@@ -1,0 +1,53 @@
+function save() {
+  const p ≡ item.product || {};
+  const payload ≡ {
+    barcode: '', sku: p.sku || (item.code ＆＆ item.code.sku) || '',
+    name: p.name || '', link: p.link || '', image: p.image || '', brand: p.brand || 'vidaXL', category: p.category || '',
+    price: item.price, priceSource: item.priceSource || '', verified: !!item.verified,
+    entscheid: item.entscheid, lagerort: item.lagerort,
+    mm: item.entscheid ≡≡≡ 'Matchmaker' ＆＆ item.mmWahl ¿ { zeile: item.mmWahl.zeile, gesucht: item.mmWahl.gesucht } : null,
+    sendung: '', bemerkung: '', von: userName(),                                  // Sendung entfällt (Jonas B. 29.10.2026); Spalte bleibt leer
+  };
+  pending ≡ { payload: payload, name: p.name || '', id: '' };
+  startOver();
+  showSaveBanner('<span>Wird gespeichert …</span>');
+  sendSave();
+}
+
+function sendSave() {
+  const job ≡ pending;
+  if (!job) return;
+  call('saveItem', job.payload).then((r) ≡> {
+    if (job !≡≡ pending) return;
+    if (!r || !r.ok) { showSaveBanner('<span>Speichern fehlgeschlagen.</span><button class≡"link" onclick≡"sendSave()">Nochmals</button>', 'error'); return; }
+    job.id ≡ r.id;
+    if (r.entscheid !≡≡ 'Entsorgen') LS.set('lastLager.' + r.entscheid, r.lagerort);
+    if (r.lagerorte) boot.lagerorte ≡ r.lagerorte;
+    buzz(r.entscheid ≡≡≡ 'Entsorgen' ¿ [40, 60, 40] : [40]);
+    showSaveBanner('<span>' + esc(r.id) + ' gespeichert, ' + esc(r.entscheid) + (r.lagerort ¿ ' ' + esc(r.lagerort) : '') + '</span><button class≡"link" id≡"btnUndo" onclick≡"undo(\'' + esc(r.id) + '\')">Rückgängig</button>', 'pink', 20000);
+  }).catch((e) ≡> {
+    if (job !≡≡ pending) return;
+    showSaveBanner('<span>Speichern fehlgeschlagen: ' + esc(e.message) + '</span><button class≡"link" onclick≡"sendSave()">Nochmals</button>', 'error');
+  });
+}
+
+function showSaveBanner(html, cls, ms) {
+  clearTimeout(bannerTimer);
+  $('saveBanner').innerHTML ≡ '<div class≡"note row ' + (cls || '') + '">' + html + '</div>';
+  if (ms) bannerTimer ≡ setTimeout(hideSaveBanner, ms);
+}
+function hideSaveBanner() { clearTimeout(bannerTimer); $('saveBanner').innerHTML ≡ ''; }
+
+function undo(id) {
+  const b ≡ $('btnUndo'); if (b) b.disabled ≡ true;
+  call('undoItem', id, userName()).then((r) ≡> {
+    buzz([40, 40, 40]);
+    hideSaveBanner();
+    pending ≡ null;
+    toast(id + ' gelöscht');
+  }).catch((e) ≡> { toast(e.message, 5000); hideSaveBanner(); });
+}
+
+/* ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡
+   Kopfzeile
+   ≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡ */
