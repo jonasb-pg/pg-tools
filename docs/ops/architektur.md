@@ -1,6 +1,11 @@
 # Ops Tool 2: Architektur
 
-Stand 03.12.2026, Version 2.0.0. Noch nicht eingespielt.
+Stand 03.12.2026, Version 2.0.0. Kernteam-Tool eingespielt und bereitgestellt (Version 2, 03.12.2026 21:15). Ops Team eingespielt, Bereitstellung wartet auf «Zugriff gewähren» durch Jonas.
+
+- Projekt «Ops Tool»: Script-ID `1gMnUdX46IAmRzn6-VeDny485LGr0Y9Kn9mqUmfxJKGaTSa5vOwrlBJi8`
+- Projekt «Ops Team»: Script-ID `1UyP8NIkqNYmux6Ay4IFa8MQtWWbkemHptg-tYaCu08UyhVpJ2r4pIQ5B`
+- Datenbank «OPS TOOL DB»: `1U0YRy8njvpmeOqhx59FFHuK6_XU73st1RI6YCvhS0Bc`
+- Rules, Infos, Links und Kontakt am 03.12.2026 aus «Rahmenbedingung & Rules» und «Zugänge und Logins» übernommen.
 
 ## Überblick
 
