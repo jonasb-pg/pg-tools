@@ -15,7 +15,8 @@
  * geschrieben hat (dann lädt das Tool neu). Jeder Schreibvorgang läuft unter einer Sperre (LockService).
  */
 const VERSION = '2.0.0';
-const OEFF = typeof OEFFENTLICH !== 'undefined' && OEFFENTLICH === true;
+/* Erst beim Aufruf prüfen, nicht beim Laden: Modus.gs wird nach Code.gs geladen, die Konstante gibt es beim Laden dieser Datei noch nicht. */
+function oeff_() { return typeof OEFFENTLICH !== 'undefined' && OEFFENTLICH === true; }
 const TZ = 'Europe/Zurich';
 const DOMAIN = '@pretty-good.ch';
 const MAX_OFFEN = 10;            // offene Anfragen pro Person
@@ -46,7 +47,7 @@ const LOG_TAB = 'LOG';
 const ALLE = Object.keys(T).concat(['std', 'plan', 'zuteil', 'erledigt', 'bezahlt', 'voll', 'mail']);
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle(OEFF ? 'Ops Team' : 'Ops Tool')
+  return HtmlService.createHtmlOutputFromFile('Index').setTitle(oeff_() ? 'Ops Team' : 'Ops Tool')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -146,12 +147,12 @@ function heute_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 
 /* ---------- Kernteam ---------- */
 function kern_() {
-  if (OEFF) throw new Error('Kein Zugriff.');
+  if (oeff_()) throw new Error('Kein Zugriff.');
   const m = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (m && !m.endsWith(DOMAIN)) throw new Error('Kein Zugriff: nur für Pretty-Good-Konten.');
-  return m || 'kernteam';
+  if (!m.endsWith(DOMAIN)) throw new Error('Kein Zugriff: nur für Pretty-Good-Konten.');     // auch ohne erkannte Adresse kein Zugriff
+  return m;
 }
-function start() { return { version: VERSION, oeff: OEFF, heute: heute_() }; }
+function start() { return { version: VERSION, oeff: oeff_(), heute: heute_() }; }
 function laden() { kern_(); const ss = db_(); return { S: alles_(ss), v: versionen_() }; }
 /* aend = { sammlung: neuer Inhalt }, basis = Versionen, auf denen die Änderung beruht */
 function speichern(aend, basis) {
@@ -283,7 +284,7 @@ function teamFoto(tok, id) { const ss = db_(); wer_(ss, tok); return fotoLesen_(
 
 /* ---------- Einrichten: einmal im Editor ausführen (Jonas). Legt die Datenbank an, wenn sie fehlt, und alle Tabs mit Kopfzeile. ---------- */
 function einrichten() {
-  if (OEFF) throw new Error('Bitte im Projekt «Ops Tool» ausführen.');
+  if (oeff_()) throw new Error('Bitte im Projekt «Ops Tool» ausführen.');
   const p = PropertiesService.getScriptProperties(); let id = p.getProperty('DB_ID');
   const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('OPS TOOL DB');
   if (!id) { id = ss.getId(); p.setProperty('DB_ID', id); }

@@ -31,7 +31,9 @@ function welt(oeff, geteilt, heute) {
       getFileById: (id) => ({ getBlob: () => ({ getContentType: () => g.dateien[id].typ, getBytes: () => g.dateien[id].bytes }) }) },
     HtmlService: {} };
   vm.createContext(c);
-  vm.runInContext((oeff ? 'const OEFFENTLICH = true;\n' : '') + fs.readFileSync(__dirname + '/../apps/ops/Code.gs', 'utf8'), c);
+  vm.runInContext(fs.readFileSync(__dirname + '/../apps/ops/Code.gs', 'utf8'), c);
+  /* Wie in Apps Script: Modus.gs wird als eigene Datei NACH Code.gs geladen */
+  if (oeff) vm.runInContext(fs.readFileSync(__dirname + '/../apps/ops-team/Modus.gs', 'utf8'), c);
   return { c, g };
 }
 

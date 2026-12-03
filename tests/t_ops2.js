@@ -32,6 +32,7 @@ r = k.speichern({ personen: P.slice(0, 2) }, {});
 ok(r.konflikt && r.S.personen.length === 3, 'veraltete Version: abgelehnt, frische Daten zurück, nichts geschrieben');
 wirft(() => k.speichern({ geheim: 1 }, {}), /Unbekannte Sammlung/, 'unbekannte Sammlung');
 k.mail = 'fremd@example.org'; wirft(() => k.laden(), /nur für Pretty-Good-Konten/, 'fremde Domain kommt nicht ins Kernteam-Tool'); k.mail = 'jonas.b@pretty-good.ch';
+k.mail = ''; wirft(() => k.laden(), /nur für Pretty-Good-Konten/, 'ohne erkannte Mail-Adresse kein Kernteam-Zugriff'); wirft(() => k.speichern({ personen: [] }, {}), /nur für Pretty-Good-Konten/, 'ohne Adresse auch kein Schreiben'); k.mail = 'jonas.b@pretty-good.ch';
 
 const ST = [{ id: 1, p: 'Anna', d: '2026-12-02', von: '08:00', bis: '16:30', pause: 30, s: 'ga' }, { id: 2, p: 'Ben', d: '2026-12-02', von: '07:30', bis: '16:00', pause: 45, s: 'vx' }, { id: 3, p: 'Ben', d: '2026-11-20', von: '08:00', bis: '12:00', pause: 0, s: 'vx' }];
 r = k.speichern({ stunden: ST, todos: [{ id: 5, text: 'Paletten richten', ort: 'al', person: 'Ben', art: 'einmal', wt: 0, d: '2026-12-03', bis: '', sp: false, own: false, aus: false }, { id: 6, text: 'Handschuhe', ort: '', person: 'Anna', art: 'einmal', wt: 0, d: '', bis: '', sp: false, own: true, aus: false }],
