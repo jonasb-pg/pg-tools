@@ -361,12 +361,15 @@ function zWoche() {
   return z;
 }
 
+/* Abgehakt bleibt am selben Tag sichtbar (rückgängig möglich), am Tag danach verschwindet es */
+function alt(k) { var v = S.erledigt[k]; return typeof v === 'string' && v < HEUTE; }
 function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
 /* Team: Heute */
 function zHeute() {
   var erste = null, wo = '';
   for (var i = 0; i < 28 && !erste; i++) { var d = plus(HEUTE, i); if (wt(d) < 5 && woArbeitet(NAME, d)) { erste = d; wo = woArbeitet(NAME, d); } }
-  var z = S.news.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div></div>' : '';
+  var nw = S.news.filter(function (x) { return !alt('n|' + x.id + '|' + NAME); });
+  var z = nw.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + nw.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div></div>' : '';
   var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
   if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
   else {
@@ -375,7 +378,7 @@ function zHeute() {
     karte += '<div class="gross">' + lang(erste) + ' · ' + h(ort(wo)) + '</div><div class="klein">' + h(schicht(ich.s)) + '</div>' + (ich.halb || mit.length ? '<div>' + (ich.halb ? 'halber Tag' : '') + (ich.halb && mit.length ? ' · ' : '') + (mit.length ? 'mit ' + h(mit.join(', ')) : '') + '</div>' : '') +
       (sp.length ? '<div class="extra" style="margin-top:10px">' + sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, erste)) + '</span>'; }).join('') + '</div>' : '');
   }
-  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; }), auf = erste ? aufgaben(NAME, erste).filter(function (t) { return !t.own; }) : [];
+  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME && !alt('e|' + t.id); }), auf = erste ? aufgaben(NAME, erste).filter(function (t) { return !t.own; }) : [];
   karte += '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (auf.length || eig.length ? auf.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') + eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>'); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
     '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neue Aufgabe für mich" aria-label="Neue Aufgabe für mich" class="ein"><button class="chip on" data-a="meinNeu">Dazu</button></div></div>';
   return z + karte;
@@ -621,7 +624,7 @@ document.addEventListener('change', function (ev) {
   if (e.id === 'sD' || e.id === 'sO') { spWer(); return; }
   if ((e.id === 'pH' || e.id === 'pSch') && DZ) { setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).map(function (x) { return x.n === DZ.n ? { n: x.n, halb: e.id === 'pH' ? e.value === 'h' : x.halb, s: e.id === 'pSch' ? e.value : x.s } : x; })); merken(); zeichne(); return; }
   if (e.id === 'eMail') { S.mail = e.value.trim(); merken(); return; }
-  if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = 1; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
+  if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = HEUTE; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
   if (e.getAttribute('data-t')) { S.todos.forEach(function (t) { if (String(t.id) === e.getAttribute('data-t')) { var f = e.getAttribute('data-f'); if (f === 'an') t.aus = !e.checked; else t[f] = f === 'sp' ? e.checked : f === 'wt' ? Number(e.value) : e.value.trim(); } }); window._offen = 'tasks'; merken(); zeichne(); return; }
   var k = e.getAttribute('data-k'); if (!k) return;
   var i = Number(e.getAttribute('data-i')), f = e.getAttribute('data-f'), alt = S[k][i][f];
