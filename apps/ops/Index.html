@@ -1,482 +1,782 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <base target="_top">
 <title>Ops Tool</title>
-<style>
-  :root { --b: #0a0a0a; --pink: #ffbaf5; --green: #a7f24a; --grey: #d2d2ce; --hell: #f4f4f1; --warn: #ffe3c9; --r: 4px; --rb: 24px; --h: 48px; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; }
-  body { font-family: Arial, Helvetica, sans-serif; font-weight: 600; font-size: 16px; line-height: 1.4; color: var(--b); background: #fff; -webkit-tap-highlight-color: transparent; }
-  button, input, select, textarea { font: inherit; color: inherit; }
-  header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 2px solid var(--b); }
-  header .col { max-width: 1280px; margin: 0 auto; min-height: 64px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  header .t { font-size: 20px; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
-  .rechts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .chip { border: 2px solid var(--b); border-radius: var(--rb); background: #fff; padding: 4px 12px; font-size: 14px; cursor: pointer; white-space: nowrap; }
-  .chip.on { background: var(--b); color: #fff; }
-  nav { max-width: 1280px; margin: 0 auto; padding: 12px 16px 0; display: flex; gap: 8px; flex-wrap: wrap; }
-  nav .chip { font-size: 15px; padding: 6px 14px; text-transform: uppercase; letter-spacing: .04em; }
-  .zahl { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--pink); color: var(--b); font-size: 13px; text-align: center; }
-  main { max-width: 1280px; margin: 0 auto; padding: 16px; }
-  .screen { display: none; flex-direction: column; gap: 16px; }
-  .screen.active { display: flex; }
-  .schmal { max-width: 640px; }
-  .lbl { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
-  .muted { font-weight: 400; }
-  .klein { font-size: 14px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--h); padding: 8px 16px; border: 2px solid var(--b); border-radius: var(--rb);
-    background: #fff; cursor: pointer; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; text-align: center; }
-  .btn:active { background: var(--b); color: #fff; }
-  .btn:disabled { opacity: .35; pointer-events: none; }
-  .btn.primary { background: var(--pink); }
-  .btn.voll { width: 100%; }
-  .mini { border: 1.5px solid var(--b); border-radius: var(--rb); background: #fff; padding: 2px 10px; font-size: 13px; cursor: pointer; white-space: nowrap; }
-  .link { background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; text-align: left; }
-  .card { border: 2px solid var(--b); border-radius: var(--r); padding: 12px 16px; }
-  .note { border-radius: var(--r); padding: 12px 16px; background: var(--warn); }
-  .note.ok { background: var(--green); }
-  .note.info { background: var(--hell); }
-  .tag { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--grey); border-radius: var(--r); padding: 2px 6px; white-space: nowrap; }
-  .tag.offen { background: var(--warn); } .tag.gut { background: var(--green); } .tag.pink { background: var(--pink); }
-  /* Wochenkopf */
-  .wkopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .wkopf .titel { font-size: 22px; font-weight: 900; margin-right: 8px; }
-  .wkopf .pfeil { width: 44px; height: 44px; border: 2px solid var(--b); border-radius: 50%; background: #fff; font-size: 20px; cursor: pointer; }
-  .wkopf .pfeil:disabled { opacity: .3; pointer-events: none; }
-  @media (max-width: 899px) { .wkopf .titel { font-size: 17px; flex: 1; min-width: 0; margin: 0; text-align: center; } .wkopf .pfeil { flex: none; } .wkopf .chip { order: 5; } }
-  /* Kalender: schmal = Tage untereinander, breit = Raster mit ausgerichteten Schichten */
-  .woche { display: flex; flex-direction: column; gap: 16px; }
-  .tagbox { display: flex; flex-direction: column; gap: 8px; }
-  .tkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--b); padding-bottom: 4px; font-size: 17px; font-weight: 900; }
-  .tagbox.heute .tkopf { background: var(--pink); padding: 4px 8px; border-radius: var(--r) var(--r) 0 0; }
-  .tagbox.vorbei .zelle, .tagbox.vorbei .abw { opacity: .55; }
-  .zelle { border: 1.5px solid var(--grey); border-radius: var(--r); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .zelle.offen { border-color: var(--b); background: var(--warn); }
-  .zelle.mein { border-color: var(--b); background: var(--green); }
-  .zelle .oben { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-  .zelle .wer { font-size: 17px; font-weight: 900; overflow-wrap: anywhere; }
-  .zelle .leer { font-weight: 400; color: #777; }
-  .spez { background: var(--pink); border-radius: var(--r); padding: 2px 6px; font-size: 14px; overflow-wrap: anywhere; }
-  .auf { margin: 0; padding-left: 18px; font-weight: 400; font-size: 14px; }
-  body.ohneAuf .auf { display: none; }
-  /* 03.12.2026 (Jonas B.: «einfacher, direkter, klarer»): ohne Aufgaben ist jede Schicht eine Zeile; keine Knöpfe in den Karten, die Karte selbst ist der Knopf */
-  body.ohneAuf .zelle { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 7px 10px; }
-  body.ohneAuf .zelle .wer { text-align: right; }
-  body.ohneAuf .zelle .klein, body.ohneAuf .zelle .spez { flex-basis: 100%; }
-  .zelle.klick, .tkopf.klick { cursor: pointer; }
-  .zelle.klick:hover { border-color: var(--b); }
-  .planKnoepfe { display: inline-flex; gap: 8px; margin-left: auto; }
-  @media (max-width: 899px) { .tagbox.vorbei { display: none; } .planKnoepfe { order: 6; margin: 0; } }
-  .abw { font-size: 14px; font-weight: 400; padding: 4px 2px; overflow-wrap: anywhere; }
-  .abw b { font-weight: 600; }
-  @media (min-width: 900px) {
-    .woche { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 12px; row-gap: 8px; }
-    .tagbox { display: contents; }
-    .tagbox.heute .tkopf { border-radius: var(--r); }
-  }
-  /* Listen */
-  .item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--grey); padding: 10px 0; }
-  .item .aktion { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .zwei { display: grid; grid-template-columns: 1fr; gap: 24px; }
-  @media (min-width: 900px) { .zwei { grid-template-columns: 1fr 1fr; } }
-  h2 { font-size: 18px; font-weight: 900; text-transform: uppercase; margin: 0 0 4px; }
-  table.p { border-collapse: collapse; font-size: 14px; }
-  table.p td { border: 1px solid var(--grey); padding: 4px 8px; white-space: nowrap; text-align: right; }
-  table.p td:first-child { text-align: left; font-weight: 900; }
-  .scroll { overflow-x: auto; }
-  .wissen, .geheim { font-size: 20px; font-weight: 900; white-space: pre-wrap; overflow-wrap: anywhere; }
-  /* Formular */
-  .f { display: flex; flex-direction: column; gap: 12px; }
-  .f input[type=date], .f input[type=text], .f select, .f textarea { width: 100%; height: var(--h); border: 2px solid var(--b); border-radius: var(--r); padding: 0 12px; background: #fff; font-size: 17px; }
-  .f textarea { height: 80px; padding: 8px 12px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row2 > * { min-width: 0; }
-  .wahl { display: flex; gap: 8px; flex-wrap: wrap; }
-  .haken { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .haken input { width: 22px; height: 22px; accent-color: var(--b); }
-  #dlg { position: fixed; inset: 0; background: #0a0a0a88; display: none; align-items: flex-start; justify-content: center; z-index: 7; padding: 24px 12px; overflow-y: auto; }
-  #dlg .box { background: #fff; border: 2px solid var(--b); border-radius: var(--r); padding: 20px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
-  #dlg h2 { font-size: 20px; }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--b); color: #fff; border-radius: var(--rb); padding: 10px 20px; display: none; max-width: 92vw; z-index: 9; }
-  #busy { position: fixed; inset: 0; background: #ffffffaa; display: none; align-items: center; justify-content: center; z-index: 8; font-size: 18px; text-align: center; padding: 24px; }
-  [hidden] { display: none !important; }
-</style>
+<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<header><div class="col">
-  <span class="t">Ops Tool</span>
-  <span class="rechts">
-    <button class="chip" id="chipModus" data-a="modus" hidden></button>
-    <button class="chip" id="chipLg" data-a="lg" aria-label="Sprache / Language">EN</button>
-    <button class="chip" id="chipName" data-a="name">Name wählen</button>
-    <button class="chip" data-a="laden" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
+<style>
+  /* Layout: ein Kopf mit Rollenwahl, darunter Tabs; die Woche ist eine Tabelle (Zeilen = Schichten nach Standort, Spalten = Tage), am Handy ein Tag aufs Mal. */
+  :root { --bg: #ffffff; --fg: #0a0a0a; --pink: #ffbaf5; --warn: #ffe3c9; --grey: #d2d2ce; --soft: #f3f3ef; --mute: #5d5d58; --r: 4px; --rb: 24px; --h: 44px;
+    --font: Arial, Helvetica, sans-serif; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.4; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; font-weight: 700; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 2px solid var(--fg); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-block: 10px; }
+  .t { font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; }
+  .t small { font-size: 12px; font-weight: 700; background: var(--pink); border-radius: var(--r); padding: 2px 6px; margin-left: 6px; letter-spacing: .06em; vertical-align: middle; }
+  .rolle .wer { font-weight: 900; }
+  .namen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .namen .btn { height: 64px; font-size: 18px; }
+  .rolle { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  @media (max-width: 480px) { .rolle .chip { padding: 5px 10px; font-size: 13px; } }
+  .chip { border: 2px solid var(--fg); border-radius: var(--rb); background: var(--bg); padding: 6px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--fg); color: var(--bg); }
+  .chip:focus-visible, .btn:focus-visible, .zelle:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  select.chip { height: 36px; padding: 0 10px; }
+  nav .wrap { display: flex; gap: 8px; flex-wrap: wrap; padding-block: 12px 4px; }
+  nav .chip { text-transform: uppercase; letter-spacing: .05em; font-size: 15px; padding: 8px 16px; }
+  .zahl { background: var(--pink); color: var(--fg); border-radius: 10px; padding: 0 7px; margin-left: 6px; font-size: 13px; }
+  main.wrap { padding-block: 12px 40px; display: flex; flex-direction: column; gap: 16px; }
+  h2 { font-size: 20px; font-weight: 900; margin: 0; text-transform: uppercase; letter-spacing: .02em; }
+  h3 { font-size: 13px; font-weight: 800; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .muted { color: var(--mute); font-weight: 400; } .klein { font-size: 14px; }
+  .btn { height: var(--h); border: 2px solid var(--fg); border-radius: var(--rb); background: var(--bg); padding: 0 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 14px; cursor: pointer; }
+  .btn.pri { background: var(--pink); }
+  .btn.dunkel { background: var(--fg); color: var(--bg); }
+  .link { border: 0; background: none; padding: 0; text-decoration: underline; cursor: pointer; font-weight: 700; }
+  .reihe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item > :first-child { min-width: 0; } .item > .reihe { flex-wrap: nowrap; flex-shrink: 0; white-space: nowrap; }
+  .note { background: var(--warn); border-radius: var(--r); padding: 10px 14px; }
+  .card { border: 2px solid var(--fg); border-radius: var(--r); padding: 12px 14px; }
+  .wkopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wkopf .titel { font-size: 20px; font-weight: 900; margin-right: 4px; }
+  .pfeil { width: 40px; height: 40px; border: 2px solid var(--fg); border-radius: 50%; background: var(--bg); font-size: 18px; cursor: pointer; }
+  .rechts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tage { display: none; gap: 6px; }
+  .tage .chip { flex: 1 1 0; min-width: 0; padding: 5px 2px; text-align: center; white-space: normal; font-size: 13px; line-height: 1.2; border-radius: 12px; }
+  .tage .chip.heute:not(.on) { background: var(--pink); }
+  .scroll { overflow-x: auto; }
+  table.plan { border-collapse: separate; border-spacing: 6px 6px; width: 100%; table-layout: fixed; }
+  table.plan th { text-align: left; font-size: 15px; font-weight: 900; padding: 4px 6px; vertical-align: bottom; }
+  table.plan th.tag { border-bottom: 2px solid var(--fg); }
+  table.plan th.tag.heute { background: var(--pink); border-radius: var(--r) var(--r) 0 0; }
+  table.plan th.sch { width: 150px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; vertical-align: top; padding-top: 10px; }
+  table.plan tr.ort th { font-size: 17px; text-transform: uppercase; letter-spacing: .04em; padding-top: 14px; border-bottom: 2px solid var(--fg); }
+  table.plan td { vertical-align: top; padding: 0; }
+  .zelle { display: block; width: 100%; min-height: 44px; text-align: left; border: 1.5px solid var(--grey); border-radius: var(--r); padding: 7px 9px; background: var(--bg); }
+  button.zelle { cursor: pointer; } button.zelle:hover { border-color: var(--fg); }
+  .zelle.offen { background: var(--warn); border-color: var(--fg); }
+  .zelle.mein { background: var(--pink); border-color: var(--fg); }
+  .zelle .wer { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .zelle .auf { font-size: 13px; font-weight: 400; margin: 3px 0 0; padding-left: 16px; }
+  .zelle .fehlt { font-size: 13px; font-weight: 400; }
+  .extra { font-size: 14px; font-weight: 400; display: flex; flex-direction: column; gap: 4px; padding: 2px 2px; min-height: 20px; }
+  .card.schicht .extra .sp { background: var(--bg); }
+  .extra .sp { background: var(--pink); border-radius: var(--r); padding: 3px 7px; font-weight: 700; }
+  .extra label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  .extra input { width: 18px; height: 18px; accent-color: var(--fg); flex: none; margin-top: 1px; }
+  .extra .zu { text-decoration: line-through; color: var(--mute); }
+  .card.schicht { background: var(--pink); }
+  .card.neu .extra { font-size: 16px; gap: 8px; } .card.neu .extra input { width: 22px; height: 22px; } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
+  .kal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .ktag { border: 1.5px solid var(--grey); border-radius: var(--r); padding: 8px 10px; min-height: 84px; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+  .ktag .kd { font-weight: 900; font-size: 14px; }
+  .ktag.arbeit { border-color: var(--fg); } .ktag.heute { background: var(--pink); border-color: var(--fg); }
+  .tag2.frei { background: var(--fg); color: var(--bg); }
+  @media (max-width: 859px) { .kal { grid-template-columns: 1fr; gap: 4px; } .ktag { min-height: 0; flex-direction: row; gap: 12px; align-items: baseline; } .ktag .kd { flex: none; width: 76px; } .ktag .ki br { display: none; } .ktag .ki b::after { content: " · "; font-weight: 400; } }
+  .gross { font-size: 24px; font-weight: 900; line-height: 1.15; }
+  body.ohneAuf .auf { display: none; }
+  .vorbei { opacity: .55; }
+  .liste { display: flex; flex-direction: column; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--grey); padding: 10px 0; }
+  .item > span { min-width: 0; overflow-wrap: anywhere; }
+  .tag2 { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--soft); border-radius: var(--r); padding: 2px 6px; font-weight: 700; }
+  .tag2.offen { background: var(--pink); } .tag2.gut { background: var(--fg); color: var(--bg); }
+  .zwei { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .f { display: flex; flex-direction: column; gap: 12px; }
+  .lbl { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .f input[type=text], .f input[type=date], .f input[type=url], .f select, .f textarea, .set input[type=text], .set input[type=url], .set select, .ni input[type=text], .ni input[type=url] { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 10px; background: var(--bg); min-width: 0; }
+  .f textarea { height: 96px; padding: 8px 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row2 > * { min-width: 0; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .row3 > * { min-width: 0; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .row4 > * { min-width: 0; } @media (max-width: 520px) { .row4 { grid-template-columns: 1fr 1fr; } }
+  table.ps th { font-weight: 700; } table.zt .zs { display: block; white-space: normal; }
+  .f input[type=time] { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 8px; background: var(--bg); min-width: 0; }
+  .schmal { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
+  table.zt { border-collapse: collapse; width: 100%; }
+  table.zt th, table.zt td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--grey); font-size: 15px; white-space: nowrap; vertical-align: middle; }
+  table.zt thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; border-bottom: 2px solid var(--fg); }
+  table.zt tfoot th, table.zt tfoot td { border-top: 2px solid var(--fg); border-bottom: 0; font-size: 17px; }
+  table.zt .re { text-align: right; } table.zt td:last-child { width: 1%; } table.zt .chip { width: 104px; text-align: center; padding-left: 0; padding-right: 0; }
+  table.zt tr.leer th { font-weight: 400; color: var(--muted, #666); }
+  @media (max-width: 480px) { table.zt th, table.zt td { font-size: 13px; padding: 8px 3px; } table.zt .chip { width: 86px; font-size: 12px; } }
+  table.rt { table-layout: fixed; }
+  table.rt th, table.rt td { white-space: normal; vertical-align: top; } table.rt th { width: 34%; } table.rt td:last-child { width: auto; }
+  .nz { display: flex; flex-direction: column; gap: 6px; } .nz > a { margin-left: 30px; }
+  .fotos { display: flex; gap: 6px; flex-wrap: wrap; flex-basis: 100%; } .nz > .fotos { margin-left: 30px; }
+  .fo { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+  .ni { display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grey); } .ni > * { min-width: 0; } .ni .fotos, .ni .gl { grid-column: 1 / -1; } .ni label.chip { cursor: pointer; white-space: nowrap; }
+  .rg { border: 1.5px solid var(--grey); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; } .rg .rgt { font-weight: 900; text-transform: uppercase; letter-spacing: .04em; border-width: 0 0 2px 0; border-radius: 0; padding-left: 0; }
+  .rz { display: grid; grid-template-columns: 1fr 2fr 32px; gap: 6px; align-items: center; } .rz > * { min-width: 0; }
+  @media (max-width: 640px) { .ni { grid-template-columns: 1fr auto auto; } .ni > input { grid-column: 1 / -1; } .rz { grid-template-columns: 1fr 32px; } .rz > input:nth-child(2) { grid-row: 2; grid-column: 1 / -1; } .rz { padding-bottom: 6px; border-bottom: 1px solid var(--grey); } }
+  .auf li.zu { text-decoration: line-through; opacity: .6; } .tag2.soll { align-self: flex-start; }
+  .set .z .kz { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 10px; } .set .z.kopf { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 900; border-bottom: 2px solid var(--fg); }
+  .set .z.s4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px 100px; } @media (max-width: 560px) { .set .z.s4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px; } .set .z.s4 > .chip { grid-column: 1 / -1; justify-self: start; } .set .z.s4.kopf > span:last-child, .set .z.s4 > span:empty { display: none; } }
+  .item.park > .reihe { flex-wrap: wrap; flex-shrink: 1; white-space: normal; justify-content: flex-end; } @media (max-width: 640px) { .item.park { flex-direction: column; align-items: stretch; } .item.park > .reihe { justify-content: flex-start; } }
+  .lf { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .lf > span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 900; } .set .lf input[type=date] { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 8px; background: var(--bg); min-width: 0; }
+  details.std .sr b, details.std .tag2 { white-space: nowrap; } @media (max-width: 640px) { details.std summary { flex-direction: column; gap: 4px; } details.std .sr { font-size: 15px; } }
+  .pinf { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 10px; font-size: 20px; letter-spacing: .2em; }
+  table.st td, table.st th { text-align: left; } table.st .re { text-align: right; }
+  details { border: 2px solid var(--fg); border-radius: var(--r); }
+  details.std summary { display: flex; justify-content: space-between; gap: 12px; text-transform: none; letter-spacing: 0; font-size: 17px; } details.std .sr { font-weight: 400; } details.std > div { gap: 0; }
+  summary { cursor: pointer; padding: 12px 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+  details > div { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .set .z { display: grid; gap: 6px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); padding: 6px 0; border-bottom: 1px solid var(--grey); }
+  .set .z label.hk { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+  .set .z input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--fg); }
+  table.std { border-collapse: collapse; width: 100%; min-width: 620px; }
+  table.std th, table.std td { border: 1px solid var(--grey); padding: 6px 8px; text-align: left; font-size: 14px; vertical-align: top; }
+  table.std td button { border: 0; background: none; width: 100%; text-align: left; cursor: pointer; font-weight: 700; min-height: 28px; padding: 0; }
+  #dlg { position: fixed; inset: 0; background: #0a0a0a88; display: flex; align-items: flex-start; justify-content: center; z-index: 20; padding: 24px 12px; overflow-y: auto; }
+  #dlg .box { background: var(--bg); border: 2px solid var(--fg); border-radius: var(--r); padding: 20px; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+  .pers { display: grid; grid-template-columns: 1fr 130px; gap: 6px 10px; align-items: center; }
+  .pers select { height: 38px; }
+  #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); border-radius: var(--rb); padding: 10px 20px; max-width: 92vw; z-index: 30; text-align: center; }
+  /* Kernteam-Woche: pro Person ein Feld */
+  .feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .feld .sp { background: var(--pink); border-radius: var(--r); padding: 4px 8px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .pf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; width: 100%; text-align: left; border: 1.5px solid var(--fg); border-radius: var(--r); padding: 7px 9px; background: var(--bg); min-width: 0; }
+  button.pf { cursor: pointer; } button.pf:hover { background: var(--soft); }
+  .pf .pn { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .pf .ps { display: block; font-size: 12px; font-weight: 400; color: var(--mute); line-height: 1.2; }
+  .pf .anz { background: var(--fg); color: var(--bg); border-radius: 10px; padding: 0 7px; font-size: 12px; }
+  .pf .auf { flex-basis: 100%; font-size: 13px; font-weight: 400; margin: 2px 0 0; padding-left: 16px; }
+  .pf.offen { background: var(--warn); } .pf .fehlt { font-size: 13px; font-weight: 400; }
+  .pf.zut { border-style: dashed; font-size: 14px; font-weight: 400; }
+  .feld .fehlt { font-size: 13px; font-weight: 400; color: var(--mute); }
+  .ab { align-self: flex-start; background: var(--fg); color: var(--bg); border-radius: var(--r); padding: 2px 7px; font-size: 13px; font-weight: 700; }
+  .ab .link { color: var(--bg); }
+  table.plan td { height: 1px; }
+  .feld { height: 100%; }
+  .plusz { display: flex; gap: 12px; flex-wrap: nowrap; white-space: nowrap; margin-top: auto; padding-top: 2px; }
+  .neuT { display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--grey); border-radius: var(--r); padding: 10px; }
+  .neuT .reihe { justify-content: space-between; }
+  .set .z.aus { opacity: .5; }
+  .plusp { border: 0; background: none; text-align: left; padding: 2px 2px; font-size: 13px; color: var(--mute); cursor: pointer; font-weight: 700; }
+  .plusp:hover { color: var(--fg); text-decoration: underline; }
+  th.gross2 { font-size: 16px !important; letter-spacing: .04em; }
+  .ein { height: 40px; border: 2px solid var(--fg); border-radius: var(--r); padding: 0 10px; background: var(--bg); flex: 1; min-width: 0; }
+  .ein.kl { height: 36px; flex: none; padding: 0 6px; max-width: 150px; }
+  .gh { width: 22px; height: 22px; accent-color: var(--fg); }
+  .item.park { flex-wrap: wrap; }
+  @media (min-width: 860px) { .zwei { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 859px) {
+    .tage { display: flex; }
+    table.plan { table-layout: auto; }
+    table.plan .d { display: none; } table.plan .d.sicht { display: table-cell; width: 100%; }
+    table.plan th.tag { display: none !important; }
+    table.plan th.sch { width: 118px; }
+    .rechts { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .zelle, .chip, .btn { transition: border-color .12s, background .12s; } }
+</style>
+
+<header><div class="wrap">
+  <span class="t"><span id="tName">Ops Tool</span></span>
+  <span class="rolle">
+    <select class="chip" id="rName" aria-label="Name" hidden></select>
+    <button class="chip" data-a="lg" id="lg" aria-label="Sprache / Language">EN</button>
   </span>
 </div></header>
-<nav id="nav"></nav>
-<main>
-  <div class="note" id="fehlerOben" role="alert" hidden></div>
-
-  <section class="screen active" id="screen-woche">
-    <div class="note info" id="infos" hidden></div>
-    <div class="note" id="offenHinweis" hidden></div>
-    <div class="card" id="meine" hidden></div>
-    <div class="wkopf">
-      <button class="pfeil" data-a="zurueck" id="btnZurueck" aria-label="Vorherige Woche">‹</button>
-      <span class="titel" id="wTitel"></span>
-      <button class="pfeil" data-a="vor" id="btnVor" aria-label="Nächste Woche">›</button>
-      <button class="chip" data-a="heute" id="btnHeute" data-t="Diese Woche">Diese Woche</button>
-      <button class="chip" data-a="aufgaben" id="btnAuf" data-t="Aufgaben">Aufgaben</button>
-      <span class="planKnoepfe" id="planKnoepfe" hidden><button class="chip on" data-a="fehltagNeu" id="btnFehltag" data-t="+ Fehltag">+ Fehltag</button><button class="chip on" data-a="ersatzNeu" id="btnPerson" data-t="+ Person">+ Person</button></span>
-    </div>
-    <div class="woche" id="woche"></div>
-  </section>
-
-  <section class="screen" id="screen-wuensche"><div id="wuensche" class="f"></div></section>
-  <section class="screen" id="screen-aenderungen"><div id="aenderungen"></div></section>
-  <section class="screen" id="screen-pensen"><div id="pensen"></div></section>
-  <section class="screen" id="screen-links"><div id="links" class="schmal f"></div></section>
-  <div class="muted klein" id="fuss"></div>
-</main>
-<div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
-<div id="toast" role="status"></div>
-<div id="busy">Lädt …</div>
+<nav><div class="wrap" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+<div id="dlg" hidden><div class="box" id="dlgBox"></div></div>
+<div id="toast" hidden role="status"></div>
 
 <script>
-/* ============================== Grundlagen ============================== */
-var D = null, WI = 0, SCREEN = 'woche', MODUS = 'team', NAME = '', VERGANGEN = false, OFFENE_FRAGE = null;
-var TAGE_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], TAGE_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-var LG = 'de', EN = {"Name wählen": "Choose name", "Aktualisieren": "Refresh", "Diese Woche": "This week", "Aufgaben": "Tasks", "Lädt …": "Loading …", "Dauert länger als sonst. Bitte warten, nicht neu laden …": "Taking longer than usual. Please wait, do not reload …", "Speichert …": "Saving …", "Gespeichert.": "Saved.", "Planung": "Planning", "Team-Ansicht": "Team view", "Woche": "Week", "Wünsche": "Requests", "Änderungen": "Changes", "Pensen": "Workload", "Infos": "Info", "Daten aus dem Sheet OPS PLANUNG": "Data from the sheet OPS PLANUNG", "Neue Infos": "News", " offene Schicht": " open shift", " offene Schichten": " open shifts", " ab heute:": " from today:", " und {0} weitere": " and {0} more", "Meine nächsten Schichten, ": "My next shifts, ", "In den nächsten Wochen ist nichts geplant.": "Nothing planned in the coming weeks.", "Kein Plan gefunden": "No plan found", "KW ": "Week ", " (diese Woche)": " (this week)", " bis ": " to ", "+ Fehltag": "+ Absence", "+ Person": "+ Person", "Offen": "Open", "nicht besetzt": "not staffed", "fehlt: ": "absent: ", "Abwesend:": "Absent:", "Offene Wünsche": "Open requests", "Keine offenen Wünsche.": "No open requests.", " (halber Tag)": " (half day)", "Betrifft: ": "Affects: ", "Betrifft keine geplante Schicht.": "Affects no planned shift.", " · gesendet ": " · sent ", "Annehmen": "Approve", "Ablehnen": "Decline", "Entschieden": "Decided", "Wähle zuerst deinen Namen. Dann kannst du Freitage und Ferien wünschen.": "Choose your name first. Then you can request days off and holidays.", "Frei oder Ferien wünschen": "Request a day off or holiday", "Was": "What", "Von": "From", "Bis (leer = 1 Tag)": "To (empty = 1 day)", "Nur ein halber Tag": "Half day only", "Bemerkung (freiwillig)": "Note (optional)", "Wunsch senden": "Send request", "Ein Wunsch ist noch keine Zusage. Das Kernteam entscheidet und du siehst die Antwort hier.": "A request is not yet approved. The core team decides and you will see the answer here.", "Meine Wünsche": "My requests", "Antwort: ": "Answer: ", "Zurückziehen": "Withdraw", "Noch keine Wünsche.": "No requests yet.", "Fehltag eintragen": "Add absence", "Ersatz oder Zusatz eintragen": "Add cover or extra person", "Vergangene zeigen": "Show past", "Fehltage": "Absences", "Löschen": "Delete", "Keine Fehltage ab heute.": "No absences from today.", "Ersatz und Zusatz": "Cover and extra", "Keine Einträge ab heute.": "No entries from today.", "Pensen: geplant und effektiv": "Workload: planned and actual", "Aus dem Tab STAMMDATEN. Links die Standardwoche in Tagen, rechts die effektiven FTE pro Woche.": "From the tab STAMMDATEN. Left the standard week in days, right the actual FTE per week.", "Gut zu wissen": "Good to know", "Kernteam": "Core team", "Anzeigen": "Show", "Verbergen": "Hide", "Noch keine Infos erfasst.": "No info yet.", "Türcode, WLAN und Ähnliches trägst du im Sheet OPS PLANUNG ein, Tab INFOS: Titel, Inhalt, «Ja» für verdeckt zeigen, «Alle» oder «Kernteam».": "Enter door code, Wi-Fi and similar in the sheet OPS PLANUNG, tab INFOS: title, content, «Ja» to show hidden, «Alle» or «Kernteam».", "Wichtige Dokumente": "Important documents", "Noch keine Links erfasst.": "No links yet.", "Links pflegst du im Sheet OPS PLANUNG, Tab LINKS: Titel, Link, Beschreibung und «Alle» oder «Kernteam».": "Maintain links in the sheet OPS PLANUNG, tab LINKS: title, link, description and «Alle» or «Kernteam».", "Sheet öffnen": "Open sheet", "Ja, eintragen": "Yes, save", "Nein, anpassen": "No, change", "Wer bist du?": "Who are you?", "Dein Name bleibt auf diesem Gerät gespeichert. Der Kalender markiert deine Schichten grün.": "Your name stays saved on this device. The calendar marks your shifts in green.", "Kein Name": "No name", "Schliessen": "Close", "Person": "Person", "Bitte wählen": "Please choose", "Grund": "Reason", "Halber Tag": "Half day", "Eintragen": "Save", "Abbrechen": "Cancel", "Datum": "Date", "Schicht": "Shift", "Bemerkung": "Note", "Zusatz": "Extra", "Bitte prüfen": "Please check", "Eintrag löschen?": "Delete entry?", "Ja, löschen": "Yes, delete", "Wunsch annehmen?": "Approve request?", "Wunsch ablehnen?": "Decline request?", "Der Wunsch wird als Fehltag eingetragen. Standardschichten von {0} in dieser Zeit werden offen.": "The request is saved as an absence. Standard shifts of {0} in this period become open.", "Antwort an {0} (freiwillig)": "Answer to {0} (optional)", "Frei": "Day off", "Ferien": "Holiday", "Krank": "Sick", "Anderer Tag": "Other day", "Angenommen": "Approved", "Abgelehnt": "Declined", "Zurückgezogen": "Withdrawn", "Ersatz für {0}": "Cover for {0}"};
-function tr(k) { return LG === 'en' && EN[k] != null ? EN[k] : k; }
-function tr1(k, x) { return tr(k).replace('{0}', x); }
-function tage() { return LG === 'en' ? TAGE_EN : TAGE_DE; }
-var GRUENDE = ['Frei', 'Ferien', 'Krank', 'Anderer Tag'];
+/* Ops Tool Mockup, Stand 03.12.2026 abends. Erfundene Beispieldaten, nichts wird verschickt (nur im Browser gemerkt).
+   Modell (Jonas B. 03.12.2026): Standorte HQ, Aussenlager, Logistik. Pro Tag und Standort arbeiten Personen (Standardwoche + Änderungen).
+   Aufgaben gehören immer einer Person an einem Tag. Spezial = Übergeordnetes am Tag und Standort (z. B. Lieferung), auf Wunsch mit Person. */
+var FEST = 'kern';   /* 'kern' = Mockup Kernteam, 'team' = Mockup Ops Team */
+var TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'], TK = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+var RHY = { einmal: 'Einmalig', woche: 'Jede Woche', zwei: 'Alle 2 Wochen', monat: 'Einmal im Monat' };
 function $(id) { return document.getElementById(id); }
 function h(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-function merk(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('ops.' + k)); localStorage.setItem('ops.' + k, JSON.stringify(v)); } catch (e) { return null; } }
-function dat(iso) { var p = String(iso).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12); }
-function wt(iso) { return (dat(iso).getDay() + 6) % 7; }
-function kurz(iso) { var p = String(iso).split('-'); return p[2] + '.' + p[1] + '.'; }
-function lang(iso) { return tage()[wt(iso)].slice(0, LG === 'en' ? 3 : 2) + ' ' + kurz(iso); }
-function spanne(von, bis) { return von === bis || !bis ? lang(von) : lang(von) + tr(' bis ') + lang(bis); }
-function namen(wer) { return String(wer || '').split(',').map(function (x) { return x.replace(/\s*\(0\.5\)\s*$/, '').trim(); }).filter(String); }
-function planung() { return D && D.kern && MODUS === 'plan'; }
-function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 5000); }
-function busy(an, text) { $('busy').textContent = text || tr('Lädt …'); $('busy').style.display = an ? 'flex' : 'none'; }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function monPlus(m, n) { var d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1, 12); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
+function monName(m) { return MONATE[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+function monEnde(m) { var d = new Date(+m.slice(0, 4), +m.slice(5, 7), 0, 12); return m + '-' + p2(d.getDate()); }
+function iso(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function dat(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function plus(s, n) { var d = dat(s); d.setDate(d.getDate() + n); return iso(d); }
+function wt(s) { return (dat(s).getDay() + 6) % 7; }
+function montag(s) { return plus(s, -wt(s)); }
+function kurz(s) { var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
+function lang(s) { return (TK[wt(s)] || 'WE') + ' ' + kurz(s); }
+function kw(s) { var d = dat(s); d.setDate(d.getDate() + 3 - wt(s)); var j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); }
+var HEUTE = iso(new Date()), START = montag(wt(HEUTE) > 4 ? plus(HEUTE, 7 - wt(HEUTE)) : HEUTE);
+var S, ROLLE = FEST, NAME = '', LG = 'de', TAB = FEST === 'team' ? 'heute' : 'woche', ZM = HEUTE.slice(0, 7), WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100, DZ = null;
+var KEY = 'opsMock22' + FEST;
 
-/** Serveraufruf. Bei Lesefehlern ein zweiter Versuch; Schreiben wird nie von selbst wiederholt. */
-function ruf(fn, args, ok, opt) {
-  opt = opt || {};
-  var fertig = false, versuch = 0;
-  busy(true, opt.text);
-  var warte = setTimeout(function () { if (!fertig) busy(true, tr('Dauert länger als sonst. Bitte warten, nicht neu laden …')); }, 12000);
-  function los() {
-    versuch++;
-    var r = google.script.run.withSuccessHandler(function (res) {
-      if (fertig) return; fertig = true; clearTimeout(warte); busy(false);
-      ok(res);
-    }).withFailureHandler(function (e) {
-      if (fertig) return;
-      if (opt.lesen && versuch < 2) { setTimeout(los, 800); return; }
-      fertig = true; clearTimeout(warte); busy(false);
-      var t = String(e && e.message ? e.message : e).replace(/^Error:\s*/, '');
-      if (opt.fehler) opt.fehler(t); else fehlerOben(t);
-    });
-    r[fn].apply(r, args.concat([LG]));
+/* ---------- Datenschicht: Server statt Beispieldaten (ersetzt beim Bauen, siehe tools/ops_bauen.py) ---------- */
+var KOLL = ['personen', 'orte', 'schichten', 'std', 'plan', 'abw', 'todos', 'zuteil', 'erledigt', 'wuensche', 'news', 'infos', 'links', 'kontakt', 'rules', 'stunden', 'bezahlt', 'voll', 'mail'];
+var SYNC = {}, VER = {}, LAEUFT = false, WARTET = false, GELADEN = false, TOK = '';
+try { TOK = localStorage.getItem('opsTok') || ''; } catch (e) {}
+function leer() { return { personen: [], orte: [], schichten: [], std: {}, plan: {}, abw: [], todos: [], zuteil: {}, erledigt: {}, wuensche: [], news: [], infos: [], links: [], kontakt: [], rules: [], stunden: [], bezahlt: {}, voll: 41, mail: '', ich: '' }; }
+function srv() { return google.script.run; }
+function meldung(e) { return String((e && e.message) || e).replace(/^(Exception|Error): /, ''); }
+function eigenes() { return { stunden: S.stunden, wuensche: S.wuensche.filter(function (w) { return w.status === 'Offen'; }), todos: S.todos.filter(function (t) { return t.own; }), erl: S.erledigt }; }
+function uebernehmen(r) {
+  S = r.S; if (r.v) VER = r.v; aufraeumen(); GELADEN = true;
+  if (kern()) KOLL.forEach(function (k) { SYNC[k] = JSON.stringify(S[k]); }); else SYNC = JSON.stringify(eigenes());
+}
+function offenes() { return kern() ? KOLL.some(function (k) { return JSON.stringify(S[k]) !== SYNC[k]; }) : JSON.stringify(eigenes()) !== SYNC; }
+function fehlS(e) {
+  LAEUFT = false; var m = meldung(e);
+  if (!kern() && /neu anmelden/.test(m)) { TOK = ''; try { localStorage.removeItem('opsTok'); } catch (x) {} namenLaden(); return; }
+  toast('Speichern fehlgeschlagen: ' + m);
+}
+function merken() {
+  if (!GELADEN) return; if (LAEUFT) { WARTET = true; return; }
+  if (kern()) {
+    var a = {}, gesendet = {}, n = 0;
+    KOLL.forEach(function (k) { var j = JSON.stringify(S[k]); if (j !== SYNC[k]) { a[k] = S[k]; gesendet[k] = j; n++; } });
+    if (!n) return; LAEUFT = true;
+    srv().withSuccessHandler(function (r) {
+      LAEUFT = false;
+      if (r.konflikt) { WARTET = false; uebernehmen(r); zu(); toast('Jemand hat gleichzeitig etwas geändert. Die Daten wurden neu geladen.'); zeichne(); return; }
+      VER = r.v; Object.keys(gesendet).forEach(function (k) { SYNC[k] = gesendet[k]; });
+      if (r.news && JSON.stringify(S.news) === gesendet.news) { S.news = r.news; SYNC.news = JSON.stringify(r.news); }
+      if (WARTET) { WARTET = false; merken(); }
+    }).withFailureHandler(fehlS).speichern(a, VER);
+    return;
   }
-  los();
+  if (!TOK) return;
+  var e = eigenes(), j = JSON.stringify(e); if (j === SYNC) return;
+  var alt = JSON.parse(SYNC), p = {}, neu = {}, weg = [], hat = false;
+  ['stunden', 'wuensche', 'todos'].forEach(function (k) { if (JSON.stringify(e[k]) !== JSON.stringify(alt[k])) p[k] = e[k]; });
+  Object.keys(e.erl).forEach(function (k) { if (!alt.erl[k]) { neu[k] = e.erl[k]; hat = true; } });
+  Object.keys(alt.erl).forEach(function (k) { if (!e.erl[k]) { weg.push(k); hat = true; } });
+  if (hat) { p.erlNeu = neu; p.erlWeg = weg; }
+  LAEUFT = true;
+  srv().withSuccessHandler(function (r) {
+    LAEUFT = false;
+    if (WARTET) { WARTET = false; SYNC = j; merken(); return; }
+    var offen = !$('dlg').hidden; uebernehmen(r); if (!offen) zeichne();
+  }).withFailureHandler(fehlS).teamSpeichern(TOK, p);
 }
-function fehlerOben(t) { var e = $('fehlerOben'); e.textContent = t || ''; e.hidden = !t; if (t) window.scrollTo(0, 0); }
+function namenLaden() {
+  srv().withSuccessHandler(function (r) { S = leer(); S.personen = r.namen.map(function (n) { return { name: n, aktiv: true, typ: 'pool' }; }); GELADEN = false; zu(); zeichne(); })
+    .withFailureHandler(function (e) { $('main').innerHTML = '<div class="note">' + h(meldung(e)) + '</div>'; }).teamStart();
+}
+function starten() {
+  S = leer(); try { LG = localStorage.getItem(KEY + 'lg') === 'en' ? 'en' : 'de'; } catch (e) {}
+  ID = Date.now() * 1000 + Math.floor(Math.random() * 1000);     /* eindeutige IDs, auch wenn mehrere Geräte gleichzeitig eintragen */
+  $('tName').textContent = kern() ? 'Ops Tool Kernteam' : 'Ops Team'; $('main').innerHTML = '<p class="muted">Lädt …</p>';
+  var ok = function (r) { uebernehmen(r); zeichne(); }, nein = function (e) { $('main').innerHTML = '<div class="note">' + h(meldung(e)) + '</div>'; };
+  if (kern()) srv().withSuccessHandler(ok).withFailureHandler(nein).laden();
+  else if (TOK) srv().withSuccessHandler(ok).withFailureHandler(function () { TOK = ''; try { localStorage.removeItem('opsTok'); } catch (x) {} namenLaden(); }).teamLaden(TOK);
+  else namenLaden();
+}
+/* Kernteam: beim Zurückkehren ins Fenster frische Daten holen (z. B. neue Stunden oder Anfragen aus dem Ops Team) */
+window.addEventListener('focus', function () {
+  if (!GELADEN || LAEUFT || !$('dlg').hidden || offenes()) return;
+  var ok = function (r) { if (LAEUFT || offenes() || !$('dlg').hidden) return; var el = document.activeElement; if (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName)) return; uebernehmen(r); zeichne(); };
+  if (kern()) srv().withSuccessHandler(ok).laden(); else if (TOK) srv().withSuccessHandler(ok).teamLaden(TOK);
+});
+function fotoZeigen(q) {
+  var zeig = function (u) { dlg('<img src="' + h(u) + '" alt="" style="width:100%;border-radius:4px"><div style="margin-top:12px"><button class="btn pri" data-a="zu">Schliessen</button></div>'); };
+  if (String(q).indexOf('drive:') !== 0) { zeig(q); return; }
+  dlg('<p class="muted">Lädt …</p>');
+  var nein = function (e) { dlg('<div class="note">' + h(meldung(e)) + '</div><div style="margin-top:12px"><button class="btn pri" data-a="zu">Schliessen</button></div>'); };
+  if (kern()) srv().withSuccessHandler(zeig).withFailureHandler(nein).foto(q); else srv().withSuccessHandler(zeig).withFailureHandler(nein).teamFoto(TOK, q);
+}
+/* Vergangene Abwesenheiten fallen von selbst weg (Jonas B. 03.12.2026). Wiederkehrendes ist nie Spezial. */
+function aufraeumen() { S.todos.forEach(function (t) { if (t.art !== 'einmal') t.sp = false; }); }
 
-function laden(still) {
-  ruf('start', [NAME], function (res) { fehlerOben(''); nimm(res, !still); }, { lesen: true });
+
+var tt;
+function toast(t) { var e = $('toast'); e.textContent = trS(t); e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3500); }
+function kern() { return ROLLE === 'kern'; }
+function ortObj(id) { return S.orte.filter(function (o) { return o.id === id; })[0] || { id: '', name: '', auf: [] }; }
+function ort(id) { return ortObj(id).name; }
+function pool(n) { return (S.personen.filter(function (p) { return p.name === n; })[0] || {}).typ === 'pool'; }
+function fixe() { return S.personen.filter(function (p) { return p.aktiv && p.typ !== 'pool'; }).map(function (p) { return p.name; }); }
+function schicht(id) { return (S.schichten.filter(function (x) { return x.id === id; })[0] || { name: 'Divers' }).name; }
+function schN(x) { return schicht(x.s) + (x.s2 ? ' + ' + schicht(x.s2) : ''); }
+function schichtenAm(oid) { return S.schichten.filter(function (x) { return x.ort === oid || !x.ort; }); }
+function aktive() { return S.personen.filter(function (p) { return p.aktiv; }).map(function (p) { return p.name; }); }
+
+/* ---------- Englisch: Texte der Oberfläche. Inhalte (Standorte, Aufgaben, Infos) bleiben, wie sie eingetragen sind ---------- */
+var EN = { 'Heute': 'Today', 'Stunden': 'Hours', 'Stunden erfassen': 'Log hours', 'Bis': 'To', 'Pause (Min.)': 'Break (min)', 'Eintragen': 'Add', 'Bearbeiten': 'Edit', 'Lädt …': 'Loading …', 'Jemand hat gleichzeitig etwas geändert. Die Daten wurden neu geladen.': 'Someone else changed something at the same time. The data was reloaded.', 'Zu viele Versuche. Bitte in 15 Minuten nochmals probieren.': 'Too many attempts. Please try again in 15 minutes.', 'Fix (Monatslohn)': 'Fixed (monthly salary)', 'Pool (Stundenlohn)': 'Pool (hourly wage)', 'Stundenlohn CHF': 'Hourly wage CHF', 'Monatslohn CHF': 'Monthly salary CHF', 'Pensum': 'Workload', 'Ferien Anspruch': 'Holiday entitlement', 'bezogen': 'taken', 'Rest': 'Left', 'Über-/Unterzeit': 'Over/under time', 'Pensum %': 'Workload %', 'Ferien Wochen': 'Holiday weeks', 'Saldo ab': 'Balance from', '100% = Stunden pro Woche': '100% = hours per week', 'erledigt': 'done', 'Weiter': 'Continue', 'Der PIN stimmt nicht.': 'Wrong PIN.', 'Person': 'Person', 'Krank': 'Sick', 'Soll pro Tag': 'Required per day', 'Standort': 'Location', 'Schicht': 'Shift', 'Infos, Links, Kontakt': 'Info, links, contact', 'Pause ab': 'Break from', '+ Einsatz': '+ Entry', '+ Eintrag': '+ Entry', 'Stunden pro Schicht': 'Hours per shift', 'Pro Person': 'Per person', 'fehlt': 'missing', 'Bitte bei Pausen ab 30 Minuten «Pause ab» eintragen.': 'Please enter «Break from» for breaks of 30 minutes or more.', 'Die Pause liegt ausserhalb der Arbeitszeit.': 'The break is outside working hours.', 'Bitte ein Datum wählen': 'Please choose a date', 'Link öffnen': 'Open link', '+ Foto': '+ Photo', '+ Regel': '+ Rule', '+ Gruppe': '+ Group', 'Kontakt': 'Contact', '+ Kontakt': '+ Contact', 'Wiederkehrende Tasks': 'Recurring tasks', 'Alle Standorte': 'All locations', 'Tag': 'Day', 'Zeit': 'Time', 'Pause': 'Break', '2. Schicht': '2nd shift', 'Monatstotal': 'Month total', 'Wirklich löschen?': 'Really delete?', 'Bitte Von und Bis eintragen.': 'Please enter from and to.', 'Total': 'Total', 'Lohn ausbezahlt': 'Salary paid', 'Lohn ausbezahlt: Monat sperren': 'Salary paid: lock month', 'Monat wieder öffnen': 'Reopen month', 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.': 'This month is closed. The salary has been paid.', 'Noch nichts erfasst.': 'Nothing logged yet.', 'Bitte Datum, Von und Bis eintragen.': 'Please enter date, from and to.', 'Das Datum liegt in der Zukunft.': 'The date is in the future.', 'Die Pause ist länger als die Arbeitszeit.': 'The break is longer than the working time.', 'Für diese Zeit ist schon etwas erfasst.': 'Something is already logged for this time.', 'Kalender': 'Calendar', 'Woche': 'Week', 'Abwesenheit': 'Absence', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
+  '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', '+ Person': '+ Person', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?', 'Spezial': 'Special',
+  'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
+  'Noch nichts notiert.': 'Nothing noted yet.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.', 'Noch keine Links hinterlegt.': 'No links yet.', 'Neue Aufgabe für mich': 'New to-do for me',
+  'Abwesenheit melden': 'Report absence', 'Art': 'Type', 'Von': 'From', 'Bis (leer = 1 Tag)': 'To (empty = 1 day)', 'Bemerkung': 'Note', 'Senden': 'Send', 'Meine Abwesenheiten': 'My absences',
+  'Noch keine Abwesenheiten.': 'No absences yet.', 'Zurückziehen': 'Withdraw', 'Frei': 'Day off', 'Ferien': 'Holiday', 'Angenommen': 'Accepted', 'Abgelehnt': 'Declined', 'Anzeigen': 'Show', 'Offene Abwesenheiten': 'Open absences',
+  'Annehmen': 'Accept', 'Ablehnen': 'Decline', 'Entschieden': 'Decided', 'Keine offenen Abwesenheiten.': 'No open absences.', 'To-do eintragen': 'Add to-do', 'Wiederkehrend': 'Recurring', 'Einplanen': 'Schedule', 'Löschen': 'Delete',
+  'Der Parkplatz ist leer.': 'The parking lot is empty.', 'Keine wiederkehrenden To-dos.': 'No recurring to-dos.', 'Standorte': 'Locations', 'Standardwoche': 'Standard week', 'Schichten': 'Shifts', 'Schicht': 'Shift', 'Dauer': 'Duration', '+ Schicht': '+ Shift', 'Bitte eine Schicht wählen.': 'Please choose a shift.', 'Auffangbecken, an jedem Standort wählbar': 'Catch-all, available at every location', 'Tasks': 'Tasks', '+ Task': '+ Task', 'Neues To-do': 'New to-do', 'Fix': 'Fixed', 'Pool': 'Pool', 'Personen': 'People', 'Benachrichtigung': 'Notification',
+  '+ Standort': '+ Location', '+ Info': '+ Info', '+ Link': '+ Link', 'Aktiv': 'Active', 'Kernteam': 'Core team', 'Verdeckt zeigen': 'Show hidden', 'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Schliessen': 'Close',
+  'Ganzer Tag': 'Full day', 'Halber Tag': 'Half day', 'Abwesenheit eintragen': 'Add absence', 'Abwesenheiten': 'Absences', 'Keine Abwesenheiten.': 'No absences.', 'Spezial eintragen': 'Add special', 'Person': 'Person', 'Grund': 'Reason', 'Krank': 'Sick', 'Militär': 'Military', 'Anderes': 'Other',
+  'Was': 'What', 'Datum': 'Date', 'Standort': 'Location', 'Wie oft': 'How often', 'Einmalig': 'One-off', 'Jede Woche': 'Every week', 'Alle 2 Wochen': 'Every 2 weeks', 'Einmal im Monat': 'Once a month', 'Wochentag': 'Weekday',
+  'Niemand': 'Nobody', 'Bitte wählen': 'Please choose', 'Zuständig': 'Responsible', 'Mail bei neuem Frei- oder Ferienwunsch an': 'Email for a new day-off or holiday request to', 'Person eintragen': 'Add person', 'Aufgabe zuteilen': 'Assign task',
+  'Arbeitet an diesem Tag nicht': 'Not working this day', 'Abwesend eintragen': 'Mark absent', 'Als Spezial zeigen': 'Show as special', 'bis': 'to', 'An diesem Tag entfernen': 'Remove from this day', 'Tag zurück auf Standardwoche': 'Reset day to standard week', 'Neue Aufgabe': 'New task', 'Zuteilen': 'Assign', 'zuteilen': 'assign', 'Person (wer es übernimmt)': 'Person (who takes it)',
+  'Wer an diesem Tag dort arbeitet': 'Who works there that day', 'Niemand arbeitet an diesem Tag dort.': 'Nobody works there that day.', 'Später zuteilen': 'Assign later',
+  'Montag': 'Monday', 'Dienstag': 'Tuesday', 'Mittwoch': 'Wednesday', 'Donnerstag': 'Thursday', 'Freitag': 'Friday', 'Mo': 'Mon', 'Di': 'Tue', 'Mi': 'Wed', 'Do': 'Thu', 'Fr': 'Fri',
+  'Name': 'Name', 'Titel': 'Title', 'Inhalt': 'Content', 'Info': 'Info', 'Adresse': 'Address', 'Link Arbeitsvertrag': 'Link employment contract', 'Link Lohnabrechnungen': 'Link payslips', 'Aufgaben, die immer dazugehören (mit Komma)': 'Tasks that always apply (comma separated)',
+  'Bitte zuerst etwas eintippen': 'Please type something first', 'Mockup neu gestartet': 'Mockup restarted', 'Abwesenheit eingetragen': 'Absence added', 'Spezial eingetragen': 'Special added', 'To-do eingetragen': 'To-do added', 'Aufgabe eingetragen': 'Task added',
+  'Standardwoche geändert': 'Standard week changed', 'Wieder wie in der Standardwoche': 'Back to the standard week', 'Abgelehnt.': 'Declined.', 'Bitte Datum und Person wählen': 'Please choose date and person',
+  'Gesendet. Mail an das Kernteam (im Mockup wird nichts verschickt).': 'Request sent. Email to the core team (the mockup sends nothing).', 'Bitte eine Person wählen.': 'Please choose a person.', 'Bitte ein Datum bei «Von» eintragen.': 'Please enter a date in «From».',
+  '«Bis» liegt vor «Von».': '«To» is before «From».', 'Bitte eintragen, was speziell ist.': 'Please enter what is special.', 'Bitte ein Datum eintragen.': 'Please enter a date.', 'Bitte eintragen, was zu tun ist.': 'Please enter what needs doing.', 'Bitte einen Standort wählen.': 'Please choose a location.' };
+var ENR = [[/^KW (\d+)/, 'Week $1'], [/ bis /g, ' to '], [/\b(Mo|Di|Mi|Do|Fr) (?=\d\d\.)/g, function (m, t) { return EN[t] + ' '; }], [/^fehlt: /, 'missing: '], [/ · halber Tag/, ' · half day'], [/ · mit /, ' · with '],
+  [/^Gelesen: /, 'Read: '], [/^Stand (\d{4}) · Fix$/, 'Status $1 · fixed staff'], [/^Ferien: Rest ([\d.-]+) von ([\d.]+) Tagen · Über-\/Unterzeit (.+)$/, 'Holiday: $1 of $2 days left · over/under time $3'], [/^Stand (\d{4}) in Tagen$/, 'Status $1 in days'], [/^(\d{4}): Ferien ([\d.]+) · Frei ([\d.]+) · Krank ([\d.]+)$/, '$1: holiday $2 · off $3 · sick $4'], [/^(.+) · (.+) fehlt$/, '$1 · $2 absent'], [/^geplant (\d+) · erfasst (\d+) · $/, 'planned $1 · logged $2 · '], [/^(\d+) Tage? fehl(t|en)$/, '$1 day(s) missing'], [/^Bild( \d+)?$/, 'Photo$1'], [/^Heute · /, 'Today · '], [/^(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) (\d{4})$/, function (m, a, y) { return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][MONATE.indexOf(a)] + ' ' + y; }], [/^(\d+) Tage · $/, '$1 days · '], [/ · Pause (\d+) Min\.$/, ' · break $1 min'], [/ h erfasst$/, ' h logged'], [/^Immer: /, 'Always: '], [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Eingeplant: /, 'Scheduled: '],
+  [/ – (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' – ' + EN[g]; }], [/^Angenommen\. (.+) ist im Plan als abwesend eingetragen\.$/, 'Accepted. $1 is marked absent in the plan.'], [/abwesend/, 'absent'], [/ · (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' · ' + EN[g]; }], [/^(\d+) Tage? offen$/, function (m, n) { return n + (n === '1' ? ' day open' : ' days open'); }], [/ · (Frei|Ferien|Krank|Militär|Anderes)( \(½\))? · /, function (m, g, hb) { return ' · ' + EN[g] + (hb || '') + ' · '; }], [/ · (Frei|Ferien|Krank|Militär|Anderes) $/, function (m, g) { return ' · ' + EN[g] + ' '; }], [/arbeitet woanders/, 'works elsewhere'],
+  [/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag) /, function (m, t) { return EN[t] + ' '; }], [/^(.+) arbeitet am (.+) nicht\.$/, '$1 does not work on $2.'], [/^(.+) arbeitet jetzt am (.+)$/, '$1 now works on $2'], [/ · noch nicht zugeteilt$/, ' · not assigned yet']];
+function trS(t) {
+  if (LG !== 'en') return t;
+  var k = t.trim(); if (!k) return t;
+  if (EN[k] != null) return t.replace(k, EN[k]);
+  ENR.forEach(function (r) { t = t.replace(r[0], r[1]); });
+  return t;
 }
-function nimm(res, wocheSetzen) {
-  var alt = D && D.wochen[WI] ? D.wochen[WI].mo : null;
-  D = res;
-  if (NAME && D.personen.indexOf(NAME) < 0) { NAME = ''; merk('name', ''); }
-  if (D.kern && merk('modus') !== 'team') MODUS = 'plan'; else MODUS = 'team';
-  WI = wocheSetzen || !alt ? aktuelleWoche() : Math.max(0, D.wochen.map(function (w) { return w.mo; }).indexOf(alt));
-  zeichne();
-  /* Handy: Tage stehen untereinander, darum beim ersten Laden direkt zum heutigen Tag */
-  if (wocheSetzen && SCREEN === 'woche' && window.innerWidth < 900) { var ht = document.querySelector('.tagbox.heute'); if (ht && ht !== ht.parentNode.firstElementChild) { try { window.scrollTo(0, ht.getBoundingClientRect().top + window.pageYOffset - 150); } catch (e) {} } }
-}
-function aktuelleWoche() {
-  var i, h0 = D.heute, ziel = wt(h0) > 4 ? null : h0;
-  for (i = 0; i < D.wochen.length; i++) {
-    var t = D.wochen[i].tage;
-    if (t.length && t[t.length - 1].d >= (ziel || h0)) return i;
-  }
-  return Math.max(0, D.wochen.length - 1);
+function uebersetze(wurzel) {
+  if (LG !== 'en') return;
+  var w = document.createTreeWalker(wurzel || document.body, NodeFilter.SHOW_TEXT, null), n, l = [];
+  while ((n = w.nextNode())) if (n.parentNode.tagName !== 'SCRIPT' && n.parentNode.tagName !== 'STYLE' && n.parentNode.tagName !== 'TEXTAREA') l.push(n);
+  l.forEach(function (x) { var neu = trS(x.nodeValue); if (neu !== x.nodeValue) x.nodeValue = neu; });
+  Array.prototype.forEach.call((wurzel || document.body).querySelectorAll('[placeholder],[aria-label]'), function (e) { ['placeholder', 'aria-label'].forEach(function (a) { if (e.getAttribute(a)) e.setAttribute(a, trS(e.getAttribute(a))); }); });
 }
 
-/* ============================== Zeichnen ============================== */
+/* ---------- Plan rechnen: Standardwoche, Änderung pro Tag, Abwesenheiten ---------- */
+function abwesend(p, d) { return S.abw.filter(function (a) { return a.p === p && a.von <= d && (a.bis || a.von) >= d; })[0]; }
+function basis(d, oid) {
+  if (S.plan[d + '|' + oid]) return S.plan[d + '|' + oid];
+  var l = [];
+  S.schichten.forEach(function (sc) { if (sc.ort === oid) ((S.std[sc.id] && S.std[sc.id][wt(d)]) || []).forEach(function (n) { var da = l.filter(function (x) { return x.n === n; })[0]; if (!da) l.push({ n: n, halb: false, s: sc.id }); else if (!da.s2) da.s2 = sc.id; }); });
+  return l;
+}
+function zelle(d, oid) {
+  var b = basis(d, oid), wer = [], fehlt = [];
+  b.forEach(function (x) { var a = abwesend(x.n, d); if (a && !a.halb) fehlt.push(x.n); else wer.push({ n: x.n, halb: x.halb || !!(a && a.halb), s: x.s || 'div', s2: x.s2 && x.s2 !== x.s ? x.s2 : '' }); });
+  return { wer: wer, fehlt: fehlt, offen: !wer.length && b.length > 0, geaendert: !!S.plan[d + '|' + oid] };
+}
+function woArbeitet(n, d) { for (var i = 0; i < S.orte.length; i++) if (zelle(d, S.orte[i].id).wer.some(function (x) { return x.n === n; })) return S.orte[i].id; return ''; }
+function faellig(t, d) {
+  if (t.art === 'einmal') return !!t.d && t.d <= d && (t.bis || t.d) >= d;
+  if (t.aus || wt(d) !== t.wt) return false;
+  if (t.art === 'zwei') return Math.floor(Math.round((dat(d) - dat('2024-01-01')) / 864e5) / 7) % 2 === 0;
+  if (t.art === 'monat') return dat(d).getDate() <= 7;
+  return true;
+}
+/* Wem gehört die Aufgabe an diesem Tag? Eine Zuteilung für den Tag geht vor. Arbeitet die Person nicht, gilt die Aufgabe als nicht zugeteilt und erscheint im Kalender zum Neu-Zuteilen. */
+function wessen(t, d) { var z = S.zuteil[t.id + '|' + d]; if (z && woArbeitet(z, d)) return z; return t.person && woArbeitet(t.person, d) ? t.person : ''; }
+function aufgaben(n, d) { return S.todos.filter(function (t) { return !t.own && faellig(t, d) && wessen(t, d) === n; }); }
+function spezial(oid, d) { return S.todos.filter(function (t) { return !t.own && t.sp && faellig(t, d) && wessen(t, d) && woArbeitet(wessen(t, d), d) === oid; }); }
+function unzugeteilt(oid, d) { return S.todos.filter(function (t) { return !t.own && t.ort === oid && faellig(t, d) && !wessen(t, d); }); }
+function woche() { var m = plus(START, WO * 7), t = []; for (var i = 0; i < 5; i++) t.push(plus(m, i)); return t; }
+
+/* ---------- Zeichnen ---------- */
 function zeichne() {
-  if (!D) return;
-  document.body.classList.toggle('ohneAuf', merk('auf') !== true);
-  $('btnAuf').classList.toggle('on', merk('auf') === true);
-  $('planKnoepfe').hidden = !planung();
-  $('chipModus').hidden = !D.kern;
-  $('chipModus').textContent = MODUS === 'plan' ? tr('Planung') : tr('Team-Ansicht');
-  $('chipLg').textContent = LG === 'en' ? 'DE' : 'EN';
-  document.documentElement.lang = LG;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { e.textContent = tr(e.getAttribute('data-t')); });
-  $('chipModus').classList.toggle('on', MODUS === 'plan');
-  $('chipName').textContent = NAME || tr('Name wählen');
-  $('chipName').hidden = planung();
-  var offenW = D.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
-  var tabs = [['woche', tr('Woche')], ['wuensche', tr('Wünsche') + (planung() && offenW ? '<span class="zahl">' + offenW + '</span>' : '')]];
-  if (planung()) tabs.push(['aenderungen', tr('Änderungen')]);
-  tabs.push(['links', tr('Infos')]);
-  if (!tabs.some(function (t) { return t[0] === SCREEN; })) SCREEN = 'woche';
-  $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === SCREEN ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
-  ['woche', 'wuensche', 'aenderungen', 'pensen', 'links'].forEach(function (s) { $('screen-' + s).classList.toggle('active', s === SCREEN || (s === 'pensen' && SCREEN === 'links' && planung())); });
-  zWoche(); zWuensche(); zAenderungen(); zPensen(); zLinks();
-  $('fuss').textContent = SCREEN === 'links' ? 'Ops Tool ' + D.version + (D.nutzer ? ' · ' + D.nutzer : '') : '';
+  $('tName').textContent = kern() ? 'Ops Tool Kernteam' : 'Ops Team';
+  $('lg').textContent = LG === 'en' ? 'DE' : 'EN'; document.documentElement.lang = LG;
+  NAME = S.ich && aktive().indexOf(S.ich) >= 0 ? S.ich : '';
+  $('rName').hidden = kern() || !NAME;
+  $('rName').innerHTML = aktive().map(function (n) { return '<option' + (n === NAME ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('');
+  if (!kern() && !NAME) {
+    $('nav').innerHTML = '';
+    $('main').innerHTML = '<h2>Wer bist du?</h2><div class="namen">' + aktive().map(function (n) { return '<button class="btn" data-a="ich" data-v="' + h(n) + '">' + h(n) + '</button>'; }).join('') + '</div>';
+    uebersetze(); return;
+  }
+  document.body.classList.toggle('ohneAuf', !AUF);
+  var offenW = S.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
+  var tabs = kern() ? [['woche', 'Woche'], ['park', 'Tasks'], ['zeitk', 'Stunden'], ['wunsch', 'Abwesenheit' + (offenW ? '<span class="zahl">' + offenW + '</span>' : '')], ['set', 'Einstellungen']]
+    : [['heute', 'Heute'], ['kal', 'Kalender'], ['zeit', 'Stunden'], ['wunsch', 'Abwesenheit'], ['rules', 'Rules'], ['infos', 'Infos']];
+  if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = tabs[0][0];
+  $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === TAB ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+  $('main').innerHTML = { heute: zHeute, kal: zKal, zeit: zZeit, zeitk: zZeitKern, rules: zRules, woche: zWoche, park: zPark, wunsch: zWunsch, set: zSet, infos: zInfos }[TAB]();
+  uebersetze();
 }
 
+/* Kernteam: Woche. Zeilen = Standorte, pro Tag ein Feld je Person. Klick auf die Person: ihre Aufgaben. */
+function leser(x) { var l = aktive().filter(function (n) { return S.erledigt['n|' + x.id + '|' + n]; }); return '<span class="muted klein gl">Gelesen: ' + (l.length ? h(l.join(', ')) : '–') + ' (' + l.length + '/' + aktive().length + ')</span>'; }
 function zWoche() {
-  var w = D.wochen[WI];
-  $('infos').hidden = !D.infos.length;
-  $('infos').innerHTML = '<span class="lbl">' + tr('Neue Infos') + '</span>' + D.infos.map(h).join('<br>');
-  // Offene Schichten ab heute (nur Planung)
-  var offen = [];
-  D.wochen.forEach(function (wo, i) { wo.tage.forEach(function (t) { if (t.d >= D.heute) t.schichten.forEach(function (s) { if (s.wer === 'OFFEN') offen.push({ i: i, d: t.d, s: s.s }); }); }); });
-  $('offenHinweis').hidden = !(planung() && offen.length);
-  if (planung() && offen.length) {
-    $('offenHinweis').innerHTML = '<b>' + offen.length + (offen.length === 1 ? tr(' offene Schicht') : tr(' offene Schichten')) + tr(' ab heute:') + '</b> ' +
-      offen.slice(0, 12).map(function (o) { return '<button class="link" data-a="woche" data-v="' + o.i + '">' + h(lang(o.d) + ' ' + o.s) + '</button>'; }).join(', ') + (offen.length > 12 ? tr1(' und {0} weitere', offen.length - 12) : '');
-  }
-  // Meine nächsten Schichten (Team-Ansicht mit Name)
-  var meine = [];
-  if (NAME && !planung()) D.wochen.forEach(function (wo) { wo.tage.forEach(function (t) { if (t.d >= D.heute) t.schichten.forEach(function (s) { if (namen(s.wer).indexOf(NAME) >= 0) meine.push(lang(t.d) + ' ' + s.s + (s.spez ? ' (' + s.spez + ')' : '')); }); }); });
-  $('meine').hidden = !(NAME && !planung());
-  if (NAME && !planung()) $('meine').innerHTML = '<span class="lbl">' + tr('Meine nächsten Schichten, ') + h(NAME) + '</span>' + (meine.length ? meine.slice(0, 6).map(h).join('<br>') : '<span class="muted">' + tr('In den nächsten Wochen ist nichts geplant.') + '</span>');
-  if (!w) { $('wTitel').textContent = tr('Kein Plan gefunden'); $('woche').innerHTML = ''; return; }
-  var diese = w.tage.some(function (t) { return t.d === D.heute; }) || WI === aktuelleWoche();
-  $('wTitel').textContent = tr('KW ') + w.kw + (diese ? tr(' (diese Woche)') : '') + ' · ' + kurz(w.tage[0].d) + tr(' bis ') + kurz(w.tage[w.tage.length - 1].d);
-  $('btnZurueck').disabled = WI <= 0; $('btnVor').disabled = WI >= D.wochen.length - 1;
-  $('btnHeute').hidden = WI === aktuelleWoche();
-  $('woche').style.gridTemplateRows = 'auto repeat(' + (D.schichten.length + 1) + ', auto)';
-  $('woche').innerHTML = w.tage.map(function (t) {
-    var z = '<div class="tagbox' + (t.d === D.heute ? ' heute' : '') + (t.d < D.heute ? ' vorbei' : '') + '">';
-    z += '<div class="tkopf' + (planung() ? ' klick" data-a="fehltagNeu" data-d="' + t.d : '') + '"><span>' + tage()[wt(t.d)] + ' ' + kurz(t.d) + '</span></div>';
-    D.schichten.forEach(function (sn) {
-      var s = t.schichten.filter(function (x) { return x.s === sn; })[0] || { s: sn, wer: '', auf: [], spez: '', fehlt: '' };
-      var offen = s.wer === 'OFFEN', mein = NAME && namen(s.wer).indexOf(NAME) >= 0;
-      z += '<div class="zelle' + (offen ? ' offen' : '') + (mein ? ' mein' : '') + (planung() ? ' klick" data-a="ersatzNeu" data-d="' + t.d + '" data-s="' + h(sn) + '" data-f="' + h(s.fehlt) : '') + '">';
-      z += '<span class="lbl" style="margin:0">' + h(sn) + '</span>';
-      z += '<div class="wer">' + (offen ? tr('Offen') : s.wer ? h(s.wer) : '<span class="leer">' + tr('nicht besetzt') + '</span>') + '</div>';
-      if (s.fehlt) z += '<div class="muted klein">' + tr('fehlt: ') + h(s.fehlt) + '</div>';
-      if (s.spez) z += '<div class="spez">' + h(s.spez) + '</div>';
-      if (s.auf.length) z += '<ul class="auf">' + s.auf.map(function (a) { return '<li>' + h(a) + '</li>'; }).join('') + '</ul>';
-      z += '</div>';
+  var tg = woche(), z = '';
+  z += '<div class="wkopf"><button class="pfeil" data-a="wo" data-v="-1" aria-label="Vorherige Woche"' + (WO <= 0 ? ' disabled' : '') + '>‹</button><span class="titel">KW ' + kw(tg[0]) + ' · ' + kurz(tg[0]) + ' bis ' + kurz(tg[4]) + '</span><button class="pfeil" data-a="wo" data-v="1" aria-label="Nächste Woche">›</button>' +
+    '<button class="chip' + (AUF ? ' on' : '') + '" data-a="auf">Aufgaben</button><span class="rechts"><button class="chip on" data-a="abwNeu">+ Abwesenheit</button></span></div>';
+  z += '<div class="tage">' + tg.map(function (d, i) { return '<button class="chip' + (i === TAG ? ' on' : '') + (d === HEUTE ? ' heute' : '') + '" data-a="tag" data-v="' + i + '">' + TK[i] + '<br>' + kurz(d) + '</button>'; }).join('') + '</div>';
+  z += '<table class="plan"><thead><tr><th class="sch"></th>' + tg.map(function (d, i) { return '<th class="tag d' + (d === HEUTE ? ' heute' : '') + (i === TAG ? ' sicht' : '') + '">' + TAGE[i] + ' ' + kurz(d) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  S.orte.forEach(function (o) {
+    z += '<tr><th class="sch gross2">' + h(o.name) + '</th>';
+    tg.forEach(function (d, i) {
+      var c = zelle(d, o.id), sp = spezial(o.id, d), un = unzugeteilt(o.id, d);
+      z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '"><div class="feld">' +
+        sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, d)) + '</span>'; }).join('') +
+        c.wer.map(function (x) { var a = aufgaben(x.n, d); return '<button class="pf" data-a="pers" data-d="' + d + '" data-o="' + o.id + '" data-n="' + h(x.n) + '"><span class="pn">' + h(x.n) + (x.halb ? ' (½)' : '') + '<span class="ps">' + h(schN(x)) + '</span></span>' + (a.length ? '<span class="anz">' + a.filter(function (t) { return S.erledigt[t.id + '|' + d]; }).length + '/' + a.length + '</span>' : '') + (a.length ? '<ul class="auf">' + a.map(function (t) { return '<li' + (S.erledigt[t.id + '|' + d] ? ' class="zu"' : '') + '>' + h(t.text) + '</li>'; }).join('') + '</ul>' : '') + '</button>'; }).join('') +
+        c.fehlt.map(function (n) { var ab = abwesend(n, d); return '<span class="ab">' + h(n) + ' · ' + h(ab.grund || 'Frei') + ' <button class="link" data-a="abwLoe" data-v="' + ab.id + '" aria-label="Abwesenheit löschen">×</button></span>'; }).join('') +
+        (c.offen ? '<div class="pf offen"><span class="pn">Offen</span></div>' : '') +
+        S.schichten.filter(function (sc) { return sc.ort === o.id && Number(sc.soll) > 0; }).map(function (sc) { var ist = c.wer.filter(function (x) { return x.s === sc.id || x.s2 === sc.id; }).length; return ist < Number(sc.soll) ? '<span class="tag2 offen soll">' + h(sc.name) + ' ' + ist + '/' + Number(sc.soll) + '</span>' : ''; }).join('') +
+        un.map(function (t) { return '<button class="pf zut" data-a="zut" data-v="' + t.id + '" data-d="' + d + '" data-o="' + o.id + '">' + h(t.text) + ' · ' + (t.person ? h(t.person) + ' fehlt' : 'noch nicht zugeteilt') + '</button>'; }).join('') +
+        '<span class="plusz"><button class="plusp" data-a="persNeu" data-d="' + d + '" data-o="' + o.id + '">+ Person</button><button class="plusp" data-a="spNeu" data-d="' + d + '" data-o="' + o.id + '">+ Spezial</button></span></div></td>';
     });
-    z += '<div class="abw">' + (t.abw.length ? '<b>' + tr('Abwesend:') + '</b> ' + t.abw.map(function (a) { return h(a.p + (a.halb ? ' (0.5)' : '') + (a.grund ? ' – ' + a.grund : '')); }).join(', ') : '') + '</div>';
-    return z + '</div>';
-  }).join('');
+    z += '</tr>';
+  });
+  z += '</tbody></table>';
+  /* Unter dem Kalender: jede Abwesenheit eine Zeile (ein Tag oder mehrere zusammenhängende), mit den Tagen, die dadurch offen sind */
+  var ab = S.abw.filter(function (a) { return (a.bis || a.von) >= HEUTE; }).sort(function (x, y) { return x.von < y.von ? -1 : 1; });
+  z += '<div><h2>Abwesenheiten</h2><div class="liste">' + (ab.length ? ab.map(function (x) {
+    var orteB = [], offen = 0;
+    for (var d = x.von; d <= (x.bis || x.von); d = plus(d, 1)) if (wt(d) < 5) S.orte.forEach(function (o) { if (basis(d, o.id).some(function (b) { return b.n === x.p; })) { if (orteB.indexOf(o.name) < 0) orteB.push(o.name); if (zelle(d, o.id).offen) offen++; } });
+    return '<div class="item"><span><b>' + h(x.p) + '</b> · ' + h(x.grund || 'Frei') + (x.halb ? ' (½)' : '') + ' · ' + lang(x.von) + (x.bis && x.bis !== x.von ? ' bis ' + lang(x.bis) : '') + (orteB.length ? ' · ' + h(orteB.join(', ')) : '') + (offen ? ' <span class="tag2 offen">' + offen + (offen === 1 ? ' Tag offen' : ' Tage offen') + '</span>' : '') + '</span><button class="chip" data-a="abwLoe" data-v="' + x.id + '">Löschen</button></div>';
+  }).join('') : '<p class="muted">Keine Abwesenheiten.</p>') + '</div></div>';
+  z += '<div><h2>Neue Infos</h2><div class="liste">' + S.news.map(function (x, i) { return '<div class="ni">' + feld('news', i, 'text', x.text, 'text', 'Info') + feld('news', i, 'link', x.link || '', 'url', 'Link') + '<label class="chip">+ Foto<input type="file" accept="image/*" multiple data-nf="' + i + '" hidden></label>' + weg('news', i) + fotos(x, true) + leser(x) + '</div>'; }).join('') + '</div><div style="margin-top:10px"><button class="chip on" data-a="setNeu" data-k="news">+ Info</button></div></div>';
+  return z;
 }
 
-function betroffen(person, von, bis) {
-  var out = [];
-  D.wochen.forEach(function (wo) { wo.tage.forEach(function (t) { if (t.d >= von && t.d <= bis) t.schichten.forEach(function (s) { if (namen(s.wer).indexOf(person) >= 0) out.push(lang(t.d) + ' ' + s.s); }); }); });
-  return out;
+/* Abgehakt bleibt am selben Tag sichtbar (rückgängig möglich), am Tag danach verschwindet es */
+function alt(k) { var v = S.erledigt[k]; return typeof v === 'string' && v < HEUTE; }
+function fotos(x, loe) { var l = x.fotos || []; return l.length ? '<div class="fotos">' + l.map(function (f, n) { return '<span class="fo"><button class="link" data-a="foto" data-v="' + x.id + '|' + n + '">Bild' + (l.length > 1 ? ' ' + (n + 1) : '') + '</button>' + (loe ? '<button class="link" data-a="fotoLoe" data-v="' + x.id + '|' + n + '" aria-label="Bild löschen">×</button>' : '') + '</span>'; }).join('') + '</div>' : ''; }
+function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
+/* Team: Heute */
+function zHeute() {
+  var erste = null, wo = '';
+  for (var i = 0; i < 28 && !erste; i++) { var d = plus(HEUTE, i); if (wt(d) < 5 && woArbeitet(NAME, d)) { erste = d; wo = woArbeitet(NAME, d); } }
+  var nw = S.news.filter(function (x) { return !alt('n|' + x.id + '|' + NAME); });
+  var z = nw.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + nw.map(function (x) { return '<div class="nz">' + hak('n|' + x.id + '|' + NAME, x.text) + (x.link ? '<a class="klein" href="' + h(x.link) + '" target="_blank" rel="noopener">Link öffnen</a>' : '') + fotos(x, false) + '</div>'; }).join('') + '</div></div>' : '';
+  var karte = '<div class="card schicht">';
+  if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
+  else {
+    var c = zelle(erste, wo), ich = c.wer.filter(function (x) { return x.n === NAME; })[0], mit = c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; });
+    var sp = spezial(wo, erste), a = aufgaben(NAME, erste);
+    karte += '<div class="gross">' + lang(erste) + ' · ' + h(ort(wo)) + '</div><div class="klein">' + h(schN(ich)) + '</div>' + (ich.halb || mit.length ? '<div>' + (ich.halb ? 'halber Tag' : '') + (ich.halb && mit.length ? ' · ' : '') + (mit.length ? 'mit ' + h(mit.join(', ')) : '') + '</div>' : '') +
+      (sp.length ? '<div class="extra" style="margin-top:10px">' + sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, erste)) + '</span>'; }).join('') + '</div>' : '');
+  }
+  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME && !alt('e|' + t.id); }), auf = erste ? aufgaben(NAME, erste).filter(function (t) { return !t.own; }) : [];
+  karte += '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (auf.length || eig.length ? auf.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') + eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>'); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
+    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neue Aufgabe" aria-label="Neue Aufgabe" class="ein"><button class="chip on" data-a="meinNeu">Go</button></div></div>';
+  return z + karte;
 }
-function statusTag(s) { return '<span class="tag ' + (s === 'Offen' ? 'offen' : s === 'Angenommen' ? 'gut' : '') + '">' + h(tr(s)) + '</span>'; }
-
-function zWuensche() {
+/* Team: Kalender der Person, sechs Wochen */
+function zKal() {
   var z = '';
-  if (planung()) {
-    var offen = D.wuensche.filter(function (w) { return w.status === 'Offen'; }), rest = D.wuensche.filter(function (w) { return w.status !== 'Offen'; });
-    z += '<div class="schmal"><h2>' + tr('Offene Wünsche') + '</h2>' + (offen.length ? '' : '<p class="muted">' + tr('Keine offenen Wünsche.') + '</p>');
-    offen.forEach(function (w) {
-      var b = betroffen(w.person, w.von, w.bis);
-      z += '<div class="card" style="margin-bottom:12px"><div><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + (w.halb ? tr(' (halber Tag)') : '') + '</div><div>' + h(spanne(w.von, w.bis)) + '</div>' +
-        (w.bemerkung ? '<div class="muted">«' + h(w.bemerkung) + '»</div>' : '') +
-        '<div class="muted klein">' + (b.length ? tr('Betrifft: ') + h(b.join(', ')) : tr('Betrifft keine geplante Schicht.')) + tr(' · gesendet ') + h(w.am) + '</div>' +
-        '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="wunschJa" data-id="' + h(w.id) + '">' + tr('Annehmen') + '</button><button class="btn" data-a="wunschNein" data-id="' + h(w.id) + '">' + tr('Ablehnen') + '</button></div></div>';
-    });
-    if (rest.length) z += '<h2 style="margin-top:16px">' + tr('Entschieden') + '</h2>' + rest.slice(0, 30).map(function (w) {
-      return '<div class="item"><div><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">' + h(w.antwort) + '</div>' : '') + '</div>' + statusTag(w.status) + '</div>';
-    }).join('');
-    z += '</div>';
-  } else if (!NAME) {
-    z = '<div class="schmal f"><p>' + tr('Wähle zuerst deinen Namen. Dann kannst du Freitage und Ferien wünschen.') + '</p><button class="btn primary" data-a="name">' + tr('Name wählen') + '</button></div>';
-  } else {
-    z += '<div class="schmal f" id="wForm"><h2>' + tr('Frei oder Ferien wünschen') + '</h2>' +
-      '<div><span class="lbl">' + tr('Was') + '</span><div class="wahl">' + D.arten.map(function (a, i) { return '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-a="wArt" data-v="' + h(a) + '">' + h(tr(a)) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="row2"><div><label class="lbl" for="wVon">' + tr('Von') + '</label><input type="date" id="wVon" min="' + D.heute + '"></div><div><label class="lbl" for="wBis">' + tr('Bis (leer = 1 Tag)') + '</label><input type="date" id="wBis" min="' + D.heute + '"></div></div>' +
-      '<label class="haken"><input type="checkbox" id="wHalb"> ' + tr('Nur ein halber Tag') + '</label>' +
-      '<div><label class="lbl" for="wBem">' + tr('Bemerkung (freiwillig)') + '</label><input type="text" id="wBem" maxlength="120"></div>' +
-      '<div class="note" id="wFehler" hidden></div>' +
-      '<button class="btn primary voll" data-a="wSenden">' + tr('Wunsch senden') + '</button>' +
-      '<p class="muted klein">' + tr('Ein Wunsch ist noch keine Zusage. Das Kernteam entscheidet und du siehst die Antwort hier.') + '</p></div>';
-    z += '<div class="schmal"><h2 style="margin-top:8px">' + tr('Meine Wünsche') + '</h2>' + (D.wuensche.length ? D.wuensche.map(function (w) {
-      return '<div class="item"><div>' + h(tr(w.art)) + (w.halb ? tr(' (halber Tag)') : '') + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">' + tr('Antwort: ') + h(w.antwort) + '</div>' : '') + '</div><div class="aktion">' + statusTag(w.status) +
-        (w.status === 'Offen' ? '<button class="mini" data-a="wWeg" data-id="' + h(w.id) + '">' + tr('Zurückziehen') + '</button>' : '') + '</div></div>';
-    }).join('') : '<p class="muted">' + tr('Noch keine Wünsche.') + '</p>') + '</div>';
-  }
-  var alt = wunschForm();
-  $('wuensche').innerHTML = z;
-  if ($('wVon')) wArt(W_ART);
-  if (alt && $('wVon')) { $('wVon').value = alt.von; $('wBis').value = alt.bis; $('wHalb').checked = alt.halb; $('wBem').value = alt.bemerkung; wArt(alt.grund); }
-}
-var W_ART = 'Frei';
-function wArt(a) { W_ART = a; Array.prototype.forEach.call(document.querySelectorAll('[data-a="wArt"]'), function (b) { b.classList.toggle('primary', b.getAttribute('data-v') === a); }); }
-function wunschForm() { return $('wVon') ? { person: NAME, grund: W_ART, von: $('wVon').value, bis: $('wBis').value, halb: $('wHalb').checked, bemerkung: $('wBem').value } : null; }
-
-function zAenderungen() {
-  if (!planung()) { $('aenderungen').innerHTML = ''; return; }
-  var f = D.fehltage.filter(function (x) { return VERGANGEN || x.bis >= D.heute; }).sort(function (a, b) { return a.von < b.von ? -1 : 1; });
-  var e = D.ersatz.filter(function (x) { return VERGANGEN || x.datum >= D.heute; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
-  var z = '<div class="wahl" style="margin-bottom:16px"><button class="btn primary" data-a="fehltagNeu">' + tr('Fehltag eintragen') + '</button><button class="btn" data-a="ersatzNeu">' + tr('Ersatz oder Zusatz eintragen') + '</button>' +
-    '<button class="chip' + (VERGANGEN ? ' on' : '') + '" data-a="vergangen">' + tr('Vergangene zeigen') + '</button></div><div class="zwei"><div><h2>' + tr('Fehltage') + '</h2>';
-  z += f.length ? f.map(function (x) {
-    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(spanne(x.von, x.bis)) + (x.halb ? tr(' (halber Tag)') : '') + (x.grund ? '<div class="muted klein">' + h(x.grund) + '</div>' : '') + '</div>' +
-      '<button class="mini" data-a="loeschen" data-art="fehltag" data-z="' + x.zeile + '">' + tr('Löschen') + '</button></div>';
-  }).join('') : '<p class="muted">' + tr('Keine Fehltage ab heute.') + '</p>';
-  z += '</div><div><h2>' + tr('Ersatz und Zusatz') + '</h2>';
-  z += e.length ? e.map(function (x) {
-    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(lang(x.datum)) + ' · ' + h(x.schicht) + (x.halb ? tr(' (halber Tag)') : '') + (x.bemerkung ? '<div class="muted klein">' + h(x.bemerkung) + '</div>' : '') + '</div>' +
-      '<button class="mini" data-a="loeschen" data-art="ersatz" data-z="' + x.zeile + '">' + tr('Löschen') + '</button></div>';
-  }).join('') : '<p class="muted">' + tr('Keine Einträge ab heute.') + '</p>';
-  $('aenderungen').innerHTML = z + '</div></div>';
-}
-function zPensen() {
-  if (!planung()) { $('pensen').innerHTML = ''; return; }
-  $('pensen').innerHTML = '<h2>' + tr('Pensen: geplant und effektiv') + '</h2><p class="muted klein">' + tr('Aus dem Tab STAMMDATEN. Links die Standardwoche in Tagen, rechts die effektiven FTE pro Woche.') + '</p><div class="scroll"><table class="p">' +
-    D.pensen.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + h(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
-}
-function zLinks() {
-  var z = '<h2>' + tr('Gut zu wissen') + '</h2>';
-  z += D.wissen.length ? D.wissen.map(function (w, i) {
-    return '<div class="card"><span class="lbl">' + h(w.titel) + (w.kern ? ' <span class="tag">' + tr('Kernteam') + '</span>' : '') + '</span>' +
-      (w.verdeckt ? '<span class="geheim" id="geheim' + i + '">••••••</span> <button class="mini" data-a="zeig" data-v="' + i + '" data-auf="0">' + tr('Anzeigen') + '</button>' : '<span class="wissen">' + h(w.inhalt) + '</span>') + '</div>';
-  }).join('') : '<p class="muted">' + tr('Noch keine Infos erfasst.') + '</p>';
-  if (planung()) z += '<p class="muted klein">' + tr('Türcode, WLAN und Ähnliches trägst du im Sheet OPS PLANUNG ein, Tab INFOS: Titel, Inhalt, «Ja» für verdeckt zeigen, «Alle» oder «Kernteam».') + '</p>';
-  z += '<h2 style="margin-top:8px">' + tr('Wichtige Dokumente') + '</h2>';
-  z += D.links.length ? D.links.map(function (l) {
-    return '<a class="card" style="display:block;color:inherit;text-decoration:none" target="_blank" rel="noopener" href="' + h(l.url) + '"><b>' + h(l.titel) + '</b>' + (l.kern ? ' <span class="tag">' + tr('Kernteam') + '</span>' : '') + (l.text ? '<div class="muted klein">' + h(l.text) + '</div>' : '') + '</a>';
-  }).join('') : '<p class="muted">' + tr('Noch keine Links erfasst.') + '</p>';
-  if (planung()) z += '<p class="muted klein">' + tr('Links pflegst du im Sheet OPS PLANUNG, Tab LINKS: Titel, Link, Beschreibung und «Alle» oder «Kernteam».') + ' <a href="' + h(D.sheetUrl) + '" target="_blank" rel="noopener">' + tr('Sheet öffnen') + '</a></p>';
-  $('links').innerHTML = z;
-}
-
-/* ============================== Dialoge ============================== */
-function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').style.display = 'flex'; $('dlg').scrollTop = 0; }
-function dlgZu() { $('dlg').style.display = 'none'; $('dlgBox').innerHTML = ''; OFFENE_FRAGE = null; }
-function opt(liste, wahl, leer) { return (leer ? '<option value="">' + leer + '</option>' : '') + liste.map(function (x) { return '<option' + (x === wahl ? ' selected' : '') + '>' + h(x) + '</option>'; }).join(''); }
-function dlgFehler(t) { var e = $('dFehler'); if (e) { e.textContent = t; e.hidden = !t; e.className = 'note'; } else fehlerOben(t); }
-function dlgFrage(t, weiter) {
-  OFFENE_FRAGE = weiter;
-  var e = $('dFehler'); e.hidden = false; e.className = 'note';
-  e.innerHTML = h(t) + '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="frageJa">' + tr('Ja, eintragen') + '</button><button class="btn" data-a="frageNein">' + tr('Nein, anpassen') + '</button></div>';
-  $('dSenden').hidden = true;
-}
-function nameDlg() {
-  dlg('<h2>' + tr('Wer bist du?') + '</h2><div class="wahl">' + D.personen.map(function (p) { return '<button class="btn' + (p === NAME ? ' primary' : '') + '" data-a="nameSetz" data-v="' + h(p) + '">' + h(p) + '</button>'; }).join('') +
-    '</div><p class="muted klein">' + tr('Dein Name bleibt auf diesem Gerät gespeichert. Der Kalender markiert deine Schichten grün.') + '</p>' +
-    (NAME ? '<button class="link" data-a="nameSetz" data-v="">' + tr('Kein Name') + '</button>' : '') + '<button class="btn" data-a="zu">' + tr('Schliessen') + '</button>');
-}
-function fehltagDlg(d) {
-  dlg('<h2>' + tr('Fehltag eintragen') + '</h2><div class="f">' +
-    '<div><label class="lbl" for="dPerson">' + tr('Person') + '</label><select id="dPerson">' + opt(D.personen, '', tr('Bitte wählen')) + '</select></div>' +
-    '<div class="row2"><div><label class="lbl" for="dVon">' + tr('Von') + '</label><input type="date" id="dVon" value="' + (d || '') + '"></div><div><label class="lbl" for="dBis">' + tr('Bis (leer = 1 Tag)') + '</label><input type="date" id="dBis"></div></div>' +
-    '<div><label class="lbl" for="dGrund">' + tr('Grund') + '</label><div class="wahl" style="margin-bottom:8px">' + GRUENDE.map(function (g) { return '<button class="mini" data-a="grund" data-v="' + h(g) + '">' + h(tr(g)) + '</button>'; }).join('') + '</div><input type="text" id="dGrund" maxlength="80"></div>' +
-    '<label class="haken"><input type="checkbox" id="dHalb"> ' + tr('Halber Tag') + '</label>' +
-    '<div class="note" id="dFehler" hidden></div>' +
-    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="fehltagSenden">' + tr('Eintragen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
-}
-function ersatzDlg(d, s, fehlt) {
-  dlg('<h2>' + tr('Ersatz oder Zusatz eintragen') + '</h2><div class="f">' +
-    '<div class="row2"><div><label class="lbl" for="dDatum">' + tr('Datum') + '</label><input type="date" id="dDatum" value="' + (d || '') + '"></div><div><label class="lbl" for="dSchicht">' + tr('Schicht') + '</label><select id="dSchicht">' + opt(D.schichten, s || '', tr('Bitte wählen')) + '</select></div></div>' +
-    '<div><label class="lbl" for="dPerson">' + tr('Person') + '</label><select id="dPerson">' + opt(D.personen, '', tr('Bitte wählen')) + '</select></div>' +
-    '<div><label class="lbl" for="dBem">' + tr('Bemerkung') + '</label><div class="wahl" style="margin-bottom:8px">' + (fehlt ? '<button class="mini" data-a="bem" data-v="Ersatz für ' + h(fehlt) + '">' + tr1('Ersatz für {0}', h(fehlt)) + '</button>' : '') + '<button class="mini" data-a="bem" data-v="Zusatz">' + tr('Zusatz') + '</button></div>' +
-    '<input type="text" id="dBem" maxlength="120" value="' + (fehlt ? 'Ersatz für ' + h(fehlt) : '') + '"></div>' +
-    '<label class="haken"><input type="checkbox" id="dHalb"> ' + tr('Halber Tag') + '</label>' +
-    '<div class="note" id="dFehler" hidden></div>' +
-    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="ersatzSenden">' + tr('Eintragen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
-}
-/** Schreibt und behandelt Rückfrage, Fehler und Erfolg einheitlich. Das Formular bleibt bei Fehlern stehen. */
-function schreiben(fn, args, bestaetigtIndex) {
-  ruf(fn, args, function (res) {
-    if (res && res.frage) {
-      if (!$('dFehler')) dlg('<h2>' + tr('Bitte prüfen') + '</h2><div class="note" id="dFehler"></div><button class="btn" id="dSenden" data-a="zu" hidden></button>');
-      dlgFrage(res.frage, function () { var a = args.slice(); a[bestaetigtIndex] = true; schreiben(fn, a, bestaetigtIndex); });
-      return;
+  for (var w = 0; w < 6; w++) {
+    var m = plus(START, w * 7);
+    z += '<div><h3>KW ' + kw(m) + '</h3><div class="kal">';
+    for (var i = 0; i < 5; i++) {
+      var d = plus(m, i), a = abwesend(NAME, d), wo = woArbeitet(NAME, d), ich = wo ? zelle(d, wo).wer.filter(function (x) { return x.n === NAME; })[0] : null;
+      var inh = (a ? '<span class="tag2 frei">' + h(a.grund || 'Frei') + (a.halb ? ' ½' : '') + '</span> ' : '') + (wo ? '<b>' + h(ort(wo)) + '</b> · ' + h(schN(ich)) + (ich.halb ? ' · halber Tag' : '') : (a ? '' : '<span class="muted">–</span>'));
+      z += '<div class="ktag' + (d === HEUTE ? ' heute' : '') + (wo ? ' arbeit' : '') + (d < HEUTE ? ' vorbei' : '') + '"><span class="kd">' + TK[i] + ' ' + kurz(d) + '</span><span class="ki">' + inh + '</span></div>';
     }
-    dlgZu(); fehlerOben('');
-    if (fn === 'wunschSenden' && $('wVon')) { $('wVon').value = ''; $('wBis').value = ''; $('wBem').value = ''; $('wHalb').checked = false; }
-    if (res && res.daten) nimm(res.daten, false);
-    toast(res && res.meldung ? res.meldung : tr('Gespeichert.'));
-  }, { text: tr('Speichert …'), fehler: function (t) { if ($('dFehler')) { $('dSenden') && ($('dSenden').hidden = false); dlgFehler(t); } else if ($('wFehler')) { $('wFehler').textContent = t; $('wFehler').hidden = false; } else fehlerOben(t); } });
+    z += '</div></div>';
+  }
+  return z;
 }
 
-/* ============================== Klicks ============================== */
-document.addEventListener('click', function (ev) {
-  var b = ev.target.closest ? ev.target.closest('[data-a]') : null;
-  if (!b) { if (ev.target === $('dlg')) dlgZu(); return; }
-  var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
-  if (a === 'tab') { SCREEN = v; zeichne(); }
-  else if (a === 'laden') laden(true);
-  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; merk('lg', LG); dlgZu(); zeichne(); }
-  else if (a === 'modus') { MODUS = MODUS === 'plan' ? 'team' : 'plan'; merk('modus', MODUS); zeichne(); }
-  else if (a === 'name') nameDlg();
-  else if (a === 'nameSetz') { NAME = v || ''; merk('name', NAME); dlgZu(); laden(true); }
-  else if (a === 'zu') dlgZu();
-  else if (a === 'zurueck') { WI = Math.max(0, WI - 1); zWoche(); }
-  else if (a === 'vor') { WI = Math.min(D.wochen.length - 1, WI + 1); zWoche(); }
-  else if (a === 'heute') { WI = aktuelleWoche(); zWoche(); }
-  else if (a === 'woche') { WI = Number(v); zWoche(); $('woche').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  else if (a === 'aufgaben') { merk('auf', merk('auf') !== true); zeichne(); }
-  else if (a === 'vergangen') { VERGANGEN = !VERGANGEN; zAenderungen(); }
-  else if (a === 'fehltagNeu') fehltagDlg(b.getAttribute('data-d'));
-  else if (a === 'ersatzNeu') ersatzDlg(b.getAttribute('data-d'), b.getAttribute('data-s'), b.getAttribute('data-f'));
-  else if (a === 'grund') $('dGrund').value = v;
-  else if (a === 'bem') $('dBem').value = v;
-  else if (a === 'fehltagSenden') schreiben('fehltagSpeichern', [{ person: $('dPerson').value, von: $('dVon').value, bis: $('dBis').value, grund: $('dGrund').value, halb: $('dHalb').checked }, false, NAME], 1);
-  else if (a === 'ersatzSenden') schreiben('ersatzSpeichern', [{ datum: $('dDatum').value, schicht: $('dSchicht').value, person: $('dPerson').value, bemerkung: $('dBem').value, halb: $('dHalb').checked }, false, NAME], 1);
-  else if (a === 'frageJa') { var f = OFFENE_FRAGE; OFFENE_FRAGE = null; if (f) f(); }
-  else if (a === 'frageNein') { OFFENE_FRAGE = null; if ($('dPerson') || $('dDatum')) { $('dFehler').hidden = true; $('dSenden').hidden = false; } else dlgZu(); }
-  else if (a === 'loeschen') {
-    var art = b.getAttribute('data-art'), z = Number(b.getAttribute('data-z'));
-    var x = (art === 'fehltag' ? D.fehltage : D.ersatz).filter(function (y) { return y.zeile === z; })[0];
-    if (!x) return;
-    dlg('<h2>' + tr('Eintrag löschen?') + '</h2><p><b>' + h(x.person) + '</b> · ' + h(art === 'fehltag' ? spanne(x.von, x.bis) + (x.grund ? ' · ' + x.grund : '') : lang(x.datum) + ' · ' + x.schicht) + '</p>' +
-      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="loeschenJa" data-art="' + art + '" data-z="' + z + '">' + tr('Ja, löschen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div>');
-  }
-  else if (a === 'loeschenJa') {
-    var art2 = b.getAttribute('data-art'), z2 = Number(b.getAttribute('data-z'));
-    var x2 = (art2 === 'fehltag' ? D.fehltage : D.ersatz).filter(function (y) { return y.zeile === z2; })[0];
-    if (x2) schreiben('aenderungLoeschen', [art2, z2, art2 === 'fehltag' ? { person: x2.person, von: x2.von } : { person: x2.person, datum: x2.datum }, NAME], 99);
-  }
-  else if (a === 'zeig') { var g = $('geheim' + v), wi = D.wissen[Number(v)]; if (g && wi) { var auf = b.getAttribute('data-auf') !== '1'; g.textContent = auf ? wi.inhalt : '••••••'; b.textContent = auf ? tr('Verbergen') : tr('Anzeigen'); b.setAttribute('data-auf', auf ? '1' : '0'); } }
-  else if (a === 'wArt') wArt(v);
-  else if (a === 'wSenden') { $('wFehler').hidden = true; schreiben('wunschSenden', [wunschForm(), NAME], 99); }
-  else if (a === 'wWeg') schreiben('wunschZurueckziehen', [b.getAttribute('data-id'), NAME, NAME], 99);
-  else if (a === 'wunschJa' || a === 'wunschNein') {
-    var id = b.getAttribute('data-id'), w = D.wuensche.filter(function (y) { return y.id === id; })[0], ja = a === 'wunschJa';
-    if (!w) return;
-    dlg('<h2>' + (ja ? tr('Wunsch annehmen?') : tr('Wunsch ablehnen?')) + '</h2><p><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + ' · ' + h(spanne(w.von, w.bis)) + '</p>' +
-      (ja ? '<p class="muted klein">' + tr1('Der Wunsch wird als Fehltag eingetragen. Standardschichten von {0} in dieser Zeit werden offen.', h(w.person)) + '</p>' : '') +
-      '<div class="f"><div><label class="lbl" for="dAntwort">' + tr1('Antwort an {0} (freiwillig)', h(w.person)) + '</label><input type="text" id="dAntwort" maxlength="200"></div>' +
-      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="wunschSenden2" data-id="' + h(id) + '" data-v="' + (ja ? 'Angenommen' : 'Abgelehnt') + '">' + (ja ? tr('Annehmen') : tr('Ablehnen')) + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
-  }
-  else if (a === 'wunschSenden2') schreiben('wunschEntscheiden', [b.getAttribute('data-id'), v, $('dAntwort').value, false, NAME], 3);
-});
-document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('dlg').style.display === 'flex') dlgZu(); });
-/* Beim Zurückkommen auf die Seite frisch laden, aber nie während jemand ein Formular offen hat */
-var ZULETZT = Date.now();
-document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState !== 'visible' || !D) return;
-  var tippt = $('dlg').style.display === 'flex' || ($('wVon') && ($('wVon').value || $('wBem').value));
-  if (!tippt && Date.now() - ZULETZT > 120000) { ZULETZT = Date.now(); laden(true); }
-});
+/* Team: Stunden erfassen (Von, Bis, Pause), Liste und Summe des Monats */
+function dauer(e) { var a = e.von.split(':'), b = e.bis.split(':'); return Math.max(0, (Number(b[0]) * 60 + Number(b[1]) - Number(a[0]) * 60 - Number(a[1]) - (Number(e.pause) || 0)) / 60); }
+function std2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+function monKopf() { var jetzt = HEUTE.slice(0, 7); return '<div class="wkopf"><button class="pfeil" data-a="zm" data-v="-1" aria-label="Vorheriger Monat">‹</button><span class="titel">' + monName(ZM) + '</span><button class="pfeil" data-a="zm" data-v="1" aria-label="Nächster Monat"' + (ZM >= jetzt ? ' disabled' : '') + '>›</button>' + (S.bezahlt[ZM] ? '<span class="tag2 gut">Lohn ausbezahlt</span>' : '') + '</div>'; }
+function zeitZeile(e, zu) { return '<div class="item"><span><b>' + lang(e.d) + '</b> · ' + h(schicht(e.s || 'div')) + ' · ' + h(e.von) + ' bis ' + h(e.bis) + (Number(e.pause) ? ' · Pause ' + Number(e.pause) + ' Min.' : '') + '</span><span class="reihe"><b>' + std2(dauer(e)) + ' h</b>' + (zu ? '' : '<button class="chip" data-a="zeitDlg" data-v="' + e.d + '" data-p="' + h(e.p) + '" data-e="' + e.id + '">Bearbeiten</button>') + '</span></div>'; }
+/* Stunden: pro Person und Tag ein oder mehrere Einsätze, jeder mit Schicht. So entstehen die Stunden pro Schicht (Kunde) ohne Mehraufwand. */
+function zeitTag(p, d) { return S.stunden.filter(function (e) { return e.p === p && e.d === d; }).sort(function (a, b) { return a.von < b.von ? -1 : 1; }); }
+function planSch(p, d) { var wo = woArbeitet(p, d); if (!wo) return []; var x = zelle(d, wo).wer.filter(function (w) { return w.n === p; })[0]; return x ? [x.s].concat(x.s2 ? [x.s2] : []) : []; }
+function schOpt(sel) { return S.schichten.map(function (c) { return '<option value="' + h(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + h(c.ort ? ort(c.ort) + ' · ' + c.name : c.name) + '</option>'; }).join(''); }
+function zeitFelder(e, k, p, d) {
+  if (!e) { var da = zeitTag(p, d), ps = planSch(p, d), frei = ps.filter(function (x) { return !da.some(function (y) { return y.s === x; }); })[0] || ps[0] || 'div'; e = da.length ? { von: da[da.length - 1].bis, bis: '17:00', pause: 0, pab: '', s: frei } : { von: '08:00', bis: '17:00', pause: 60, pab: '12:00', s: frei }; }
+  return '<div><label class="lbl" for="' + k + 'S">Schicht</label><select id="' + k + 'S">' + schOpt(e.s || 'div') + '</select></div><div class="row3"><div><label class="lbl" for="' + k + 'V">Von</label><input type="time" id="' + k + 'V" value="' + h(e.von) + '"></div><div><label class="lbl" for="' + k + 'B">Bis</label><input type="time" id="' + k + 'B" value="' + h(e.bis) + '"></div><div><label class="lbl" for="' + k + 'P">Pause (Min.)</label><input type="text" inputmode="numeric" id="' + k + 'P" value="' + Number(e.pause) + '"></div></div>';
+}
+function zZeit() {
+  var zu = !!S.bezahlt[ZM], jetzt = HEUTE.slice(0, 7), sum = 0, z = '', d = ZM === jetzt ? HEUTE : monEnde(ZM);
+  for (; d.slice(0, 7) === ZM; d = plus(d, -1)) { var l = zeitTag(NAME, d), fehlt = !l.length && d < HEUTE && !!woArbeitet(NAME, d); if (!l.length && wt(d) > 4) continue; var ts = l.reduce(function (a, e) { return a + dauer(e); }, 0), tp = l.reduce(function (a, e) { return a + (Number(e.pause) || 0); }, 0); sum += ts;
+    z += '<tr' + (l.length ? '' : ' class="leer"') + '><th>' + lang(d) + '</th><td>' + (l.length ? l.map(function (e) { return h(e.von) + '–' + h(e.bis) + '<span class="muted klein zs">' + h(schicht(e.s || 'div')) + '</span>'; }).join('') : fehlt ? '<span class="tag2 offen">fehlt</span>' : '') + '</td><td>' + (tp ? tp + ' Min.' : '') + '</td><td class="re">' + (l.length ? '<b>' + std2(ts) + ' h</b>' : '') + '</td>' + (zu ? '' : '<td class="re"><button class="chip" data-a="zeitDlg" data-v="' + d + '">' + (l.length ? 'Bearbeiten' : 'Eintragen') + '</button></td>') + '</tr>'; }
+  var he = zeitTag(NAME, HEUTE)[0];
+  return '<div class="schmal">' + (ZM === jetzt && !zu ? '<div class="f"><h2>Heute · ' + lang(HEUTE) + '</h2>' + zeitFelder(he, 'z', NAME, HEUTE) + '<div class="note" id="zF" hidden></div><div><button class="btn pri" data-a="zeitNeu"' + (he ? ' data-e="' + he.id + '"' : '') + '>Speichern</button></div></div>' : '') +
+    monKopf() + '<table class="zt"><thead><tr><th>Tag</th><th>Zeit</th><th>Pause</th><th class="re">Stunden</th>' + (zu ? '' : '<th></th>') + '</tr></thead><tbody>' + z + '</tbody><tfoot><tr><th colspan="3">Monatstotal</th><td class="re"><b>' + std2(sum) + ' h</b></td>' + (zu ? '' : '<td></td>') + '</tr></tfoot></table></div>';
+}
+/* Tages-Dialog: alle Einsätze des Tages, einer davon im Formular. p = Person (Kernteam darf für andere korrigieren). */
+function zeitDlg(p, d, id) {
+  var l = zeitTag(p, d), e = id === 'neu' ? null : l.filter(function (x) { return String(x.id) === String(id); })[0] || (id ? null : l[0]) || null;
+  DZ = { art: 'zeit', p: p, d: d, id: e ? e.id : null };
+  dlg('<h2>' + lang(d) + (p !== NAME ? ' · ' + h(p) : '') + '</h2><div class="f">' +
+    (l.length ? '<div class="reihe">' + l.map(function (x) { return '<button class="chip' + (e && x.id === e.id ? ' on' : '') + '" data-a="zeitWahl" data-v="' + x.id + '">' + h(x.von) + '–' + h(x.bis) + '</button>'; }).join('') + '<button class="chip' + (e ? '' : ' on') + '" data-a="zeitWahl" data-v="neu">+ Einsatz</button></div>' : '') +
+    zeitFelder(e, 'd', p, d) + knoepfe('zeitSp', e ? '<button class="btn" data-a="zeitLoe" data-v="' + e.id + '">Löschen</button>' : '') + '</div>');
+}
+function min(t) { var a = t.split(':'); return Number(a[0]) * 60 + Number(a[1]); }
+function zeitSpeichern(p, d, k, f, id) {
+  var ze = { id: id || ID++, p: p, d: d, von: $(k + 'V').value, bis: $(k + 'B').value, pause: Number($(k + 'P').value) || 0, s: $(k + 'S').value }, zm = '';
+  if (!ze.von || !ze.bis) zm = 'Bitte Von und Bis eintragen.'; else if (d > HEUTE) zm = 'Das Datum liegt in der Zukunft.'; else if (S.bezahlt[d.slice(0, 7)]) zm = 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.'; else if (ze.bis <= ze.von) zm = '«Bis» liegt vor «Von».'; else if (dauer(ze) <= 0) zm = 'Die Pause ist länger als die Arbeitszeit.';
+  else if (zeitTag(p, d).some(function (e) { return e.id !== ze.id && e.von < ze.bis && e.bis > ze.von; })) zm = 'Für diese Zeit ist schon etwas erfasst.';
+  if (zm) { f.textContent = trS(zm); f.hidden = false; return false; }
+  S.stunden = S.stunden.filter(function (e) { return e.id !== ze.id; }); S.stunden.push(ze); toast(std2(dauer(ze)) + ' h erfasst'); return true;
+}
+/* Kernteam: Stunden pro Monat, pro Schicht und pro Person (Plan gegen Ist), Korrektur möglich, Monat nach der Lohnzahlung sperren */
+function zZeitKern() {
+  var zu = !!S.bezahlt[ZM], alle = S.stunden.filter(function (e) { return e.d.slice(0, 7) === ZM; }), tot = alle.reduce(function (a, e) { return a + dauer(e); }, 0);
+  var ende = ZM === HEUTE.slice(0, 7) ? plus(HEUTE, -1) : monEnde(ZM), plan = {};
+  aktive().forEach(function (n) { plan[n] = []; for (var d = ZM + '-01'; d <= ende; d = plus(d, 1)) if (wt(d) < 5 && woArbeitet(n, d)) plan[n].push(d); });
+  var pers = S.personen.map(function (p) { return p.name; }).filter(function (n) { return alle.some(function (e) { return e.p === n; }) || (plan[n] && plan[n].length) || (ps(n).aktiv && ps(n).typ !== 'pool' && Number(ps(n).fixlohn) > 0); });
+  var kTot = pers.reduce(function (a, n) { return a + kosten(n, alle.filter(function (e) { return e.p === n; }).reduce(function (x, e) { return x + dauer(e); }, 0)); }, 0);
+  var proS = S.schichten.map(function (c) { return [c, alle.filter(function (e) { return (e.s || 'div') === c.id; }).reduce(function (a, e) { return a + dauer(e); }, 0)]; }).filter(function (x) { return x[1] > 0; });
+  return monKopf() + '<div class="reihe"><span class="gross">' + std2(tot) + ' h</span><span class="gross" id="kTot">' + chf(kTot) + '</span><span class="rechts"><button class="btn' + (zu ? '' : ' pri') + '" data-a="lohn">' + (zu ? 'Monat wieder öffnen' : 'Lohn ausbezahlt: Monat sperren') + '</button></span></div>' +
+    (proS.length ? '<div class="schmal"><h2>Stunden pro Schicht</h2><table class="zt ps"><tbody>' + proS.map(function (x) { return '<tr><th>' + h(x[0].name) + ' <span class="muted klein">' + h(x[0].ort ? ort(x[0].ort) : '') + '</span></th><td class="re"><b>' + std2(x[1]) + ' h</b></td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+    '<h2>Pro Person</h2>' + (pers.length ? pers.map(function (n) { var l = alle.filter(function (e) { return e.p === n; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.von < b.von ? -1 : 1; }), sum = l.reduce(function (a, e) { return a + dauer(e); }, 0), tage = {}; l.forEach(function (e) { tage[e.d] = 1; });
+      var fehlt = (plan[n] || []).filter(function (d) { return !tage[d]; });
+      return '<details class="std"' + (window._zp === n ? ' open' : '') + ' data-zp="' + h(n) + '"><summary><span>' + h(n) + (fehlt.length ? ' <span class="tag2 offen">' + fehlt.length + (fehlt.length === 1 ? ' Tag fehlt' : ' Tage fehlen') + '</span>' : '') + '</span><span class="sr">geplant ' + (plan[n] || []).length + ' · erfasst ' + Object.keys(tage).length + ' · <b>' + std2(sum) + ' h</b> · <b>' + chf(kosten(n, sum)) + '</b></span></summary><div class="liste">' + l.map(function (e) { return zeitZeile(e, zu); }).join('') +
+        fehlt.map(function (d) { return '<div class="item"><span><b>' + lang(d) + '</b> · <span class="tag2 offen">fehlt</span></span>' + (zu ? '' : '<button class="chip" data-a="zeitDlg" data-v="' + d + '" data-p="' + h(n) + '">Eintragen</button>') + '</div>'; }).join('') +
+        (zu ? '' : '<div class="item"><span class="reihe"><input type="date" id="zk' + h(n) + '" class="ein kl" aria-label="Datum" min="' + ZM + '-01" max="' + (ZM === HEUTE.slice(0, 7) ? HEUTE : monEnde(ZM)) + '"></span><button class="chip on" data-a="zeitKNeu" data-v="' + h(n) + '">+ Eintrag</button></div>') + '</div></details>'; }).join('') : '<p class="muted">Noch nichts erfasst.</p>');
+}
 
-NAME = merk('name') || '';
-LG = merk('lg') === 'en' ? 'en' : 'de';
-laden(false);
+function zPark() {
+  var ohne = S.todos.filter(function (t) { return !t.own && t.art === 'einmal' && !t.d; });
+  return '<h2>Parkplatz</h2><div class="reihe"><input type="text" id="kT" maxlength="80" placeholder="Neues To-do" aria-label="Neues To-do" class="ein"><button class="chip on" data-a="parkNeu">Dazu</button></div><div class="liste">' +
+    (ohne.length ? ohne.map(function (t) { return '<div class="item park"><span><b>' + h(t.text) + '</b></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" class="ein kl"><select id="pp' + t.id + '" aria-label="Person" class="ein kl">' + opt(aktive(), '', 'Person') + '</select><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') + '</div>' +
+    '';
+}
+
+function ps(n) { return S.personen.filter(function (p) { return p.name === n; })[0] || {}; }
+function lf(k, i, f, v, typ, label) { return '<label class="lf"><span>' + label + '</span>' + feld(k, i, f, v, typ, label) + '</label>'; }
+/* Ferienanspruch in Tagen: Wochen × 5 Tage × Pensum. Nur für Fix. */
+function ferienAnspruch(n) { var p = ps(n); return Math.round((Number(p.ferien) || 0) * 5 * (Number(p.pensum) || 0) / 100 * 2) / 2; }
+/* Zeitsaldo: erfasste Stunden minus Soll (Pensum × Vollzeit / 5 pro Arbeitstag) seit «Saldo ab» bis gestern. Abwesenheitstage zählen nicht zum Soll. */
+function saldo(n) { var p = ps(n), tag = (Number(S.voll) || 41) / 5 * (Number(p.pensum) || 0) / 100, soll = 0, ab = p.ab || HEUTE;
+  for (var d = ab; d < HEUTE; d = plus(d, 1)) if (wt(d) < 5) { var a = abwesend(n, d); soll += tag * (a ? (a.halb ? 0.5 : 0) : 1); }
+  return S.stunden.filter(function (e) { return e.p === n && e.d >= ab && e.d < HEUTE; }).reduce(function (x, e) { return x + dauer(e); }, 0) - soll; }
+/* Lohnkosten im Monat: Monatslohn, wenn hinterlegt (fest angestellt), sonst Stunden × Stundenlohn brutto inkl. Ferienzuschlag */
+function chf(x) { var t = (Math.round(x * 100) / 100).toFixed(2).split('.'); return 'CHF ' + t[0].replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + t[1]; }
+function kosten(n, std) { var p = ps(n); return p.typ === 'pool' ? std * (Number(p.satz) || 0) : Number(p.fixlohn) || 0; }
+function saldoT(x) { return (x < -0.004 ? '−' : '+') + std2(Math.abs(x)) + ' h'; }
+/* Bezogene Tage im laufenden Jahr (Mo bis Fr, halbe Tage zählen 0.5) */
+function abwTage(p, grund) { var j = HEUTE.slice(0, 4), t = 0; S.abw.forEach(function (a) { var g = a.grund || 'Frei'; if (a.p !== p || (grund === 'Anderes' ? ['Ferien', 'Frei', 'Krank'].indexOf(g) >= 0 : g !== grund)) return; for (var d = a.von; d <= (a.bis || a.von); d = plus(d, 1)) if (d.slice(0, 4) === j && wt(d) < 5) t += a.halb ? 0.5 : 1; }); return t; }
+function zWunsch() {
+  function zeile(w, knopf) { return '<div class="item"><span><b>' + h(w.p) + ' · ' + h(w.art) + '</b> <span class="tag2 ' + (w.status === 'Offen' ? 'offen' : w.status === 'Angenommen' ? 'gut' : '') + '">' + h(w.status) + '</span><br><span class="muted klein">' + lang(w.von) + (w.bis && w.bis !== w.von ? ' bis ' + lang(w.bis) : '') + (w.bem ? ' · ' + h(w.bem) : '') + '</span></span>' + knopf + '</div>'; }
+  if (kern()) {
+    var off = S.wuensche.filter(function (w) { return w.status === 'Offen'; }), rest = S.wuensche.filter(function (w) { return w.status !== 'Offen'; });
+    return '<h2>Offene Abwesenheiten</h2><div class="liste">' + (off.length ? off.map(function (w) { return zeile(w, '<span class="reihe"><button class="chip on" data-a="wJa" data-v="' + w.id + '">Annehmen</button><button class="chip" data-a="wNein" data-v="' + w.id + '">Ablehnen</button></span>'); }).join('') : '<p class="muted">Keine offenen Abwesenheiten.</p>') + '</div>' +
+      (rest.length ? '<h2>Entschieden</h2><div class="liste">' + rest.map(function (w) { return zeile(w, ''); }).join('') + '</div>' : '') +
+      '<h2>Stand ' + HEUTE.slice(0, 4) + ' · Fix</h2><div class="scroll"><table class="zt st"><thead><tr><th>Person</th><th class="re">Pensum</th><th class="re">Ferien Anspruch</th><th class="re">bezogen</th><th class="re">Rest</th><th class="re">Frei</th><th class="re">Krank</th><th class="re">Über-/Unterzeit</th></tr></thead><tbody>' + fixe().map(function (n) { var an = ferienAnspruch(n), be = abwTage(n, 'Ferien'), sa = saldo(n); return '<tr><th>' + h(n) + '</th><td class="re">' + (Number(ps(n).pensum) || 0) + '%</td><td class="re">' + an + '</td><td class="re">' + (be || '–') + '</td><td class="re"><b>' + (an - be) + '</b></td><td class="re">' + (abwTage(n, 'Frei') || '–') + '</td><td class="re">' + (abwTage(n, 'Krank') || '–') + '</td><td class="re"><b>' + saldoT(sa) + '</b></td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  var meine = S.wuensche.filter(function (w) { return w.p === NAME; });
+  return '<div class="zwei"><div class="f"><h2>Abwesenheit melden</h2>' +
+    '<div><label class="lbl" for="wArt">Art</label><select id="wArt"><option>Frei</option><option>Ferien</option></select></div>' +
+    '<div class="row2"><div><label class="lbl" for="wVon">Von</label><input type="date" id="wVon"></div><div><label class="lbl" for="wBis">Bis (leer = 1 Tag)</label><input type="date" id="wBis"></div></div>' +
+    '<div><label class="lbl" for="wBem">Bemerkung</label><input type="text" id="wBem" maxlength="120"></div>' +
+    '<div class="note" id="wFehler" hidden></div><div><button class="btn pri" data-a="wSenden">Senden</button></div></div>' +
+    '<div><h2>Meine Abwesenheiten</h2>' + (pool(NAME) ? '' : '<div class="muted" id="mst">Ferien: Rest ' + (ferienAnspruch(NAME) - abwTage(NAME, 'Ferien')) + ' von ' + ferienAnspruch(NAME) + ' Tagen · Über-/Unterzeit ' + saldoT(saldo(NAME)) + '</div>') + '<div class="liste">' + (meine.length ? meine.map(function (w) { return zeile(w, w.status === 'Offen' ? '<button class="chip" data-a="wWeg" data-v="' + w.id + '">Zurückziehen</button>' : ''); }).join('') : '<p class="muted">Noch keine Abwesenheiten.</p>') + '</div></div></div>';
+}
+
+function zRules() {
+  var g = []; S.rules.forEach(function (r) { if (g.indexOf(r.g) < 0) g.push(r.g); });
+  return '<div class="schmal">' + g.map(function (n) { return '<div><h2>' + h(n) + '</h2><table class="zt rt"><tbody>' + S.rules.filter(function (r) { return r.g === n; }).map(function (r) { return '<tr><th>' + h(r.was) + '</th><td>' + h(r.regel) + '</td></tr>'; }).join('') + '</tbody></table></div>'; }).join('') + '</div>';
+}
+function zInfos() {
+  var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
+  return '<div class="zwei"><div><h2>Infos</h2><div class="liste">' + S.infos.map(function (i, n) { return '<div class="item"><span><b>' + h(i.titel) + '</b><br>' + (i.verdeckt ? '<button class="link" data-a="zeig" data-v="' + n + '" id="vd' + n + '">Anzeigen</button>' : h(i.inhalt)) + '</span></div>'; }).join('') + '</div></div>' +
+    '<div><h2>Links</h2><div class="liste">' + S.links.map(function (l) { return '<div class="item"><a href="' + h(l.url) + '" target="_blank" rel="noopener">' + h(l.titel) + '</a></div>'; }).join('') + '</div>' +
+    '<h2 style="margin-top:24px">Kontakt</h2><div class="liste">' + S.kontakt.map(function (k) { return '<div class="item"><span><b>' + h(k.titel) + '</b><br>' + h(k.inhalt) + '</span></div>'; }).join('') + '</div>' +
+    '<h2 style="margin-top:24px">Meine Dokumente</h2><div class="liste">' + (ich.vertrag ? '<div class="item"><a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a></div>' : '') + (ich.lohn ? '<div class="item"><a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a></div>' : '') + (!ich.vertrag && !ich.lohn ? '<p class="muted">Noch keine Links hinterlegt.</p>' : '') + '</div></div></div>';
+}
+
+/* ---------- Einstellungen ---------- */
+function feld(k, i, f, v, typ, ph) { return '<input type="' + (typ || 'text') + '" id="e-' + k + '-' + i + '-' + f + '" data-k="' + k + '" data-i="' + i + '" data-f="' + f + '" value="' + h(v) + '" placeholder="' + h(ph || '') + '" aria-label="' + h(ph || f) + '">'; }
+function haken(k, i, f, v, text) { return '<label class="hk"><input type="checkbox" id="e-' + k + '-' + i + '-' + f + '" data-k="' + k + '" data-i="' + i + '" data-f="' + f + '"' + (v ? ' checked' : '') + '> ' + text + '</label>'; }
+function weg(k, i) { return '<button class="chip" data-a="setLoe" data-k="' + k + '" data-i="' + i + '">Löschen</button>'; }
+function zSet() {
+  var o = window._offen === 'links' || window._offen === 'kontakt' ? 'infos' : window._offen || '', wied = S.todos.filter(function (t) { return !t.own && t.art !== 'einmal'; }).sort(function (a, b) { return (a.aus ? 1 : 0) - (b.aus ? 1 : 0); });
+  function tsel(t, f, l, leer) { return '<select data-t="' + t.id + '" data-f="' + f + '" aria-label="' + f + '">' + opt(l, String(t[f]), leer) + '</select>'; }
+  function blk(id, titel, inhalt) { return '<details class="set"' + (o === id ? ' open' : '') + ' data-id="' + id + '"><summary>' + titel + '</summary><div>' + inhalt + '</div></details>'; }
+  return blk('std', 'Standardwoche', '<div class="scroll"><table class="std"><tr><th>Schicht</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
+      S.schichten.filter(function (c) { return c.ort; }).map(function (s) { return '<tr><th><span class="muted klein">' + h(ort(s.ort)) + '</span><br>' + h(s.name) + '</th>' + TAGE.map(function (t, i) { var w = (S.std[s.id] && S.std[s.id][i]) || []; return '<td><button data-a="std" data-o="' + s.id + '" data-i="' + i + '">' + (w.length ? h(w.join(', ')) : '<span class="muted">–</span>') + '</button></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>') +
+    blk('schichten', 'Schichten', '<div class="z s4 kopf"><span>Standort</span><span>Schicht</span><span>Soll pro Tag</span><span></span></div>' + S.schichten.map(function (c, i) { return '<div class="z s4">' + (c.id === 'div' ? '<span class="muted klein">Alle Standorte</span>' : '<select data-k="schichten" data-i="' + i + '" data-f="ort" aria-label="Standort">' + opt(S.orte.map(function (o) { return [o.id, o.name]; }), c.ort) + '</select>') + feld('schichten', i, 'name', c.name, 'text', 'Schicht') + (c.id === 'div' ? '<span></span><span></span>' : '<input type="text" inputmode="numeric" class="kz" data-k="schichten" data-i="' + i + '" data-f="soll" value="' + (Number(c.soll) || 0) + '" aria-label="Soll pro Tag" title="Soll pro Tag">' + weg('schichten', i)) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="schichten">+ Schicht</button></div>') +
+    blk('tasks', 'Wiederkehrende Tasks', wied.map(function (t) { return '<div class="z' + (t.aus ? ' aus' : '') + '"><input type="text" data-t="' + t.id + '" data-f="text" value="' + h(t.text) + '" aria-label="Was">' + tsel(t, 'art', [['woche', RHY.woche], ['zwei', RHY.zwei], ['monat', RHY.monat]]) + tsel(t, 'wt', TAGE.map(function (x, i) { return [String(i), x]; })) + tsel(t, 'ort', S.orte.map(function (o) { return [o.id, o.name]; })) + tsel(t, 'person', aktive(), 'Zuteilen') +
+      '<label class="hk"><input type="checkbox" data-t="' + t.id + '" data-f="an"' + (t.aus ? '' : ' checked') + '> Aktiv</label><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') + '<div><button class="chip on" data-a="taskNeu">+ Task</button></div>') +
+    blk('rules', 'Rules', (function () { var g = []; S.rules.forEach(function (r) { if (g.indexOf(r.g) < 0) g.push(r.g); });
+      return g.map(function (n) { return '<div class="rg"><input type="text" class="rgt" data-rg="' + h(n) + '" value="' + h(n) + '" aria-label="Gruppe">' + S.rules.map(function (x, i) { return x.g !== n ? '' : '<div class="rz">' + feld('rules', i, 'was', x.was, 'text', 'Was') + feld('rules', i, 'regel', x.regel, 'text', 'Regel') + '<button class="link" data-a="setLoe" data-k="rules" data-i="' + i + '" aria-label="Regel löschen">×</button></div>'; }).join('') + '<div><button class="chip" data-a="ruleNeu" data-v="' + h(n) + '">+ Regel</button></div></div>'; }).join('') + '<div><button class="chip on" data-a="ruleGr">+ Gruppe</button></div>'; })()) +
+    blk('personen', 'Personen', '<div class="z"><label class="lf"><span>100% = Stunden pro Woche</span><input type="text" inputmode="numeric" id="eVoll" class="kz" value="' + (Number(S.voll) || 41) + '"></label></div>' + S.personen.map(function (p, i) { return '<div class="z">' + feld('personen', i, 'name', p.name, 'text', 'Name') + haken('personen', i, 'aktiv', p.aktiv, 'Aktiv') + '<select data-k="personen" data-i="' + i + '" data-f="typ" aria-label="Fix oder Pool">' + opt([['fix', 'Fix (Monatslohn)'], ['pool', 'Pool (Stundenlohn)']], p.typ || 'pool') + '</select>' + lf('personen', i, 'pin', p.pin || '', 'text', 'PIN') + (p.typ === 'pool' ? lf('personen', i, 'satz', p.satz == null ? 28.8 : p.satz, 'text', 'Stundenlohn CHF') : lf('personen', i, 'fixlohn', p.fixlohn || 0, 'text', 'Monatslohn CHF')) + (p.typ === 'pool' ? '' : lf('personen', i, 'pensum', p.pensum == null ? 40 : p.pensum, 'text', 'Pensum %') + lf('personen', i, 'ferien', p.ferien == null ? 5 : p.ferien, 'text', 'Ferien Wochen') + lf('personen', i, 'ab', p.ab || HEUTE, 'date', 'Saldo ab')) + feld('personen', i, 'vertrag', p.vertrag, 'url', 'Link Arbeitsvertrag') + feld('personen', i, 'lohn', p.lohn, 'url', 'Link Lohnabrechnungen') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="personen">+ Person</button></div>') +
+    blk('infos', 'Infos, Links, Kontakt', '<h3>Infos</h3>' + S.infos.map(function (x, i) { return '<div class="z">' + feld('infos', i, 'titel', x.titel, 'text', 'Titel') + feld('infos', i, 'inhalt', x.inhalt, 'text', 'Inhalt') + haken('infos', i, 'verdeckt', x.verdeckt, 'Verdeckt zeigen') + weg('infos', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="infos">+ Info</button></div>' + '<h3 style="margin-top:16px">Links</h3>' + S.links.map(function (x, i) { return '<div class="z">' + feld('links', i, 'titel', x.titel, 'text', 'Titel') + feld('links', i, 'url', x.url, 'url', 'Adresse') + weg('links', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="links">+ Link</button></div>' + '<h3 style="margin-top:16px">Kontakt</h3>' + S.kontakt.map(function (x, i) { return '<div class="z">' + feld('kontakt', i, 'titel', x.titel, 'text', 'Name') + feld('kontakt', i, 'inhalt', x.inhalt, 'text', 'Mail, Telefon') + weg('kontakt', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="kontakt">+ Kontakt</button></div>') +
+    blk('mail', 'Benachrichtigung', '<div class="f"><div><label class="lbl" for="eMail">Mail bei neuem Frei- oder Ferienwunsch an</label><input type="text" id="eMail" value="' + h(S.mail) + '"></div></div>');
+}
+
+/* ---------- Dialoge ---------- */
+function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').hidden = false; uebersetze($('dlgBox')); }
+function zu() { $('dlg').hidden = true; $('dlgBox').innerHTML = ''; DZ = null; }
+function opt(l, v, leer) { return (leer != null ? '<option value="">' + leer + '</option>' : '') + l.map(function (x) { var a = typeof x === 'string' ? [x, x] : x; return '<option value="' + h(a[0]) + '"' + (a[0] === v ? ' selected' : '') + '>' + h(a[1]) + '</option>'; }).join(''); }
+function knoepfe(a, extra) { return '<div class="note" id="dF" hidden></div><div class="reihe"><button class="btn pri" data-a="' + a + '">Speichern</button>' + (extra || '') + '<button class="btn" data-a="zu">Abbrechen</button></div>'; }
+function fehler(t) { var e = $('dF'); e.textContent = trS(t); e.hidden = false; }
+/* Person an einem Tag: ihre Aufgaben, erweiterbar */
+function pinDlg(n) { DZ = { art: 'pin', n: n }; dlg('<h2>' + h(n) + '</h2><div class="f"><div><label class="lbl" for="pinF">PIN</label><input type="text" inputmode="numeric" autocomplete="off" id="pinF" maxlength="8" placeholder="PIN" class="pinf"></div>' + knoepfe('pinOk').replace('>Speichern<', '>Weiter<') + '</div>'); setTimeout(function () { if ($('pinF')) $('pinF').focus(); }, 30); }
+function persDlg(d, oid, n) {
+  DZ = { art: 'pers', d: d, o: oid, n: n };
+  var x = zelle(d, oid).wer.filter(function (w) { return w.n === n; })[0] || { halb: false, s: 'div', s2: '' }, a = aufgaben(n, d);
+  dlg('<h2>' + h(n) + '</h2><div class="muted">' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f">' +
+    '<div><span class="lbl">Aufgaben</span><div class="liste">' + (a.length ? a.map(function (t) { return '<div class="item"><span>' + (S.erledigt[t.id + '|' + d] ? '<span class="tag2 gut">erledigt</span> ' : '') + h(t.text) + (t.sp ? ' <span class="tag2 offen">Spezial</span>' : '') + (t.art !== 'einmal' ? ' <span class="tag2">' + RHY[t.art] + '</span>' : t.bis && t.bis !== t.d ? ' <span class="tag2">' + lang(t.d) + ' bis ' + lang(t.bis) + '</span>' : '') + '</span>' + (t.art === 'einmal' ? '<button class="link" data-a="aufLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>' : '') + '</div>'; }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
+    '</div>' +
+    '<div class="neuT"><input type="text" id="pT" maxlength="80" placeholder="Neue Aufgabe" aria-label="Neue Aufgabe" class="ein"><div class="reihe"><label class="reihe klein"><input type="checkbox" id="pS" class="gh"> Als Spezial zeigen</label><label class="reihe klein" for="pB">bis <input type="date" id="pB" class="ein kl" min="' + d + '"></label><button class="chip on" data-a="aufNeu">Dazu</button></div></div>' +
+    '<div class="row2"><div><label class="lbl" for="pSch">Schicht</label><select id="pSch">' + opt(schichtenAm(oid).map(function (c) { return [c.id, c.name]; }), x.s || 'div') + '</select></div><div><label class="lbl" for="pSch2">2. Schicht</label><select id="pSch2">' + opt(schichtenAm(oid).map(function (c) { return [c.id, c.name]; }), x.s2 || '', '–') + '</select></div></div>' +
+    (imStd(n, d, oid) ? '<div class="row2"><div><label class="lbl" for="pG">Arbeitet an diesem Tag nicht</label><select id="pG">' + opt(['Frei', 'Ferien', 'Krank', 'Militär', 'Anderes']) + '</select></div><div style="align-self:end"><button class="btn" data-a="persWeg" style="width:100%">Abwesend eintragen</button></div></div>' : '') +
+    '<div class="reihe"><button class="btn pri" data-a="zu">Schliessen</button>' + (imStd(n, d, oid) ? '' : '<button class="btn" data-a="persWeg">An diesem Tag entfernen</button>') + '</div></div>');
+  setTimeout(function () { if ($('pT')) $('pT').focus(); }, 30);
+}
+function imStd(n, d, oid) { return S.schichten.some(function (sc) { return sc.ort === oid && ((S.std[sc.id] && S.std[sc.id][wt(d)]) || []).indexOf(n) >= 0; }); }
+function persNeuDlg(d, oid) {
+  DZ = { art: 'neu', d: d, o: oid };
+  var da = zelle(d, oid).wer.map(function (x) { return x.n; });
+  var l = aktive().filter(function (n) { return da.indexOf(n) < 0; }).map(function (n) { var a = abwesend(n, d), w = woArbeitet(n, d); return [n, n + (a ? ' (abwesend)' : w ? ' (arbeitet woanders: ' + ort(w) + ')' : '')]; });
+  dlg('<h2>Person eintragen</h2><div class="muted">' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f"><div><label class="lbl" for="nP">Person</label><select id="nP">' + opt(l, '', 'Bitte wählen') + '</select></div>' +
+    '<div class="row2"><div><label class="lbl" for="nS">Schicht</label><select id="nS">' + opt(schichtenAm(oid).map(function (c) { return [c.id, c.name]; }), '', 'Bitte wählen') + '</select></div><div><label class="lbl" for="nS2">2. Schicht</label><select id="nS2">' + opt(schichtenAm(oid).map(function (c) { return [c.id, c.name]; }), '', '–') + '</select></div></div>' +
+    knoepfe('persNeuOk', S.plan[d + '|' + oid] ? '<button class="btn" data-a="tagStd">Tag zurück auf Standardwoche</button>' : '') + '</div>');
+}
+function zutDlg(id, d, oid) {
+  DZ = { art: 'zut', id: id, d: d, o: oid };
+  var t = S.todos.filter(function (x) { return String(x.id) === String(id); })[0], da = zelle(d, oid).wer.map(function (x) { return x.n; });
+  dlg('<h2>Aufgabe zuteilen</h2><div class="muted">' + h(t.text) + ' · ' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f">' + (da.length ? '<div><label class="lbl" for="zP">Wer an diesem Tag dort arbeitet</label><select id="zP">' + opt(da, '', 'Bitte wählen') + '</select></div>' + knoepfe('zutOk') : '<div class="note">Niemand arbeitet an diesem Tag dort.</div><div><button class="btn" data-a="zu">Schliessen</button></div>') + '</div>');
+}
+function stdDlg(oid, i) {
+  var w = (S.std[oid] && S.std[oid][i]) || [];
+  DZ = { art: 'std', o: oid, i: i };
+  dlg('<h2>Standardwoche</h2><div class="muted">' + TAGE[i] + ' · ' + h(schicht(oid)) + '</div><div class="f">' + aktive().map(function (n, k) { return '<label class="reihe"><input type="checkbox" id="sp' + k + '" data-n="' + h(n) + '"' + (w.indexOf(n) >= 0 ? ' checked' : '') + ' class="gh"> ' + h(n) + '</label>'; }).join('') + knoepfe('stdOk') + '</div>');
+}
+function abwDlg() {
+  dlg('<h2>Abwesenheit eintragen</h2><div class="f"><div><label class="lbl" for="aP">Person</label><select id="aP">' + opt(aktive(), '', 'Bitte wählen') + '</select></div>' +
+    '<div class="row2"><div><label class="lbl" for="aVon">Von</label><input type="date" id="aVon" value="' + woche()[TAG] + '"></div><div><label class="lbl" for="aBis">Bis (leer = 1 Tag)</label><input type="date" id="aBis"></div></div>' +
+    '<div><label class="lbl" for="aG">Grund</label><select id="aG">' + opt(['Frei', 'Ferien', 'Krank', 'Militär', 'Anderes']) + '</select></div>' +
+    '<label class="reihe"><input type="checkbox" id="aH" class="gh"> Halber Tag</label>' + knoepfe('abwOk') + '</div>');
+}
+/* Spezial: Übergeordnetes am Tag und Standort. Zuständig kann nur sein, wer an dem Tag dort arbeitet. */
+function spDlg(d0, o0) {
+  dlg('<h2>Spezial eintragen</h2><div class="f"><div><label class="lbl" for="sT">Was</label><input type="text" id="sT" maxlength="80"></div>' +
+    '<div class="row2"><div><label class="lbl" for="sD">Datum</label><input type="date" id="sD" value="' + (d0 || woche()[TAG]) + '"></div><div><label class="lbl" for="sO">Standort</label><select id="sO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; }), o0 || '') + '</select></div></div>' +
+    '<div class="row2"><div><label class="lbl" for="sP">Zuständig</label><select id="sP"></select></div><div><label class="lbl" for="sB">Bis (leer = 1 Tag)</label><input type="date" id="sB"></div></div>' + knoepfe('spOk') + '</div>');
+  spWer();
+}
+function spWer() { var d = $('sD').value, l = d ? zelle(d, $('sO').value).wer.map(function (x) { return x.n; }) : []; $('sP').innerHTML = opt(l, l.length === 1 ? l[0] : '', 'Bitte wählen'); uebersetze($('sP')); }
+function setzeBasis(d, oid, liste) { S.plan[d + '|' + oid] = liste; }
+
+/* ---------- Aktionen ---------- */
+function klick(b) {
+  var a = b.getAttribute('data-a'), v = b.getAttribute('data-v'), offenLassen = false;
+  if (a === 'ich') { pinDlg(v); return; }
+  else if (a === 'pinOk') { var pn = DZ.n, pb = b; pb.disabled = true; srv().withSuccessHandler(function (r) { TOK = r.token; try { localStorage.setItem('opsTok', TOK); } catch (e) {} zu(); TAB = 'heute'; starten(); }).withFailureHandler(function (e) { pb.disabled = false; fehler(meldung(e)); }).teamLogin(pn, $('pinF').value.trim()); return; }
+  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; try { localStorage.setItem(KEY + 'lg', LG); } catch (e) {} }
+
+  else if (a === 'tab') { TAB = v; window._offen = ''; }
+  else if (a === 'wo') WO = Math.max(0, WO + Number(v));
+  else if (a === 'tag') TAG = Number(v);
+  else if (a === 'auf') AUF = !AUF;
+  else if (a === 'pers') { persDlg(b.getAttribute('data-d'), b.getAttribute('data-o'), b.getAttribute('data-n')); return; }
+  else if (a === 'persNeu') { persNeuDlg(b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'zut') { zutDlg(v, b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'std') { stdDlg(b.getAttribute('data-o'), Number(b.getAttribute('data-i'))); return; }
+  else if (a === 'abwNeu') { abwDlg(); return; } else if (a === 'spNeu') { spDlg(b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'zu') { zu(); }
+  else if (a === 'aufNeu') { var at = $('pT').value.trim(); if (!at) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: at, ort: DZ.o, person: DZ.n, art: 'einmal', wt: 0, d: DZ.d, bis: $('pB').value > DZ.d ? $('pB').value : '', sp: $('pS').checked }); offenLassen = true; }
+  else if (a === 'aufLoe') { S.todos = S.todos.filter(function (x) { return String(x.id) !== v; }); offenLassen = true; }
+  else if (a === 'persWeg') {
+    /* Wer laut Standardwoche arbeitet, verschwindet nicht einfach: Er wird mit Grund als abwesend eingetragen und bleibt im Feld sichtbar. */
+    if (imStd(DZ.n, DZ.d, DZ.o)) { S.abw.push({ id: ID++, p: DZ.n, von: DZ.d, bis: DZ.d, grund: $('pG').value, halb: false }); toast('Abwesenheit eingetragen'); }
+    else setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).filter(function (x) { return x.n !== DZ.n; }));
+    zu();
+  }
+  else if (a === 'persNeuOk') {
+    if (!$('nP').value) { fehler('Bitte eine Person wählen.'); return; }
+    if (!$('nS').value) { fehler('Bitte eine Schicht wählen.'); return; }
+    var np = $('nP').value, nd = DZ.d, no = DZ.o;
+    S.orte.forEach(function (o) { if (o.id !== no && basis(nd, o.id).some(function (x) { return x.n === np; })) setzeBasis(nd, o.id, basis(nd, o.id).filter(function (x) { return x.n !== np; })); });   // eine Person, ein Standort pro Tag
+    setzeBasis(nd, no, basis(nd, no).filter(function (x) { return x.n !== np; }).concat([{ n: np, halb: false, s: $('nS').value, s2: $('nS2').value }])); zu(); toast(np + ' arbeitet jetzt am ' + lang(nd));
+  }
+  else if (a === 'tagStd') { delete S.plan[DZ.d + '|' + DZ.o]; zu(); toast('Wieder wie in der Standardwoche'); }
+  else if (a === 'zutOk') { if (!$('zP').value) { fehler('Bitte eine Person wählen.'); return; } S.zuteil[DZ.id + '|' + DZ.d] = $('zP').value; zu(); }
+  else if (a === 'stdOk') { var l = []; Array.prototype.forEach.call($('dlgBox').querySelectorAll('input[data-n]'), function (c) { if (c.checked) l.push(c.getAttribute('data-n')); }); S.std[DZ.o] = S.std[DZ.o] || [[], [], [], [], []]; S.std[DZ.o][DZ.i] = l; zu(); toast('Standardwoche geändert'); }
+  else if (a === 'abwOk') {
+    if (!$('aP').value) { fehler('Bitte eine Person wählen.'); return; } if (!$('aVon').value) { fehler('Bitte ein Datum bei «Von» eintragen.'); return; }
+    if ($('aBis').value && $('aBis').value < $('aVon').value) { fehler('«Bis» liegt vor «Von».'); return; }
+    S.abw.push({ id: ID++, p: $('aP').value, von: $('aVon').value, bis: $('aBis').value || $('aVon').value, grund: $('aG').value, halb: $('aH').checked }); zu(); toast('Abwesenheit eingetragen');
+  }
+  else if (a === 'abwLoe') S.abw = S.abw.filter(function (x) { return String(x.id) !== v; });
+  else if (a === 'spOk') { if (!$('sT').value.trim()) { fehler('Bitte eintragen, was speziell ist.'); return; } if (!$('sD').value) { fehler('Bitte ein Datum eintragen.'); return; } if (!$('sP').value) { fehler('Bitte eine Person wählen.'); return; } S.todos.push({ id: ID++, text: $('sT').value.trim(), ort: $('sO').value, person: $('sP').value, art: 'einmal', wt: 0, d: $('sD').value, bis: $('sB').value > $('sD').value ? $('sB').value : '', sp: true }); zu(); toast('Spezial eingetragen'); }
+  else if (a === 'parkNeu') { var kt = $('kT').value.trim(); if (!kt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: kt, ort: '', person: '', art: 'einmal', wt: 0, d: '' }); }
+  else if (a === 'taskNeu') { window._offen = 'tasks'; S.todos.push({ id: ID++, text: 'Neuer Task', ort: S.orte[0].id, person: '', art: 'woche', wt: 0, d: '' }); }
+  else if (a === 'todoLoe') { if (TAB === 'set') window._offen = 'tasks'; S.todos = S.todos.filter(function (x) { return String(x.id) !== v; }); }
+  else if (a === 'einplanen') {
+    var dd = $('pd' + v).value, pp = $('pp' + v).value; if (!dd || !pp) { toast('Bitte Datum und Person wählen'); return; }
+    var wo = woArbeitet(pp, dd); if (!wo) { toast(pp + ' arbeitet am ' + lang(dd) + ' nicht.'); return; }
+    S.todos.forEach(function (t) { if (String(t.id) === v) { t.d = dd; t.person = pp; t.ort = wo; } }); toast('Eingeplant: ' + pp + ', ' + lang(dd));
+  }
+  else if (a === 'zm') ZM = monPlus(ZM, Number(v)) > HEUTE.slice(0, 7) ? ZM : monPlus(ZM, Number(v));
+  else if (a === 'lohn') { if (S.bezahlt[ZM]) delete S.bezahlt[ZM]; else S.bezahlt[ZM] = true; }
+  else if (a === 'zeitNeu') { if (!zeitSpeichern(NAME, HEUTE, 'z', $('zF'), Number(b.getAttribute('data-e')) || 0)) return; }
+  else if (a === 'foto' || a === 'fotoLoe') { var fv = v.split('|'), fn = S.news.filter(function (x) { return String(x.id) === fv[0]; })[0]; if (!fn) return;
+    if (a === 'foto') { fotoZeigen(fn.fotos[Number(fv[1])]); return; }
+    fn.fotos.splice(Number(fv[1]), 1); window._offen = 'news'; }
+  else if (a === 'ruleNeu' || a === 'ruleGr') { window._offen = 'rules'; var rn = a === 'ruleGr' ? 'Neue Gruppe' : v, rl = -1; S.rules.forEach(function (r, i) { if (r.g === rn) rl = i; }); S.rules.splice(rl < 0 ? S.rules.length : rl + 1, 0, { g: rn, was: '', regel: '' }); }
+  else if (a === 'zeitDlg') { zeitDlg(b.getAttribute('data-p') || NAME, v, b.getAttribute('data-e')); return; }
+  else if (a === 'zeitWahl') { zeitDlg(DZ.p, DZ.d, v); return; }
+  else if (a === 'zeitKNeu') { var kd = $('zk' + v).value; if (!kd) { toast('Bitte ein Datum wählen'); return; } window._zp = v; zeitDlg(v, kd, 'neu'); return; }
+  else if (a === 'zeitSp') { if (!zeitSpeichern(DZ.p, DZ.d, 'd', $('dF'), DZ.id || 0)) return; if (kern()) window._zp = DZ.p; zu(); }
+  else if (a === 'zeitLoe') { if (!DZ || !DZ.sicher) { if (DZ) DZ.sicher = true; b.textContent = trS('Wirklich löschen?'); b.classList.add('pri'); return; } if (kern()) window._zp = DZ.p; S.stunden = S.stunden.filter(function (e) { return String(e.id) !== v || S.bezahlt[e.d.slice(0, 7)]; }); zu(); }
+  else if (a === 'meinNeu') { var mt = $('mT').value.trim(); if (!mt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: mt, ort: '', person: NAME, art: 'einmal', wt: 0, d: '', own: true }); }
+  else if (a === 'meinLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
+  else if (a === 'wSenden') {
+    var f = $('wFehler'), von = $('wVon').value, bis = $('wBis').value || von;
+    if (!von) { f.textContent = trS('Bitte ein Datum bei «Von» eintragen.'); f.hidden = false; return; } if (bis < von) { f.textContent = trS('«Bis» liegt vor «Von».'); f.hidden = false; return; }
+    S.wuensche.unshift({ id: ID++, p: NAME, art: $('wArt').value, von: von, bis: bis, bem: $('wBem').value.trim(), status: 'Offen' });
+    toast('Gesendet.');
+  }
+  else if (a === 'wWeg') S.wuensche = S.wuensche.filter(function (w) { return String(w.id) !== v; });
+  else if (a === 'wJa' || a === 'wNein') S.wuensche.forEach(function (w) { if (String(w.id) === v) { w.status = a === 'wJa' ? 'Angenommen' : 'Abgelehnt'; if (a === 'wJa') S.abw.push({ id: ID++, p: w.p, von: w.von, bis: w.bis, grund: w.art, halb: false }); toast(a === 'wJa' ? 'Angenommen. ' + w.p + ' ist im Plan als abwesend eingetragen.' : 'Abgelehnt.'); } });
+  else if (a === 'zeig') { $('vd' + v).outerHTML = '<span>' + h(S.infos[Number(v)].inhalt) + '</span>'; return; }
+  else if (a === 'setNeu') {
+    var k = b.getAttribute('data-k'); window._offen = k;
+    if (k === 'orte') S.orte.push({ id: 'o' + ID++, name: 'Neuer Standort', auf: [] });
+    if (k === 'schichten') { var nid = 'c' + ID++; S.schichten.splice(S.schichten.length - 1, 0, { id: nid, name: 'Neue Schicht', ort: S.orte[0].id }); S.std[nid] = [[], [], [], [], []]; }
+    if (k === 'personen') S.personen.push({ name: 'Neue Person', aktiv: true, typ: 'pool', satz: 28.8, fixlohn: 0, pensum: 40, ferien: 5, ab: HEUTE, pin: String(1000 + Math.floor(Math.random() * 9000)), vertrag: '', lohn: '' });
+    if (k === 'news') S.news.push({ id: ID++, text: 'Neue Info', link: '', fotos: [] });
+    if (k === 'infos') S.infos.push({ titel: 'Titel', inhalt: '', verdeckt: false });
+    if (k === 'links') S.links.push({ titel: 'Titel', url: 'https://' });
+    if (k === 'kontakt') S.kontakt.push({ titel: 'Name', inhalt: '' });
+  }
+  else if (a === 'setLoe') { window._offen = b.getAttribute('data-k'); S[b.getAttribute('data-k')].splice(Number(b.getAttribute('data-i')), 1); }
+  else return;
+  merken(); zeichne();
+  if (offenLassen && DZ && DZ.art === 'pers') persDlg(DZ.d, DZ.o, DZ.n);
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') { if (ev.target.id === 'dlg') zu(); return; }
+  klick(b);
+});
+document.addEventListener('change', function (ev) {
+  var e = ev.target;
+  if (e.getAttribute('data-nf') != null) {                                          // Fotos zur Info: verkleinern und ablegen
+    var ni = S.news[Number(e.getAttribute('data-nf'))], fl = Array.prototype.slice.call(e.files || []), offen = fl.length;
+    fl.forEach(function (f) { var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var m = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * m); c.height = Math.round(im.height * m); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ni.fotos = (ni.fotos || []).concat([c.toDataURL('image/jpeg', 0.7)]); if (!--offen) { window._offen = 'news'; merken(); zeichne(); } }; im.onerror = function () { if (!--offen) zeichne(); }; im.src = rd.result; }; rd.readAsDataURL(f); });
+    return;
+  }
+  if (e.getAttribute('data-rg') != null) { var ga = e.getAttribute('data-rg'), gn = e.value.trim(); if (gn) S.rules.forEach(function (r) { if (r.g === ga) r.g = gn; }); window._offen = 'rules'; merken(); zeichne(); return; }
+  if (e.id === 'rName') { var rn = e.value; e.value = NAME; pinDlg(rn); return; }
+  if (e.id === 'sD' || e.id === 'sO') { spWer(); return; }
+  if ((e.id === 'pH' || e.id === 'pSch' || e.id === 'pSch2') && DZ) { setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).map(function (x) { return x.n === DZ.n ? { n: x.n, halb: e.id === 'pH' ? e.value === 'h' : x.halb, s: e.id === 'pSch' ? e.value : x.s, s2: e.id === 'pSch2' ? e.value : x.s2 } : x; })); merken(); zeichne(); return; }
+  if (e.id === 'eVoll') { S.voll = Number(e.value) || 41; window._offen = 'personen'; merken(); zeichne(); return; }
+  if (e.id === 'eMail') { S.mail = e.value.trim(); merken(); return; }
+  if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = HEUTE; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
+  if (e.getAttribute('data-t')) { S.todos.forEach(function (t) { if (String(t.id) === e.getAttribute('data-t')) { var f = e.getAttribute('data-f'); if (f === 'an') t.aus = !e.checked; else t[f] = f === 'sp' ? e.checked : f === 'wt' ? Number(e.value) : e.value.trim(); } }); window._offen = 'tasks'; merken(); zeichne(); return; }
+  var k = e.getAttribute('data-k'); if (!k) return;
+  var i = Number(e.getAttribute('data-i')), f = e.getAttribute('data-f'), alt = S[k][i][f];
+  var neu = e.type === 'checkbox' ? e.checked : f === 'auf' ? e.value.split(',').map(function (x) { return x.trim(); }).filter(String) : e.value.trim();
+  if (k === 'personen' && f === 'name' && neu && neu !== alt) {                     // Umbenennen zieht überall mit
+    Object.keys(S.std).forEach(function (s) { S.std[s] = S.std[s].map(function (l) { return l.map(function (n) { return n === alt ? neu : n; }); }); });
+    Object.keys(S.plan).forEach(function (p) { S.plan[p].forEach(function (x) { if (x.n === alt) x.n = neu; }); });
+    Object.keys(S.zuteil).forEach(function (p) { if (S.zuteil[p] === alt) S.zuteil[p] = neu; });
+    [S.abw, S.wuensche, S.stunden].forEach(function (l) { l.forEach(function (x) { if (x.p === alt) x.p = neu; }); });
+    S.todos.forEach(function (x) { if (x.person === alt) x.person = neu; });
+    if (S.ich === alt) S.ich = neu;
+  }
+  S[k][i][f] = neu; window._offen = k; merken(); zeichne();
+});
+document.addEventListener('toggle', function (ev) { var zp = ev.target.getAttribute && ev.target.getAttribute('data-zp'); if (zp) { if (ev.target.open) window._zp = zp; else if (window._zp === zp) window._zp = ''; return; } var id = ev.target.getAttribute && ev.target.getAttribute('data-id'); if (!id) return; if (ev.target.open) window._offen = id; else if (window._offen === id) window._offen = ''; }, true);
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape' && !$('dlg').hidden) { zu(); zeichne(); }
+  if (ev.key === 'Enter' && ev.target.id === 'mT') klick(document.querySelector('[data-a="meinNeu"]'));
+  if (ev.key === 'Enter' && ev.target.id === 'kT') klick(document.querySelector('[data-a="parkNeu"]'));
+  if (ev.key === 'Enter' && ev.target.id === 'pT') klick(document.querySelector('[data-a="aufNeu"]'));
+});
+starten();
 </script>
+
 </body>
 </html>
