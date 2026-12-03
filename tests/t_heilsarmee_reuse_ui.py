@@ -15,12 +15,14 @@ let REUSE = [['RU1740','1740','Stuhl Holz','Testmarke','Möbel',120,40,1,'H-2','
 for (let i = 0; i < 30; i++) REUSE.push(['RU3' + (100 + i), String(3100 + i), 'Glas Serie ' + i, '', 'Haushalt', 10, 3, 1, '', 'EHF Thun', 'Thun']);
 const daten = () => ({retouren: RET, reuse: REUSE, vergeben: {'PG-101': 'BRO-0/3 (BRO-0)'}, stand: {retouren: {am: Date.now() - (ALT ? 20 : 1) * 3600000, n: RET.length}, reuse: {am: Date.now() - 7200000, n: REUSE.length}}, jetzt: Date.now()});
 const API = {
-  getBootstrap: () => ({version:'1.5.0',rabattNeu:.5,rabattGebraucht:.75,stufen:[1.9,2.9,4.9,6.9,9.9,14.9,18.9,24.9,29.9,39,49,59],lots:LOTS,user:''}),
+  sucheSetzen: (w) => { window.SUCHE = w; return {suche: w}; },
+  getBootstrap: () => ({version:'1.5.0',rabattNeu:.5,rabattGebraucht:.75,stufen:[1.9,2.9,4.9,6.9,9.9,14.9,18.9,24.9,29.9,39,49,59],lots:LOTS,user:'',admin:new URLSearchParams(location.search).get('admin')!=='0',suche:new URLSearchParams(location.search).get('suche')||'Alles',sheetUrl:'https://sheet.test/x'}),
   daten: daten,
   retourenAktualisieren: () => { RET.push(['PG-999','Frisch erfasst',1,'',20,'']); const d = daten(); d.stand.retouren.am = Date.now(); return d; },
   reuseEinlesen: (txt, von, ok) => { if (txt.indexOf('PG-ID') < 0) throw new Error('Das ist kein Reuse-Export: Spalten «PG-ID» und «Beschreibung» fehlen.');
     if (!ok && txt.indexOf('KLEIN') >= 0) throw new Error('Bitte bestätigen: Die Datei hat nur 1 Stücke, bisher waren es 33. Trotzdem einlesen? [bestaetigen]');
     REUSE = [['RU1','1','Aus der Datei','','',20,5,1,'','Wädi','Wädenswil']]; return daten(); },
+  neuesLot: () => { LOTS.unshift({lot:'BRO-2',status:'Offen',eroeffnet:'',stuecke:0,summe:0}); return {lot:'BRO-2',lots:LOTS}; },
   lotStuecke: () => STUECKE,
   suche: (q) => ({treffer: q === '7600000000001' ? [{id:'PG-555',bez:'Nur live gefunden',menge:1,ean:q,ovp:30,ort:'',vergeben:''}] : []}),
   stueckSpeichern: (p) => { SAVES.push(p); const pos = p.lot + '/' + (STUECKE.length + 1); STUECKE.unshift({pos, bez:p.bez, menge:p.menge, zustand:p.zustand, ovp:p.ovp, preis:p.preis || 14.9}); return {pos, preis: STUECKE[0].preis, stuecke: STUECKE}; },
@@ -45,10 +47,11 @@ with sync_playwright() as p:
     ctx.route('http://ha.test/**', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body=HTML.replace('<script>', MOCK + '<script>', 1)))
     pg.goto('http://ha.test/')
     pg.wait_for_function("typeof D !== 'undefined' && D !== null")
-    st = pg.inner_text('#standText')
-    check('Startseite zeigt den Stand beider Listen', 'Retouren: 3 Stücke' in st and 'Reuse: 33 Stücke' in st)
+    pg.click('#chipAdmin'); st = pg.inner_text('#standText')
+    check('Adminbereich zeigt den Stand beider Listen', 'Retouren: 3 Stücke' in st and 'Reuse: 33 Stücke' in st)
     check('frisches Abbild: kein Aktualisieren im Hintergrund', 'retourenAktualisieren' not in pg.evaluate('RUFE'))
     check('Daten-Knöpfe passen auf 390 px', pg.eval_on_selector('#btnReuseEin', 'e => e.getBoundingClientRect().right') <= 390)
+    pg.click('#btnZurueck')
     pg.click('text=BRO-1')
     n0 = pg.evaluate("RUFE.filter(x => x === 'suche').length")
     # Text: Retoure und Reuse gemischt, mit Marke
@@ -112,7 +115,7 @@ with sync_playwright() as p:
     check('Englisch: Treffer', 'New value CHF' in tr and 'RETURN' in tr.upper())
     pg.click('#lgDE'); pg.click('#btnZurueck')
     # Daten: Retouren aktualisieren, Export einlesen
-    pg.click('#btnRetAkt'); pg.wait_for_function("D.nRet === 4")
+    pg.click('#chipAdmin'); pg.click('#btnRetAkt'); pg.wait_for_function("D.nRet === 4")
     check('Retouren aktualisiert: 4 Stücke', 'Retouren: 4 Stücke' in pg.inner_text('#standText'))
     pg.set_input_files('#reuseDatei', {'name': 'falsch.csv', 'mimeType': 'text/csv', 'buffer': 'Name,Preis\nA,1\n'.encode()})
     pg.wait_for_function("document.getElementById('toast').textContent.indexOf('kein Reuse-Export') >= 0")
@@ -121,8 +124,38 @@ with sync_playwright() as p:
     pg.wait_for_function("D.nReuse === 1")
     check('Export eingelesen (kleine Datei nach Bestätigung)', 'Reuse: 1 Stücke' in pg.inner_text('#standText') and pg.evaluate("RUFE.filter(x => x === 'reuseEinlesen').length") == 3)
     if BILD: pg.screenshot(path=os.path.join(BILD, 'ha_reuse_start.png'), full_page=True)
-    pg.click('text=BRO-1'); pg.fill('#q', 'datei'); pg.click('#btnSuchen')
+    pg.click('#btnZurueck'); pg.click('#lotListe >> text=BRO-1'); pg.fill('#q', 'datei'); pg.click('#btnSuchen')
     check('Suche nutzt sofort die neuen Daten', 'Aus der Datei' in pg.inner_text('#treffer'))
+    # 1.6.0 Adminbereich
+    pg.click('#btnZurueck'); pg.click('#chipAdmin')
+    check('Admin: Titel, Alles gewählt', pg.inner_text('#titel').upper() == 'ADMIN' and 'sel' in pg.get_attribute('#aSucheWahl [data-w="Alles"]', 'class'))
+    check('Admin: Lots mit Abschliessen (leeres Lot gesperrt)', 'BRO-1' in pg.inner_text('#aLots') and pg.locator('#aLots .x').count() == 1)
+    check('Admin: Info mit Version und Rabatten, Link zum Sheet', 'Rabatt Neu 50%' in pg.inner_text('#aInfoText') and pg.get_attribute('#aSheet', 'href') == 'https://sheet.test/x')
+    check('Admin: 3 Such-Knöpfe passen auf 390 px', pg.eval_on_selector('#aSucheWahl', 'e => e.getBoundingClientRect().right') <= 390 and pg.evaluate('document.documentElement.scrollWidth') <= 390)
+    pg.click('#aSucheWahl [data-w="Nur Reuse"]'); pg.wait_for_function("boot.suche === 'Nur Reuse'")
+    check('Admin: Nur Reuse gesetzt und markiert', 'sel' in pg.get_attribute('#aSucheWahl [data-w="Nur Reuse"]', 'class') and pg.evaluate('SUCHE') == 'Nur Reuse')
+    if BILD: pg.screenshot(path=os.path.join(BILD, 'ha_admin.png'), full_page=True)
+    pg.click('#aNeuesLot'); pg.wait_for_function("document.getElementById('aLots').innerText.indexOf('BRO-2') >= 0")
+    check('Admin: Neues Lot bleibt im Adminbereich', pg.is_visible('#screen-admin') and pg.locator('#aLots .x').count() == 2)
+    pg.click('#btnZurueck'); pg.click('#lotListe >> text=BRO-1')
+    n1 = pg.evaluate("RUFE.filter(x => x === 'suche').length")
+    pg.fill('#q', 'testmarke'); pg.click('#btnSuchen')
+    check('Nur Reuse: Text findet keine Retoure', pg.inner_text('#treffer').count('RETOURE') == 0 and 'Nichts gefunden' in pg.inner_text('#treffer'))
+    pg.fill('#q', 'datei'); pg.click('#btnSuchen'); check('Nur Reuse: Reuse wird gefunden', 'Aus der Datei' in pg.inner_text('#treffer'))
+    pg.fill('#q', '7600000000001'); pg.click('#btnSuchen')
+    check('Nur Reuse: EAN ohne Treffer fragt das Return Tool nicht', pg.is_visible('#screen-lot') and pg.evaluate("RUFE.filter(x => x === 'suche').length") == n1)
+    pg.click('#btnZurueck'); pg.click('#chipAdmin'); pg.click('#aSucheWahl [data-w="Nur Retouren"]'); pg.wait_for_function("boot.suche === 'Nur Retouren'")
+    pg.click('#btnZurueck'); pg.click('#lotListe >> text=BRO-1')
+    pg.fill('#q', 'datei'); pg.click('#btnSuchen'); check('Nur Retouren: Reuse wird nicht gefunden', 'Nichts gefunden' in pg.inner_text('#treffer'))
+    pg.fill('#q', 'speiseteller'); pg.click('#btnSuchen'); check('Nur Retouren: Retoure wird gefunden', 'Testmarke Speiseteller' in pg.inner_text('#treffer'))
+    check('Admin sieht «Lot abschliessen» im Lot', pg.is_visible('#btnAbschliessen'))
+    # Nicht-Admin
+    p3 = ctx.new_page(); p3.on('dialog', lambda d: d.accept()); p3.goto('http://ha.test/?admin=0&suche=Nur%20Reuse'); p3.wait_for_function("typeof D !== 'undefined' && D !== null")
+    check('Nicht-Admin: kein Admin-Chip, kein Neues Lot', not p3.is_visible('#chipAdmin') and not p3.is_visible('#btnNeuesLot') and 'BRO-1' in p3.inner_text('#lotListe'))
+    p3.click('#lotListe >> text=BRO-1')
+    check('Nicht-Admin: kein «Lot abschliessen», Suche geht', not p3.is_visible('#btnAbschliessen') and p3.is_visible('#q'))
+    p3.fill('#q', 'speiseteller'); p3.click('#btnSuchen'); check('Nicht-Admin: Einstellung Nur Reuse gilt', 'Nichts gefunden' in p3.inner_text('#treffer'))
+    p3.close()
     # Abbild älter als 12 h: Hintergrund-Auffrischung
     p2 = ctx.new_page(); p2.goto('http://ha.test/?alt=1'); p2.wait_for_function("typeof D !== 'undefined' && D && D.nRet === 4")
     check('altes Abbild wird im Hintergrund aufgefrischt', 'retourenAktualisieren' in p2.evaluate('RUFE'))

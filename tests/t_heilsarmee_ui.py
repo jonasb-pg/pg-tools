@@ -10,7 +10,7 @@ const DB = [{id:'PG-100',bez:'Testmarke Speiseteller',menge:1,ean:'7612345678901
             {id:'PG-101',bez:'Beispiel Lampe',menge:1,ean:'7612345678918',ovp:118,ort:'HEI-1',vergeben:''},
             {id:'PG-102',bez:'Beispiel Lampe',menge:1,ean:'7612345678918',ovp:118,ort:'HEI-1',vergeben:'BRO-1/9 (BRO-1)'}];
 const API = {
-  getBootstrap: () => ({version:'1.0.0',rabattNeu:.5,rabattGebraucht:.75,stufen:[1.9,2.9,4.9,6.9,9.9,14.9,18.9,24.9,29.9,39,49,59],lots:LOTS,user:''}),
+  getBootstrap: () => ({version:'1.0.0',rabattNeu:.5,rabattGebraucht:.75,stufen:[1.9,2.9,4.9,6.9,9.9,14.9,18.9,24.9,29.9,39,49,59],lots:LOTS,user:'',admin:new URLSearchParams(location.search).get('admin')!=='0',suche:new URLSearchParams(location.search).get('suche')||'Alles',sheetUrl:'https://sheet.test/x'}),
   neuesLot: () => { LOTS.unshift({lot:'BRO-2',status:'Offen',eroeffnet:'',stuecke:0,summe:0}); return {lot:'BRO-2',lots:LOTS}; },
   lotStuecke: () => STUECKE,
   suche: (q) => ({treffer: DB.filter(x => x.ean === q || x.id.toLowerCase() === q.toLowerCase() || x.bez.toLowerCase().includes(q.toLowerCase()))}),

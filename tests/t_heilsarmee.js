@@ -63,7 +63,7 @@ const blaetter = {};
 const ss = { getSheetByName: (nm) => blaetter[nm] || null, insertSheet: (nm) => (blaetter[nm] = blatt(nm)), getSheets: () => Object.values(blaetter), deleteSheet: () => {}, setSpreadsheetTimeZone: () => {}, getUrl: () => 'https://sheet' };
 c.SpreadsheetApp = { getActive: () => ss, BorderStyle: { SOLID: 1 } };
 c.LockService = { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) };
-c.Session = { getActiveUser: () => ({ getEmail: () => 'test@example.com' }) };
+let MAIL = 'Jonas.B@pretty-good.ch'; c.Session = { getActiveUser: () => ({ getEmail: () => MAIL }) };
 c.Utilities = { formatDate: () => '30.10.2026 18:00' };
 c.PropertiesService = { getScriptProperties: () => ({ getProperty: () => null }) };   // kein KI-Schlüssel
 const rt = blatt('Heilsarmee');

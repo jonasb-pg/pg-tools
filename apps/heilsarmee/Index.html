@@ -8,6 +8,7 @@
 <style>
   :root { --b: #0a0a0a; --pink: #ffbaf5; --green: #a7f24a; --grey: #d2d2ce; --warn: #ffe3c9; --r: 4px; --rb: 24px; --h: 48px; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body { font-family: Arial, Helvetica, sans-serif; font-weight: 600; font-size: 16px; line-height: 1.45; color: var(--b); background: #fff; -webkit-tap-highlight-color: transparent; }
   button, input { font: inherit; color: inherit; }
@@ -30,6 +31,8 @@
   .btn.sel { background: var(--b); color: #fff; }
   .btn.list { justify-content: flex-start; text-align: left; text-transform: none; letter-spacing: 0; border-radius: var(--r); line-height: 1.3; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row2 > * { min-width: 0; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .row3 > * { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
+  @media (max-width: 420px) { .row3 { grid-template-columns: 1fr; } }
   /* Von Hand ohne OVP (Jonas B. 03.11.2026): grosse Knöpfe für die unteren 4 Stufen, darunter alle weiteren Stufen */
   .mengeReihe { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; } .mengeReihe > * { min-width: 0; } .mengeReihe input { text-align: center; }
   .stufen4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
@@ -39,6 +42,7 @@
   .preis { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -.01em; }
   .note { border-radius: var(--r); padding: 12px 16px; background: var(--warn); }
   .note.ok { background: var(--green); }
+  .x:disabled { opacity: .35; text-decoration: none; }
   .item { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--grey); padding: 8px 0; }
   .item .x { background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0 0 0 8px; }
   #treffer:empty { display: none; }
@@ -65,18 +69,12 @@
 </style>
 </head>
 <body data-screen="start">
-<header><div class="col"><span class="t" id="titel">Heilsarmee Tool</span><span style="white-space:nowrap"><button class="chip" id="btnZurueck" onclick="zurueck()" hidden data-t="zurueck">Zurück</button> <button class="chip" id="chipName" onclick="nameFragen()">Name</button> <span class="lang" role="group" aria-label="Sprache / Language"><button id="lgDE" onclick="setLang('de')">DE</button><button id="lgEN" onclick="setLang('en')">EN</button></span></span></div></header>
+<header><div class="col"><span class="t" id="titel">Heilsarmee Tool</span><span style="white-space:nowrap"><button class="chip" id="btnZurueck" onclick="zurueck()" hidden data-t="zurueck">Zurück</button> <button class="chip" id="chipAdmin" onclick="zeige('admin')" hidden data-t="admin">Admin</button> <button class="chip" id="chipName" onclick="nameFragen()">Name</button> <span class="lang" role="group" aria-label="Sprache / Language"><button id="lgDE" onclick="setLang('de')">DE</button><button id="lgEN" onclick="setLang('en')">EN</button></span></span></div></header>
 <main>
   <!-- Start: Lots -->
   <section class="screen active" id="screen-start">
-    <button class="btn primary big" id="btnNeuesLot" onclick="neuesLot()" data-t="neuesLot">Neues Lot</button>
+    <button class="btn primary big" id="btnNeuesLot" onclick="neuesLot()" hidden data-t="neuesLot">Neues Lot</button>
     <div><span class="lbl" data-t="lots">Lots</span><div id="lotListe" class="stack"></div></div>
-    <!-- 1.5.0: eingelesene Daten (Retouren-Abbild und Reuse-Export) -->
-    <div class="trenn"><span class="lbl" data-t="daten">Daten</span>
-      <div class="muted" id="standText" style="margin-bottom:8px"></div>
-      <div class="row2"><button class="btn" id="btnRetAkt" onclick="retAkt()" data-t="retAkt">Retouren aktualisieren</button><button class="btn" id="btnReuseEin" onclick="$('reuseDatei').value='';$('reuseDatei').click()" data-t="reuseEin">Reuse-Export einlesen</button></div>
-      <input type="file" id="reuseDatei" accept=".csv,text/csv" hidden onchange="if(this.files&&this.files[0])reuseEin(this.files[0])">
-    </div>
   </section>
 
   <!-- Lot: scannen -->
@@ -91,7 +89,7 @@
     <div id="treffer" style="display:flex;flex-direction:column;gap:8px"></div>
     <button class="link" onclick="vonHand()" data-t="vonHandLink">Nicht gefunden? Von Hand erfassen</button>
     <div class="trenn"><span class="lbl" data-t="imLot">Im Lot</span><div id="stuecke"></div></div>
-    <button class="btn" id="btnAbschliessen" onclick="abschliessen()" data-t="abschliessen">Lot abschliessen</button>
+    <button class="btn" id="btnAbschliessen" onclick="abschliessen()" hidden data-t="abschliessen">Lot abschliessen</button>
   </section>
 
   <!-- Stück: Neu/Gebraucht, Preis -->
@@ -119,6 +117,27 @@
       <div id="preisHandBox" style="margin-top:12px"><label class="lbl" for="preisHand" data-t="andererPreis">Anderer Preis CHF</label><div class="field"><input id="preisHand" type="text" inputmode="decimal" autocomplete="off" oninput="rechne()"></div></div>
     </div>
     <button class="btn primary big" id="btnUebernehmen" onclick="uebernehmen()" disabled data-t="uebernehmen">Übernehmen</button>
+  </section>
+
+  <!-- Admin (1.6.0, Jonas B. 03.12.2026): Suche einstellen, Lots eröffnen und abschliessen, Daten einlesen -->
+  <section class="screen" id="screen-admin">
+    <div><span class="lbl" data-t="aSuche">Was die Suche findet</span>
+      <div class="row3" id="aSucheWahl"><button class="btn" data-w="Alles" onclick="sucheSetzen('Alles')" data-t="s.Alles">Alles</button><button class="btn" data-w="Nur Retouren" onclick="sucheSetzen('Nur Retouren')" data-t="s.Nur Retouren">Nur Retouren</button><button class="btn" data-w="Nur Reuse" onclick="sucheSetzen('Nur Reuse')" data-t="s.Nur Reuse">Nur Reuse</button></div>
+      <div class="muted" style="margin-top:6px" data-t="aSucheInfo">Gilt für alle Geräte ab dem nächsten Start des Tools.</div>
+    </div>
+    <div class="trenn"><span class="lbl" data-t="lots">Lots</span>
+      <button class="btn primary" id="aNeuesLot" onclick="neuesLot()" data-t="neuesLot" style="margin-bottom:8px">Neues Lot</button>
+      <div id="aLots" class="stack"></div>
+    </div>
+    <div class="trenn"><span class="lbl" data-t="daten">Daten</span>
+      <div class="muted" id="standText" style="margin-bottom:8px"></div>
+      <div class="row2"><button class="btn" id="btnRetAkt" onclick="retAkt()" data-t="retAkt">Retouren aktualisieren</button><button class="btn" id="btnReuseEin" onclick="$('reuseDatei').value='';$('reuseDatei').click()" data-t="reuseEin">Reuse-Export einlesen</button></div>
+      <input type="file" id="reuseDatei" accept=".csv,text/csv" hidden onchange="if(this.files&&this.files[0])reuseEin(this.files[0])">
+    </div>
+    <div class="trenn"><span class="lbl" data-t="aInfo">Einstellungen</span>
+      <div class="muted" id="aInfoText"></div>
+      <a id="aSheet" href="#" target="_blank" data-t="aSheet">Sheet öffnen (Config, Stücke, Inventarlisten)</a>
+    </div>
   </section>
 
   <!-- Abschluss -->
@@ -168,6 +187,11 @@ const T = {
   fertigPruefen: ['{0} Kategorien bitte im Tab prüfen (steht «Prüfen»).', 'Please check {0} categories in the tab (marked «Prüfen»).'],
   listeOeffnen: ['Inventarliste öffnen', 'Open inventory list'], zuLots: ['Zu den Lots', 'Back to lots'],
   warten: ['Bitte warten …', 'Please wait …'],
+  admin: ['Admin', 'Admin'], aSuche: ['Was die Suche findet', 'What the search finds'], 's.Alles': ['Alles', 'Everything'], 's.Nur Retouren': ['Nur Retouren', 'Returns only'], 's.Nur Reuse': ['Nur Reuse', 'Reuse only'],
+  aSucheInfo: ['Gilt für alle Geräte ab dem nächsten Start des Tools.', 'Applies to all devices from the next start of the tool.'], sucheGesetzt: ['Suche: {0}', 'Search: {0}'],
+  aInfo: ['Einstellungen', 'Settings'], aSheet: ['Sheet öffnen (Config, Stücke, Inventarlisten)', 'Open sheet (config, items, inventory lists)'],
+  aInfoText: ['Version {0} · Rabatt Neu {1}% · Rabatt Gebraucht {2}%. Rabatte und Admins stehen im Sheet, Tab «Config».', 'Version {0} · discount new {1}% · discount used {2}%. Discounts and admins are in the sheet, tab «Config».'],
+  keineOffenen: ['Kein offenes Lot. Ein Admin eröffnet das nächste.', 'No open lot. An admin opens the next one.'], nurSuche: ['Suche: {0}', 'Search: {0}'],
   daten: ['Daten', 'Data'], datenLaden: ['Daten werden geladen …', 'Loading data …'], nie: ['noch nie', 'never'],
   standRet: ['Retouren: {0} Stücke, Stand {1}', 'Returns: {0} items, as of {1}'], standReuse: ['Reuse: {0} Stücke, Stand {1}', 'Reuse: {0} items, as of {1}'],
   retAkt: ['Retouren aktualisieren', 'Update returns'], reuseEin: ['Reuse-Export einlesen', 'Import Reuse export'],
@@ -184,7 +208,7 @@ function t(k) { const v = T[k], a = arguments; return (v ? v[L === 'en' ? 1 : 0]
 const SRV_EN = [
   [/^Tab «(.+)» im Return Tool nicht gefunden\.$/, 'Tab «$1» not found in the Return Tool.'],
   [/^Kopfzeile im Tab «(.+)» nicht gefunden \(Spalten ID und Barcode\)\.$/, 'Header row not found in tab «$1» (columns ID and Barcode).'],
-  [/^Kein Lot offen\.$/, 'No lot open.'], [/^Bitte Neu oder Gebraucht wählen\.$/, 'Please choose New or Used.'], [/^Bezeichnung fehlt\.$/, 'Description missing.'],
+  [/^Kein Lot offen\.$/, 'No lot open.'], [/^Nur für Admins\.$/, 'Admins only.'], [/^Bitte Neu oder Gebraucht wählen\.$/, 'Please choose New or Used.'], [/^Bezeichnung fehlt\.$/, 'Description missing.'],
   [/^Preis fehlt: OVP eingeben oder Brockipreis von Hand\.$/, 'Price missing: enter the original price or a shop price by hand.'],
   [/^Lot (.+) gibt es nicht\.$/, 'Lot $1 does not exist.'], [/^Lot (.+) ist abgeschlossen\.$/, 'Lot $1 is closed.'],
   [/^Bitte bestätigen: (.+) steht schon in (.+) \((.+)\)\. Trotzdem nochmals erfassen\? \[doppelt\]$/, 'Please confirm: $1 is already in $2 ($3). Record it again anyway? [doppelt]'],
@@ -204,11 +228,11 @@ function setLang(l) {
   L = l === 'en' ? 'en' : 'de'; LS.set('lang', L); texte();
   /* Sichtbares neu zeichnen, ohne Eingaben zu verlieren */
   if (screen === 'start') zeichneLots();
-  zeichneStand();
+  zeichneStand(); zeichneAdmin();
   if (screen === 'lot' && lot) { ladeStuecke(window._st); if (window._t && $('treffer').innerHTML) zeichneTreffer(window._t, window._tn); }
   if (screen === 'stueck' && st) { kopfStueck(); if (st.ovpNA) stufenZeichnen(); rechne(); }
 }
-let boot = { rabattNeu: .5, rabattGebraucht: .75, stufen: [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59], lots: [] };
+let boot = { admin: false, suche: 'Alles', rabattNeu: .5, rabattGebraucht: .75, stufen: [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59], lots: [] };
 let lot = null, st = null, screen = 'start';
 
 function call(fn) {
@@ -229,12 +253,34 @@ function zeige(s) {
   document.querySelectorAll('.screen').forEach((x) => x.classList.toggle('active', x.id === 'screen-' + s));
   document.body.dataset.screen = s;
   $('btnZurueck').hidden = s === 'start';
-  $('titel').textContent = s === 'start' || !lot ? 'Heilsarmee Tool' : lot;
+  $('chipAdmin').hidden = !boot.admin || s === 'admin';
+  $('titel').textContent = s === 'admin' ? t('admin') : (s === 'start' || !lot ? 'Heilsarmee Tool' : lot);
   if (s === 'start') zeichneLots();
+  if (s === 'admin') zeichneAdmin();
   if (s === 'lot') setTimeout(() => $('q').focus(), 50);
   window.scrollTo(0, 0);
 }
 function zurueck() { if (screen === 'stueck') zeige('lot'); else zeige('start'); }
+
+/* ---------- Admin (1.6.0) ---------- */
+function rechte() {
+  const a = !!boot.admin;
+  $('chipAdmin').hidden = !a || screen === 'admin'; $('btnNeuesLot').hidden = !a; $('btnAbschliessen').hidden = !a;
+}
+function zeichneAdmin() {
+  if (!boot.admin) return;
+  $('aSucheWahl').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.w === boot.suche));
+  const l = boot.lots || [];
+  $('aLots').innerHTML = l.length ? l.map((x) => '<div class="item"><span><b>' + esc(x.lot) + '</b> <span class="tag">' + esc(T['st.' + x.status] ? t('st.' + x.status) : x.status) + '</span><br><span class="muted">' + esc(t('stuecke', x.stuecke)) + ' · CHF ' + chf(x.summe) + '</span></span>' +
+    (x.status === 'Offen' ? '<button class="x" ' + (x.stuecke ? '' : 'disabled ') + 'onclick="abschliessen(\'' + esc(x.lot) + '\')">' + t('abschliessen') + '</button>' : '') + '</div>').join('') : '<div class="muted">' + t('keineLots') + '</div>';
+  $('aInfoText').textContent = t('aInfoText', boot.version || '', Math.round(boot.rabattNeu * 100), Math.round(boot.rabattGebraucht * 100));
+  $('aSheet').href = boot.sheetUrl || '#';
+  zeichneStand();
+}
+function sucheSetzen(w) {
+  busy(true);
+  call('sucheSetzen', w).then((r) => { busy(false); boot.suche = r.suche; zeichneAdmin(); toast(t('sucheGesetzt', t('s.' + r.suche))); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
+}
 
 /* Preis wie der Server: Neupreis × (1 − Rabatt), nächste Stufe (Gleichstand: die höhere) */
 function stufen(bis) { const s = boot.stufen.slice(); while (s[s.length - 1] < bis) s.push(s[s.length - 1] + 10); return s; }
@@ -253,10 +299,11 @@ function zeichneLots() {
   const l = boot.lots || [];
   $('lotListe').innerHTML = l.length ? l.map((x) => '<button class="btn list" style="margin-bottom:8px" onclick="oeffneLot(\'' + esc(x.lot) + '\')"><span><b>' + esc(x.lot) + '</b> <span class="tag">' + esc(T['st.' + x.status] ? t('st.' + x.status) : x.status) + '</span><br><span class="muted">' +
     esc(t('stuecke', x.stuecke)) + ' · CHF ' + chf(x.summe) + ' · ' + esc(x.eroeffnet) + '</span></span></button>').join('') : '<div class="muted">' + t('keineLots') + '</div>';
+  if (!boot.admin && !l.some((x) => x.status === 'Offen')) $('lotListe').innerHTML += '<div class="note">' + t('keineOffenen') + '</div>';
 }
 function neuesLot() {
   busy(true);
-  call('neuesLot', name()).then((r) => { busy(false); boot.lots = r.lots; oeffneLot(r.lot); toast(t('eroeffnet', r.lot)); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
+  call('neuesLot', name()).then((r) => { busy(false); boot.lots = r.lots; toast(t('eroeffnet', r.lot)); if (screen === 'admin') zeichneAdmin(); else oeffneLot(r.lot); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
 }
 function oeffneLot(id) {
   lot = id; const info = (boot.lots || []).filter((x) => x.lot === id)[0] || { status: 'Offen' };
@@ -290,6 +337,7 @@ const idKey = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]
 const eanNorm = (v) => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
 function datenSetzen(d) {
   if (!d || !d.retouren) return;
+  if (d.suche) boot.suche = d.suche;
   const ret = d.retouren.map((a) => ({ art: 'Retoure', id: a[0], bez: a[1], menge: a[2] || 1, ean: a[3], ovp: a[4], ort: a[5] }));
   const reu = (d.reuse || []).map((a) => ({ art: 'Reuse', id: a[0], nr: a[1], bez: a[3] && a[2].toLowerCase().indexOf(a[3].toLowerCase()) < 0 ? a[3] + ' ' + a[2] : a[2], kat: a[4], ovp: a[5], wert: a[6], menge: a[7] || 1, ort: a[8], quelle: a[9], sammel: a[10], ean: '' }));
   const alle = ret.concat(reu);
@@ -308,7 +356,7 @@ function datenLaden() {
   call('daten').then((d) => {
     datenSetzen(d);
     const a = d.stand && d.stand.retouren;                                         // Abbild älter als 12 Stunden: im Hintergrund auffrischen
-    if (d.retouren.length && (!a || (d.jetzt || Date.now()) - a.am > 12 * 3600 * 1000)) call('retourenAktualisieren', name()).then(datenSetzen).catch(() => {});
+    if (d.retouren.length && (!a || (d.jetzt || Date.now()) - a.am > 12 * 3600 * 1000)) call('retourenAktualisieren', name(), true).then(datenSetzen).catch(() => {});
   }).catch(() => { if ($('standText')) $('standText').textContent = ''; });
 }
 function retAkt() {
@@ -333,11 +381,11 @@ function reuseEin(datei, text, ok) {
 const MAX_TREFFER = 20;
 function sucheLokal(q) {
   q = String(q || '').trim(); if (!q || !D) return { treffer: [], total: 0 };
-  const z = q.replace(/\s/g, ''), k = idKey(q); let tr;
-  if (/^\d{6,14}$/.test(z)) { const e = eanNorm(z); tr = D.alle.filter((x) => (e && x._e === e) || x._z === z); }
-  else if (/^\d{1,5}$/.test(z)) tr = D.alle.filter((x) => x._z === z || (x.nr && String(x.nr) === z));
-  else if (/^(PG|RU)[A-Z]*\d+$/.test(k)) tr = D.alle.filter((x) => x._k === k);
-  else { const w = q.toLowerCase().split(/\s+/).filter(Boolean); tr = D.alle.filter((x) => w.every((y) => x._t.indexOf(y) >= 0)); }
+  const z = q.replace(/\s/g, ''), k = idKey(q), nur = boot.suche === 'Nur Reuse' ? 'Reuse' : (boot.suche === 'Nur Retouren' ? 'Retoure' : ''), A = nur ? D.alle.filter((x) => x.art === nur) : D.alle; let tr;
+  if (/^\d{6,14}$/.test(z)) { const e = eanNorm(z); tr = A.filter((x) => (e && x._e === e) || x._z === z); }
+  else if (/^\d{1,5}$/.test(z)) tr = A.filter((x) => x._z === z || (x.nr && String(x.nr) === z));
+  else if (/^(PG|RU)[A-Z]*\d+$/.test(k)) tr = A.filter((x) => x._k === k);
+  else { const w = q.toLowerCase().split(/\s+/).filter(Boolean); tr = A.filter((x) => w.every((y) => x._t.indexOf(y) >= 0)); }
   tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
   return { treffer: tr.slice(0, MAX_TREFFER), total: tr.length };
 }
@@ -358,10 +406,11 @@ function suchen() {
     $('treffer').innerHTML = '<div class="muted">' + t('sucht') + '</div>';
     call('suche', q).then((r) => zeigen(r, false)).catch((e) => { $('treffer').innerHTML = '<div class="note">' + esc(srv(e.message)) + '</div>'; });
   };
-  if (!D) { server(); return; }
+  const nurReuse = boot.suche === 'Nur Reuse';
+  if (!D) { if (nurReuse) { $('treffer').innerHTML = '<div class="muted">' + t('datenLaden') + '</div>'; setTimeout(() => { if ($('q').value.trim() === q && screen === 'lot') suchen(); }, 1500); } else server(); return; }
   const r = sucheLokal(q);
   /* Kein Treffer bei EAN oder PG-ID: live im Return Tool nachsehen (eben erst erfasste Retouren stehen noch nicht im Abbild) */
-  if (!r.treffer.length && (/^\d{6,14}$/.test(q.replace(/\s/g, '')) || /^PG\d+$/.test(idKey(q)))) { server(); return; }
+  if (!nurReuse && !r.treffer.length && (/^\d{6,14}$/.test(q.replace(/\s/g, '')) || /^PG\d+$/.test(idKey(q)))) { server(); return; }
   zeigen(r, true);
 }
 function zeichneTreffer(tr, total) {
@@ -495,7 +544,8 @@ function uebernehmen(ok) {
 }
 
 /* ---------- Abschluss ---------- */
-function abschliessen() {
+function abschliessen(id) {
+  if (id) lot = id;
   if (!confirm(t('abschliessenFrage', lot))) return;
   busy(true);
   call('lotAbschliessen', lot).then((r) => {
@@ -599,7 +649,7 @@ function fotoLesen(datei) {
 window.addEventListener('load', () => {
   texte();
   busy(true);
-  call('getBootstrap').then((b) => { boot = Object.assign(boot, b || {}); busy(false); zeichneLots(); zeichneStand(); datenLaden(); if (!name()) nameFragen(); })
+  call('getBootstrap').then((b) => { boot = Object.assign(boot, b || {}); busy(false); rechte(); zeichneLots(); zeichneStand(); datenLaden(); if (!name()) nameFragen(); })
     .catch((e) => { busy(false); toast(t('startFehler', srv(e.message)), 8000); });
 });
 </script>

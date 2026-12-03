@@ -27,7 +27,7 @@ const blaetter = {};
 const ss = { getSheetByName: (nm) => blaetter[nm] || null, insertSheet: (nm) => (blaetter[nm] = blatt(nm)), getSheets: () => Object.values(blaetter), deleteSheet: () => {}, setSpreadsheetTimeZone: () => {}, getUrl: () => 'https://sheet' };
 c.SpreadsheetApp = { getActive: () => ss, BorderStyle: { SOLID: 1 } };
 c.LockService = { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) };
-c.Session = { getActiveUser: () => ({ getEmail: () => 'test@example.com' }) };
+let MAIL = 'Jonas.B@pretty-good.ch'; c.Session = { getActiveUser: () => ({ getEmail: () => MAIL }) };
 c.Utilities = { formatDate: () => '03.12.2026 18:00' };
 const props = {}; c.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; } }) };
 const cache = {}; c.CacheService = { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; } }) };
@@ -101,4 +101,25 @@ eq([z[S.indexOf('Quelle')], z[S.indexOf('PG-ID')], z[S.indexOf('Menge')], z[S.in
 eq(c.daten().vergeben, { 'PG-RU-13503': 'BRO-1/1 (BRO-1)' }, 'vergeben mit normalisierter ID');
 assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-RU-13503', bez: 'x', zustand: 'Gebraucht', ovp: 49.9 }), /\[doppelt\]/, 'Reuse doppelt, auch mit anderen Strichen'); n++;
 eq(blaetter['Stücke'].rows.length, 2, 'Einlesen und Aktualisieren haben «Stücke» nicht berührt'); eq(blaetter['Lots'].rows.length, 2, '«Lots» unverändert');
+
+// 1.6.0 Admin: Rechte und Sucheinstellung
+let bt = c.getBootstrap();
+eq([bt.admin, bt.suche, bt.sheetUrl], [true, 'Alles', 'https://sheet'], 'Admin erkannt (Gross-/Kleinschreibung egal), Suche Standard Alles');
+eq(c.sucheSetzen('Nur Reuse'), { suche: 'Nur Reuse' }, 'Suche gesetzt');
+eq([c.getBootstrap().suche, c.daten().suche], ['Nur Reuse', 'Nur Reuse'], 'Einstellung kommt bei allen an');
+eq(blaetter['Config'].rows.filter((r) => r[0] === 'SUCHE').map((r) => r[1]), ['Nur Reuse'], 'im Tab Config, eine Zeile');
+c.sucheSetzen('Nur Retouren'); eq(blaetter['Config'].rows.filter((r) => r[0] === 'SUCHE').map((r) => r[1]), ['Nur Retouren'], 'überschrieben, nicht verdoppelt');
+assert.throws(() => c.sucheSetzen('Quatsch'), /Unbekannte Einstellung/, 'unbekannter Wert'); n++;
+blaetter['Config'].rows.filter((r) => r[0] === 'SUCHE')[0][1] = 'kaputt'; eq(c.getBootstrap().suche, 'Alles', 'kaputter Wert im Sheet: Alles');
+MAIL = 'tina@pretty-good.ch';
+eq(c.getBootstrap().admin, false, 'andere Person: kein Admin');
+['neuesLot', 'lotAbschliessen', 'sucheSetzen', 'reuseEinlesen', 'retourenAktualisieren'].forEach((f) => { assert.throws(() => c[f]('BRO-1', 'Tina'), /Nur für Admins/, f + ' nur für Admins'); n++; });
+const g2 = rtGelesen; ok(c.retourenAktualisieren('Tina', true).retouren.length === 3 && rtGelesen === g2, 'automatisch: frisches Abbild wird nicht neu gelesen, kein Adminrecht nötig');
+props['HA_STAND_RETOUREN'] = JSON.stringify({ am: Date.now() - 13 * 3600 * 1000, n: 3 });
+c.retourenAktualisieren('Tina', true); ok(rtGelesen === g2 + 1 && JSON.parse(props['HA_STAND_RETOUREN']).von === 'automatisch', 'automatisch: altes Abbild wird aufgefrischt');
+ok(c.stueckSpeichern({ lot: 'BRO-1', bez: 'Tasse', zustand: 'Gebraucht', ovp: 20, von: 'Tina' }).pos === 'BRO-1/2' && c.suche('7612345678901').treffer.length === 1, 'Bepreisen und Suchen bleiben für alle offen');
+eq(c.stueckLoeschen('BRO-1/2').stuecke.length, 1, 'Löschen bleibt für alle offen');
+MAIL = ''; eq(c.getBootstrap().admin, false, 'ohne Mail: kein Admin');
+blaetter['Config'].rows.filter((r) => r[0] === 'ADMINS')[0][1] = 'jonas.b@pretty-good.ch; Tina@pretty-good.ch'; MAIL = 'tina@pretty-good.ch';
+eq(c.neuesLot('Tina').lot, 'BRO-2', 'zweite Adresse in ADMINS: Admin');
 console.log('Alle ' + n + ' Tests bestanden');

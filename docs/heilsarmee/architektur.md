@@ -82,3 +82,14 @@ Jonas B. 03.12.2026: Reuse-Stücke im selben Tool bepreisen; Exporte einlesen st
   Live läuft weiter Bereitstellungs-Version 9 (1.4.1). Die neue Fassung läuft nur über den Test-Link (/dev, nur für Bearbeiter des Scripts).
   `daten()` einmal im Editor ausgeführt: Tab «Retouren» angelegt (rund 8'550 Stücke, 21 s beim ersten Mal, danach 4 s), Tab «Reuse» mit Kopfzeile, noch leer.
   Offen vor dem Live-Schalten: Klick-Test der Oberfläche am echten Sheet durch Jonas (in Claudes Chrome blockiert die Namensabfrage des Tools die Fernsteuerung), Reuse-Export einlesen, dann neue Bereitstellungs-Version und Eintrag in der Tool-Übersicht.
+
+## 1.6.0 Adminbereich (03.12.2026)
+Jonas B. 03.12.2026: «Adminbereich, in dem ich ankreuzen kann ob Nur Reuse, Nur Retoure oder Alles. Dort auch Neues Lot erstellen, Lot abschliessen etc.»
+- Admin ist, wessen Mail-Adresse in Config `ADMINS` steht (Standard jonas.b@pretty-good.ch, mehrere mit Komma). Erkannt über das Google-Konto, kein Passwort.
+- Admins sehen oben den Knopf «Admin». Darin: **Was die Suche findet** (Alles / Nur Retouren / Nur Reuse; Config `SUCHE`, gilt für alle Geräte ab dem nächsten Start),
+  **Lots** (Neues Lot, offene Lots abschliessen), **Daten** (Stand, Retouren aktualisieren, Reuse-Export einlesen), **Einstellungen** (Version, Rabatte, Link zum Sheet).
+- Nur Admins dürfen: `neuesLot`, `lotAbschliessen`, `sucheSetzen`, `reuseEinlesen`, `retourenAktualisieren` von Hand. Der Server prüft das, nicht nur die Oberfläche.
+  Für alle offen bleiben: Lot öffnen, suchen, Stück übernehmen und löschen, das automatische Auffrischen der Retouren (nur wenn älter als 12 Stunden).
+- Wer kein Admin ist, sieht «Neues Lot» und «Lot abschliessen» nicht mehr. Ohne offenes Lot steht ein Hinweis da.
+- Bei «Nur Reuse» fragt die Suche das Return Tool auch bei einer EAN ohne Treffer nicht an.
+- Tests: t_heilsarmee.js 57, t_heilsarmee_tabs.js 15, t_heilsarmee_daten.js 52, t_heilsarmee_ui.py 64, t_heilsarmee_reuse_ui.py 52.

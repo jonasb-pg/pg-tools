@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -24,6 +24,9 @@ const CONFIG_DEFAULTS = [
   ['RABATT_NEU', 0.5, 'Neu: Rabatt auf den OVP (0.5 = 50% Rabatt, Preis = 50% vom OVP)'],
   ['RABATT_GEBRAUCHT', 0.75, 'Gebraucht: Rabatt auf den ungefähren Neupreis (0.75 = 75% Rabatt, Preis = 25% vom Neupreis)'],
   ['LOT_PREFIX', 'BRO-', 'Vorsilbe der Lot-ID'],
+  /* 1.6.0 Adminbereich (Jonas B. 03.12.2026) */
+  ['ADMINS', 'jonas.b@pretty-good.ch', 'Wer den Adminbereich sieht (Mail-Adressen, Komma getrennt): Lots eröffnen und abschliessen, Daten einlesen, Suche einstellen'],
+  ['SUCHE', 'Alles', 'Was die Suche findet: Alles, Nur Retouren oder Nur Reuse (wird im Adminbereich gesetzt)'],
   ['KI_MODELL', 'claude-haiku-5-5', 'KI-Modell für Kategorien, die die Regeln nicht erkennen (nur mit Schlüssel ANTHROPIC_API_KEY)'],
 ];
 const STUFEN_BASIS = [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59];
@@ -99,6 +102,29 @@ function getConfig_() {
     c[k] = v != null && v >= 0 && v < 1 ? v : CONFIG_DEFAULTS.filter((d) => d[0] === k)[0][1];
   });
   return c;
+}
+
+/* ---------- Admin (1.6.0) ---------- */
+const SUCHE_WERTE = ['Alles', 'Nur Retouren', 'Nur Reuse'];
+function admins_() { return String(getConfig_().ADMINS || '').toLowerCase().split(/[,;\s]+/).filter(Boolean); }
+function istAdmin_() { const m = nutzer_().toLowerCase(); return !!m && admins_().indexOf(m) >= 0; }
+function nurAdmin_() { if (!istAdmin_()) throw new Error('Nur für Admins.'); }
+function sucheWert_() { const v = str_(getConfig_().SUCHE); return SUCHE_WERTE.indexOf(v) >= 0 ? v : 'Alles'; }
+/** Wert im Tab «Config» setzen (Zeile suchen, sonst anhängen). */
+function configSetzen_(key, wert) {
+  const sh = tab_('Config', ['Schlüssel', 'Wert', 'Erklärung']), n = sh.getLastRow() - 1;
+  const keys = n > 0 ? sh.getRange(2, 1, n, 1).getValues().map((r) => str_(r[0])) : [], i = keys.indexOf(key);
+  if (i >= 0) sh.getRange(i + 2, 2).setValue(wert);
+  else { const d = CONFIG_DEFAULTS.filter((x) => x[0] === key)[0]; sh.appendRow([key, wert, d ? d[2] : '']); }
+}
+/** Admin: Suche auf Alles, Nur Retouren oder Nur Reuse stellen. Gilt für alle Geräte ab dem nächsten Start. */
+function sucheSetzen(wert) {
+  nurAdmin_();
+  wert = str_(wert);
+  if (SUCHE_WERTE.indexOf(wert) < 0) throw new Error('Unbekannte Einstellung.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { configSetzen_('SUCHE', wert); } finally { lock.releaseLock(); }
+  return { suche: wert };
 }
 
 function tab_(name, cols) {
@@ -292,6 +318,7 @@ function tabErsetzen_(name, cols, zeilen, textSpalten) {
  * Hat die neue Datei weniger als halb so viele Stücke wie bisher, braucht es eine Bestätigung (ok = true).
  */
 function reuseEinlesen(text, von, ok) {
+  nurAdmin_();
   const zeilen = reuseZeilen_(text);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -317,9 +344,11 @@ function retourenSchreiben_(von) {
   standSetzen_('RETOUREN', zeilen.length, von || nutzer_());
   return zeilen.length;
 }
-function retourenAktualisieren(von) {
+/** Von Hand (Admin) oder automatisch (auto = true: jedes Gerät, aber nur wenn das Abbild älter als 12 Stunden ist). */
+function retourenAktualisieren(von, auto) {
+  if (auto === true) { const a = stand_('RETOUREN'); if (a && Date.now() - a.am < 12 * 3600 * 1000) return daten(); } else nurAdmin_();
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try { retourenSchreiben_(von); } finally { lock.releaseLock(); }
+  try { retourenSchreiben_(auto === true ? 'automatisch' : von); } finally { lock.releaseLock(); }
   return daten();
 }
 
@@ -333,14 +362,15 @@ function daten() {
   const ret = zeilen_(rs, RET_COLS).filter((r) => str_(r['PG-ID'])).map((r) => [str_(r['PG-ID']), str_(r['Bezeichnung']), zahl_(r['Menge']) || 1, str_(r['EAN']), zahl_(r['OVP CHF']), str_(r['Lagerort'])]);
   const reuse = zeilen_(tab_('Reuse', REUSE_COLS), REUSE_COLS).filter((r) => str_(r['PG-ID'])).map((r) => [str_(r['PG-ID']), str_(r['Nr']), str_(r['Bezeichnung']), str_(r['Marke']), str_(r['Kategorie']),
     zahl_(r['Neuwert CHF']), zahl_(r['Wert Bubble CHF']), zahl_(r['Menge']) || 1, str_(r['Lagerort']), str_(r['Quelle']), str_(r['Ort Sammelstelle'])]);
-  return { retouren: ret, reuse: reuse, vergeben: vergeben_(), stand: { retouren: stand_('RETOUREN'), reuse: stand_('REUSE') }, jetzt: Date.now() };
+  return { retouren: ret, reuse: reuse, vergeben: vergeben_(), stand: { retouren: stand_('RETOUREN'), reuse: stand_('REUSE') }, suche: sucheWert_(), jetzt: Date.now() };
 }
 
 /* ============================== Web-App-API ============================== */
 function getBootstrap() {
   const cfg = getConfig_();
   if (!SpreadsheetApp.getActive().getSheetByName('Stücke')) setup();
-  return { version: VERSION, rabattNeu: cfg.RABATT_NEU, rabattGebraucht: cfg.RABATT_GEBRAUCHT, stufen: stufen_(1000), lots: lots_(), user: nutzer_() };
+  return { version: VERSION, rabattNeu: cfg.RABATT_NEU, rabattGebraucht: cfg.RABATT_GEBRAUCHT, stufen: stufen_(1000), lots: lots_(), user: nutzer_(),
+    admin: istAdmin_(), suche: sucheWert_(), sheetUrl: SpreadsheetApp.getActive().getUrl() };
 }
 
 function lots_() {
@@ -360,6 +390,7 @@ function suche(q) {
 }
 
 function neuesLot(von) {
+  nurAdmin_();
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const cfg = getConfig_(), sh = tab_('Lots', LOT_COLS), pre = str_(cfg.LOT_PREFIX) || 'BRO-';
@@ -431,6 +462,7 @@ function stueckLoeschen(pos) {
 
 /** Lot abschliessen: Status, Summen, Reporting-Tab. */
 function lotAbschliessen(lot) {
+  nurAdmin_();
   lot = str_(lot);
   const sh = tab_('Lots', LOT_COLS), l = zeilen_(sh, LOT_COLS).filter((x) => str_(x['Lot']) === lot)[0];
   if (!l) throw new Error('Lot ' + lot + ' gibt es nicht.');
