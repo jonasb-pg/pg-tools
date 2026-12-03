@@ -380,7 +380,7 @@ function zHeute() {
   }
   var eig = S.todos.filter(function (t) { return t.own && t.person === NAME && !alt('e|' + t.id); }), auf = erste ? aufgaben(NAME, erste).filter(function (t) { return !t.own; }) : [];
   karte += '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (auf.length || eig.length ? auf.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') + eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>'); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
-    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neue Aufgabe für mich" aria-label="Neue Aufgabe für mich" class="ein"><button class="chip on" data-a="meinNeu">Dazu</button></div></div>';
+    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neue Aufgabe" aria-label="Neue Aufgabe" class="ein"><button class="chip on" data-a="meinNeu">Go</button></div></div>';
   return z + karte;
 }
 /* Team: Kalender der Person, sechs Wochen */
