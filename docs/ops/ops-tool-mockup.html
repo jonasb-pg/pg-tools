@@ -90,7 +90,7 @@
   details { border: 2px solid var(--fg); border-radius: var(--r); }
   summary { cursor: pointer; padding: 12px 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
   details > div { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .set .z { display: grid; gap: 6px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); padding: 6px 0; border-bottom: 1px solid var(--grey); }
+  .set .z { display: grid; gap: 6px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); padding: 6px 0; border-bottom: 1px solid var(--grey); }
   .set .z label.hk { display: flex; gap: 6px; align-items: center; font-size: 14px; }
   .set .z input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--fg); }
   table.std { border-collapse: collapse; width: 100%; min-width: 620px; }
@@ -101,6 +101,29 @@
   .pers { display: grid; grid-template-columns: 1fr 130px; gap: 6px 10px; align-items: center; }
   .pers select { height: 38px; }
   #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); border-radius: var(--rb); padding: 10px 20px; max-width: 92vw; z-index: 30; text-align: center; }
+  /* Kernteam-Woche: pro Person ein Feld */
+  .feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .feld .sp { background: var(--pink); border-radius: var(--r); padding: 4px 8px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .pf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; width: 100%; text-align: left; border: 1.5px solid var(--fg); border-radius: var(--r); padding: 7px 9px; background: var(--bg); min-width: 0; }
+  button.pf { cursor: pointer; } button.pf:hover { background: var(--soft); }
+  .pf .pn { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .pf .anz { background: var(--fg); color: var(--bg); border-radius: 10px; padding: 0 7px; font-size: 12px; }
+  .pf .auf { flex-basis: 100%; font-size: 13px; font-weight: 400; margin: 2px 0 0; padding-left: 16px; }
+  .pf.offen { background: var(--warn); } .pf .fehlt { font-size: 13px; font-weight: 400; }
+  .pf.zut { border-style: dashed; font-size: 14px; font-weight: 400; }
+  .feld .fehlt { font-size: 13px; font-weight: 400; color: var(--mute); }
+  .ab { align-self: flex-start; background: var(--fg); color: var(--bg); border-radius: var(--r); padding: 2px 7px; font-size: 13px; font-weight: 700; }
+  .ab .link { color: var(--bg); }
+  .plusz { display: flex; gap: 12px; flex-wrap: wrap; }
+  .neuT { display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--grey); border-radius: var(--r); padding: 10px; }
+  .neuT .reihe { justify-content: space-between; }
+  .plusp { border: 0; background: none; text-align: left; padding: 2px 2px; font-size: 13px; color: var(--mute); cursor: pointer; font-weight: 700; }
+  .plusp:hover { color: var(--fg); text-decoration: underline; }
+  th.gross2 { font-size: 16px !important; letter-spacing: .04em; }
+  .ein { height: 40px; border: 2px solid var(--fg); border-radius: var(--r); padding: 0 10px; background: var(--bg); flex: 1; min-width: 0; }
+  .ein.kl { height: 36px; flex: none; padding: 0 6px; max-width: 150px; }
+  .gh { width: 22px; height: 22px; accent-color: var(--fg); }
+  .item.park { flex-wrap: wrap; }
   @media (min-width: 860px) { .zwei { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 859px) {
     .tage { display: flex; }
@@ -127,7 +150,10 @@
 <div id="toast" hidden role="status"></div>
 
 <script>
-/* Ops Tool Mockup (03.12.2026). Erfundene Beispieldaten, nichts wird gespeichert oder verschickt (nur im Browser gemerkt). */
+/* Ops Tool Mockup, Stand 03.12.2026 abends. Erfundene Beispieldaten, nichts wird verschickt (nur im Browser gemerkt).
+   Modell (Jonas B. 03.12.2026): Standorte HQ, Aussenlager, Logistik. Pro Tag und Standort arbeiten Personen (Standardwoche + Änderungen).
+   Aufgaben gehören immer einer Person an einem Tag. Spezial = Übergeordnetes am Tag und Standort (z. B. Lieferung), auf Wunsch mit Person. */
+var FEST = 'kern';   /* 'kern' = Mockup Kernteam, 'team' = Mockup Ops Team */
 var TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'], TK = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
 var RHY = { einmal: 'Einmalig', woche: 'Jede Woche', zwei: 'Alle 2 Wochen', monat: 'Einmal im Monat' };
 function $(id) { return document.getElementById(id); }
@@ -142,83 +168,82 @@ function kurz(s) { var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
 function lang(s) { return (TK[wt(s)] || 'WE') + ' ' + kurz(s); }
 function kw(s) { var d = dat(s); d.setDate(d.getDate() + 3 - wt(s)); var j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); }
 var HEUTE = iso(new Date()), START = montag(wt(HEUTE) > 4 ? plus(HEUTE, 7 - wt(HEUTE)) : HEUTE);
-var FEST = 'kern';   /* 'kern' = Mockup Kernteam, 'team' = Mockup Ops Team */
-var S, ROLLE = FEST, NAME = '', LG = 'de', TAB = FEST === 'team' ? 'heute' : 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100;
+var S, ROLLE = FEST, NAME = '', LG = 'de', TAB = FEST === 'team' ? 'heute' : 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100, DZ = null;
+var KEY = 'opsMock9' + FEST;
 
 function beispiel() {
   var m = START;
   return {
-    orte: [{ id: 'hq', name: 'HQ' }, { id: 'al', name: 'Aussenlager' }, { id: 'lo', name: 'Logistik' }],
-    schichten: [
-      { id: 's1', name: 'Analyse & Reparatur', ort: 'hq', auf: ['Retouren analysieren', 'Etiketten drucken'] },
-      { id: 's2', name: 'Fahrten', ort: 'lo', auf: ['Abholung Reuse', 'Lieferungen Brocki'] },
-      { id: 's3', name: 'Inventarisierung', ort: 'al', auf: ['Paletten erfassen', 'Lagerplätze nachführen'] },
-      { id: 's4', name: 'Versand', ort: 'al', auf: ['Pakete packen', 'Postabholung 15:30'] }
-    ],
+    orte: [{ id: 'hq', name: 'HQ', auf: ['Retouren analysieren'] }, { id: 'al', name: 'Aussenlager', auf: ['Paletten erfassen', 'Lagerplätze nachführen'] }, { id: 'lo', name: 'Logistik', auf: ['Fahrzeug kontrollieren'] }],
     personen: [
-      { name: 'Anna', aktiv: true, kern: false, vertrag: 'https://example.org/vertrag-anna', lohn: 'https://example.org/lohn-anna' },
-      { name: 'Ben', aktiv: true, kern: false, vertrag: 'https://example.org/vertrag-ben', lohn: 'https://example.org/lohn-ben' },
-      { name: 'Cem', aktiv: true, kern: false, vertrag: '', lohn: '' },
-      { name: 'Dora', aktiv: true, kern: true, vertrag: '', lohn: '' },
-      { name: 'Eva', aktiv: true, kern: false, vertrag: '', lohn: '' }
+      { name: 'Anna', aktiv: true, typ: 'fix', vertrag: 'https://example.org/vertrag-anna', lohn: 'https://example.org/lohn-anna' },
+      { name: 'Ben', aktiv: true, typ: 'fix', vertrag: 'https://example.org/vertrag-ben', lohn: 'https://example.org/lohn-ben' },
+      { name: 'Cem', aktiv: true, typ: 'fix', vertrag: '', lohn: '' },
+      { name: 'Dora', aktiv: true, typ: 'fix', vertrag: '', lohn: '' },
+      { name: 'Eva', aktiv: true, typ: 'fix', vertrag: '', lohn: '' },
+      { name: 'Jana', aktiv: true, typ: 'pool', vertrag: '', lohn: '' },
+      { name: 'Luca', aktiv: true, typ: 'pool', vertrag: '', lohn: '' }
     ],
-    std: { s1: [['Cem'], ['Cem', 'Eva'], ['Cem', 'Eva'], [], ['Cem']], s2: [['Dora'], ['Dora'], ['Dora'], ['Dora'], ['Dora']], s3: [['Anna'], ['Anna'], ['Anna'], ['Anna'], ['Anna']], s4: [['Ben'], [], ['Ben'], [], ['Ben']] },
+    std: { hq: [['Cem'], ['Cem', 'Eva'], ['Cem', 'Eva'], ['Eva'], ['Cem']], al: [['Anna', 'Ben'], ['Anna'], ['Anna', 'Ben'], ['Anna'], ['Anna', 'Ben']], lo: [['Dora'], ['Dora'], ['Dora'], ['Dora'], ['Dora']] },
     plan: {},
     abw: [{ id: 1, p: 'Cem', von: plus(m, 4), bis: plus(m, 4), grund: 'Ferien', halb: false }, { id: 13, p: 'Anna', von: plus(m, 9), bis: plus(m, 9), grund: 'Frei', halb: false }, { id: 14, p: 'Anna', von: plus(m, 21), bis: plus(m, 25), grund: 'Ferien', halb: false }],
-    spezial: [{ id: 2, d: plus(m, 2), ort: 'hq', text: 'Lieferwagen im Service', person: '' }, { id: 3, d: plus(m, 8), ort: 'al', text: 'Besuch Heilsarmee, 14 Uhr', person: 'Anna' }],
     todos: [
+      { id: 2, text: 'Lieferwagen in den Service bringen', ort: 'lo', person: 'Dora', art: 'einmal', wt: 0, d: plus(m, 2), sp: true },
+      { id: 3, text: 'Lieferung Galaxus, 10 Uhr', ort: 'al', person: 'Anna', art: 'einmal', wt: 0, d: HEUTE, sp: true },
+      { id: 15, text: 'Inventur Flatpacks', ort: 'al', person: 'Anna', art: 'einmal', wt: 0, d: plus(m, 7), bis: plus(m, 8) },
       { id: 4, text: 'Boden putzen', ort: 'hq', person: '', art: 'woche', wt: 4, d: '' },
-      { id: 5, text: 'Elektroschrott bereitstellen', ort: 'hq', person: 'Dora', art: 'zwei', wt: 1, d: '' },
-      { id: 6, text: 'Inventur Flatpacks', ort: 'al', person: '', art: 'monat', wt: 0, d: '' },
-      { id: 7, text: 'Regal 4 neu beschriften', ort: 'al', person: '', art: 'einmal', wt: 0, d: '' },
-      { id: 8, text: 'Akkuschrauber ersetzen', ort: 'hq', person: '', art: 'einmal', wt: 0, d: '' },
-      { id: 9, text: 'Paletten für IKEA richten', ort: 'al', person: 'Ben', art: 'einmal', wt: 0, d: plus(m, 3) },
+      { id: 5, text: 'Elektroschrott bereitstellen', ort: 'lo', person: 'Dora', art: 'zwei', wt: 1, d: '' },
+      { id: 7, text: 'Regal 4 neu beschriften', ort: '', person: '', art: 'einmal', wt: 0, d: '' },
+      { id: 8, text: 'Akkuschrauber ersetzen', ort: '', person: '', art: 'einmal', wt: 0, d: '' },
+      { id: 9, text: 'Paletten für IKEA richten', ort: 'al', person: 'Ben', art: 'einmal', wt: 0, d: plus(m, 4) },
       { id: 11, text: 'Etiketten für Regal B drucken', ort: 'al', person: 'Anna', art: 'einmal', wt: 0, d: HEUTE },
       { id: 12, text: 'Handschuhe nachbestellen', ort: '', person: 'Anna', art: 'einmal', wt: 0, d: '', own: true }
     ],
-    erledigt: {},
+    zuteil: {}, erledigt: {},
     wuensche: [{ id: 10, p: 'Ben', art: 'Ferien', von: plus(m, 14), bis: plus(m, 18), bem: 'Skiferien', status: 'Offen' }],
     news: [{ id: 20, text: 'Brocki-Ware immer scannen.' }, { id: 21, text: 'Ab Montag neue Postabholung um 15:30.' }],
     infos: [{ titel: 'WLAN HQ', inhalt: 'Netz «Beispiel»', verdeckt: false }, { titel: 'Türcode HQ', inhalt: '0000 (Beispiel)', verdeckt: true }],
     links: [{ titel: 'Handbuch Operations', url: 'https://example.org/handbuch' }, { titel: 'Heilsarmee Tool', url: 'https://example.org/heilsarmee' }],
-    mail: 'jonas.b@pretty-good.ch'
+    mail: 'jonas.b@pretty-good.ch', ich: ''
   };
 }
-function laden() { try { LG = localStorage.getItem('opsMockLg') === 'en' ? 'en' : 'de'; var x = JSON.parse(localStorage.getItem('opsMock6')); if (x && x.schichten && x.news) { S = x; return; } } catch (e) {} S = beispiel(); }
-function naechsteId() { var m = 100; [S.todos, S.abw, S.spezial, S.wuensche, S.news].forEach(function (l) { l.forEach(function (x) { if (typeof x.id === 'number') m = Math.max(m, x.id + 1); }); }); ID = m; }
-function merken() { try { localStorage.setItem('opsMock6', JSON.stringify(S)); } catch (e) {} }
+function laden() { try { LG = localStorage.getItem(KEY + 'lg') === 'en' ? 'en' : 'de'; var x = JSON.parse(localStorage.getItem(KEY)); if (x && x.orte && x.zuteil) { S = x; return; } } catch (e) {} S = beispiel(); }
+function naechsteId() { var m = 100; [S.todos, S.abw, S.wuensche, S.news].forEach(function (l) { l.forEach(function (x) { if (typeof x.id === 'number') m = Math.max(m, x.id + 1); }); }); ID = m; }
+function merken() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 var tt;
 function toast(t) { var e = $('toast'); e.textContent = trS(t); e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3500); }
 function kern() { return ROLLE === 'kern'; }
-function ort(id) { return (S.orte.filter(function (o) { return o.id === id; })[0] || { name: '' }).name; }
+function ortObj(id) { return S.orte.filter(function (o) { return o.id === id; })[0] || { id: '', name: '', auf: [] }; }
+function ort(id) { return ortObj(id).name; }
+function pool(n) { return (S.personen.filter(function (p) { return p.name === n; })[0] || {}).typ === 'pool'; }
+function fixe() { return S.personen.filter(function (p) { return p.aktiv && p.typ !== 'pool'; }).map(function (p) { return p.name; }); }
 function aktive() { return S.personen.filter(function (p) { return p.aktiv; }).map(function (p) { return p.name; }); }
 
-/* ---------- Englisch: Texte der Oberfläche. Inhalte (Schichten, Aufgaben, Infos) bleiben, wie sie eingetragen sind ---------- */
+/* ---------- Englisch: Texte der Oberfläche. Inhalte (Standorte, Aufgaben, Infos) bleiben, wie sie eingetragen sind ---------- */
 var EN = { 'Heute': 'Today', 'Kalender': 'Calendar', 'Woche': 'Week', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
-  '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', 'Spezial & To-dos': 'Special & to-dos', 'Spezial': 'Special', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?',
-  'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Vom Kernteam für heute': 'From the core team for today', 'Gehört immer zur Schicht': 'Always part of this shift',
-  'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Danach': 'Coming up', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
-  'Nichts Zusätzliches.': 'Nothing extra.', 'Noch nichts notiert.': 'Nothing noted yet.', 'Nichts geplant.': 'Nothing planned.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.',
-  'Noch keine Links hinterlegt.': 'No links yet.', 'Neues To-do für mich': 'New to-do for me', 'Frei oder Ferien wünschen': 'Request a day off or holiday', 'Art': 'Type', 'Von': 'From', 'Bis (leer = 1 Tag)': 'To (empty = 1 day)',
-  'Bemerkung': 'Note', 'Wunsch senden': 'Send request', 'Meine Wünsche': 'My requests', 'Noch keine Wünsche.': 'No requests yet.', 'Zurückziehen': 'Withdraw', 'Frei': 'Day off', 'Ferien': 'Holiday',
-  'Angenommen': 'Accepted', 'Abgelehnt': 'Declined', 'Anzeigen': 'Show', 'Offene Wünsche': 'Open requests', 'Annehmen': 'Accept', 'Ablehnen': 'Decline', 'Entschieden': 'Decided', 'Keine offenen Wünsche.': 'No open requests.',
-  'To-do eintragen': 'Add to-do', 'Eingeplant': 'Scheduled', 'Wiederkehrend': 'Recurring', 'Einplanen': 'Schedule', 'Löschen': 'Delete', 'Zurück in den Parkplatz': 'Back to parking lot', 'Erledigt': 'Done',
-  'Der Parkplatz ist leer.': 'The parking lot is empty.', 'Nichts eingeplant.': 'Nothing scheduled.', 'Keine wiederkehrenden To-dos.': 'No recurring to-dos.', 'Standorte': 'Locations', 'Schichten': 'Shifts', 'Standardwoche': 'Standard week',
-  'Personen': 'People', 'Benachrichtigung': 'Notification', 'Schicht': 'Shift', '+ Standort': '+ Location', '+ Schicht': '+ Shift', 'Aktiv': 'Active', 'Kernteam': 'Core team', 'Verdeckt zeigen': 'Show hidden',
-  'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Zurück auf Standard': 'Back to standard', 'Wer arbeitet': 'Who works', 'Aufgaben an diesem Tag (eine pro Zeile)': 'Tasks on this day (one per line)', 'Ganzer Tag': 'Full day', 'Halber Tag': 'Half day',
-  'Abwesenheit eintragen': 'Add absence', 'Spezial eintragen': 'Add special', 'Grund': 'Reason', 'Krank': 'Sick', 'Militär': 'Military', 'Anderes': 'Other', 'Was': 'What', 'Datum': 'Date', 'Standort': 'Location', 'Wie oft': 'How often',
-  'Einmalig': 'One-off', 'Jede Woche': 'Every week', 'Alle 2 Wochen': 'Every 2 weeks', 'Einmal im Monat': 'Once a month', 'Wochentag': 'Weekday', 'Datum (leer = Parkplatz)': 'Date (empty = parking lot)', 'Kein Standort': 'No location',
-  'Niemand': 'Nobody', 'Bitte wählen': 'Please choose', 'Person (wenn jemand zuständig ist)': 'Person (if someone is responsible)', 'Mail bei neuem Frei- oder Ferienwunsch an': 'Email for a new day-off or holiday request to',
+  '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', '+ Person': '+ Person', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?', 'Spezial': 'Special',
+  'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
+  'Noch nichts notiert.': 'Nothing noted yet.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.', 'Noch keine Links hinterlegt.': 'No links yet.', 'Neues To-do für mich': 'New to-do for me',
+  'Frei oder Ferien wünschen': 'Request a day off or holiday', 'Art': 'Type', 'Von': 'From', 'Bis (leer = 1 Tag)': 'To (empty = 1 day)', 'Bemerkung': 'Note', 'Wunsch senden': 'Send request', 'Meine Wünsche': 'My requests',
+  'Noch keine Wünsche.': 'No requests yet.', 'Zurückziehen': 'Withdraw', 'Frei': 'Day off', 'Ferien': 'Holiday', 'Angenommen': 'Accepted', 'Abgelehnt': 'Declined', 'Anzeigen': 'Show', 'Offene Wünsche': 'Open requests',
+  'Annehmen': 'Accept', 'Ablehnen': 'Decline', 'Entschieden': 'Decided', 'Keine offenen Wünsche.': 'No open requests.', 'To-do eintragen': 'Add to-do', 'Wiederkehrend': 'Recurring', 'Einplanen': 'Schedule', 'Löschen': 'Delete',
+  'Der Parkplatz ist leer.': 'The parking lot is empty.', 'Keine wiederkehrenden To-dos.': 'No recurring to-dos.', 'Standorte': 'Locations', 'Standardwoche': 'Standard week', 'Schichten': 'Shifts', 'Tasks': 'Tasks', '+ Task': '+ Task', 'Neues To-do': 'New to-do', 'Fix': 'Fixed', 'Pool': 'Pool', 'Personen': 'People', 'Benachrichtigung': 'Notification',
+  '+ Standort': '+ Location', '+ Info': '+ Info', '+ Link': '+ Link', 'Aktiv': 'Active', 'Kernteam': 'Core team', 'Verdeckt zeigen': 'Show hidden', 'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Schliessen': 'Close',
+  'Ganzer Tag': 'Full day', 'Halber Tag': 'Half day', 'Abwesenheit eintragen': 'Add absence', 'Abwesenheiten': 'Absences', 'Keine Abwesenheiten.': 'No absences.', 'Spezial eintragen': 'Add special', 'Person': 'Person', 'Grund': 'Reason', 'Krank': 'Sick', 'Militär': 'Military', 'Anderes': 'Other',
+  'Was': 'What', 'Datum': 'Date', 'Standort': 'Location', 'Wie oft': 'How often', 'Einmalig': 'One-off', 'Jede Woche': 'Every week', 'Alle 2 Wochen': 'Every 2 weeks', 'Einmal im Monat': 'Once a month', 'Wochentag': 'Weekday',
+  'Niemand': 'Nobody', 'Bitte wählen': 'Please choose', 'Zuständig': 'Responsible', 'Mail bei neuem Frei- oder Ferienwunsch an': 'Email for a new day-off or holiday request to', 'Person eintragen': 'Add person', 'Aufgabe zuteilen': 'Assign task',
+  'Arbeitet an diesem Tag nicht': 'Not working this day', 'Abwesend eintragen': 'Mark absent', 'Als Spezial zeigen': 'Show as special', 'bis': 'to', 'An diesem Tag entfernen': 'Remove from this day', 'Tag zurück auf Standardwoche': 'Reset day to standard week', 'Neue Aufgabe': 'New task', 'Zuteilen': 'Assign', 'zuteilen': 'assign', 'Person (wer es übernimmt)': 'Person (who takes it)',
+  'Wer an diesem Tag dort arbeitet': 'Who works there that day', 'Niemand arbeitet an diesem Tag dort.': 'Nobody works there that day.', 'Später zuteilen': 'Assign later',
   'Montag': 'Monday', 'Dienstag': 'Tuesday', 'Mittwoch': 'Wednesday', 'Donnerstag': 'Thursday', 'Freitag': 'Friday', 'Mo': 'Mon', 'Di': 'Tue', 'Mi': 'Wed', 'Do': 'Thu', 'Fr': 'Fri',
-  'Name': 'Name', 'Titel': 'Title', 'Inhalt': 'Content', 'Adresse': 'Address', 'Link Arbeitsvertrag': 'Link employment contract', 'Link Lohnabrechnungen': 'Link payslips', 'Aufgaben, mit Komma getrennt': 'Tasks, separated by commas',
-  'Bitte zuerst etwas eintippen': 'Please type something first', 'Mockup neu gestartet': 'Mockup restarted', 'Abwesenheit eingetragen': 'Absence added', 'Spezial eingetragen': 'Special added', 'To-do eingetragen': 'To-do added',
-  'Wiederkehrendes To-do eingetragen': 'Recurring to-do added', 'Standardwoche geändert': 'Standard week changed', 'Wieder wie in der Standardwoche': 'Back to the standard week', 'Abgelehnt.': 'Declined.', 'Bitte zuerst ein Datum wählen': 'Please choose a date first',
+  'Name': 'Name', 'Titel': 'Title', 'Inhalt': 'Content', 'Info': 'Info', 'Adresse': 'Address', 'Link Arbeitsvertrag': 'Link employment contract', 'Link Lohnabrechnungen': 'Link payslips', 'Aufgaben, die immer dazugehören (mit Komma)': 'Tasks that always apply (comma separated)',
+  'Bitte zuerst etwas eintippen': 'Please type something first', 'Mockup neu gestartet': 'Mockup restarted', 'Abwesenheit eingetragen': 'Absence added', 'Spezial eingetragen': 'Special added', 'To-do eingetragen': 'To-do added', 'Aufgabe eingetragen': 'Task added',
+  'Standardwoche geändert': 'Standard week changed', 'Wieder wie in der Standardwoche': 'Back to the standard week', 'Abgelehnt.': 'Declined.', 'Bitte Datum und Person wählen': 'Please choose date and person',
   'Wunsch gesendet. Mail an das Kernteam (im Mockup wird nichts verschickt).': 'Request sent. Email to the core team (the mockup sends nothing).', 'Bitte eine Person wählen.': 'Please choose a person.', 'Bitte ein Datum bei «Von» eintragen.': 'Please enter a date in «From».',
-  '«Bis» liegt vor «Von».': '«To» is before «From».', 'Bitte eintragen, was speziell ist.': 'Please enter what is special.', 'Bitte ein Datum eintragen.': 'Please enter a date.', 'Bitte eintragen, was zu tun ist.': 'Please enter what needs doing.' };
+  '«Bis» liegt vor «Von».': '«To» is before «From».', 'Bitte eintragen, was speziell ist.': 'Please enter what is special.', 'Bitte ein Datum eintragen.': 'Please enter a date.', 'Bitte eintragen, was zu tun ist.': 'Please enter what needs doing.', 'Bitte einen Standort wählen.': 'Please choose a location.' };
 var ENR = [[/^KW (\d+)/, 'Week $1'], [/ bis /g, ' to '], [/\b(Mo|Di|Mi|Do|Fr) (?=\d\d\.)/g, function (m, t) { return EN[t] + ' '; }], [/^fehlt: /, 'missing: '], [/ · halber Tag/, ' · half day'], [/ · mit /, ' · with '],
-  [/\(alle im (.+)\)/, '(everyone at $1)'], [/^(\d+) offene Schicht(en)?: $/, function (m, n) { return n + ' open shift' + (n === '1' ? ': ' : 's: '); }], [/^Gelesen: /, 'Read: '], [/weicht von der Standardwoche ab/, 'differs from the standard week'],
-  [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Gespeichert für /, 'Saved for '], [/^Eingeplant für /, 'Scheduled for '], [/ – (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' – ' + EN[g]; }],
-  [/^Angenommen\. (.+) ist im Plan als abwesend eingetragen\.$/, 'Accepted. $1 is marked absent in the plan.'], [/abwesend/, 'absent'], [/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag) /, function (m, t) { return EN[t] + ' '; }]];
+  [/^Gelesen: /, 'Read: '], [/^Immer: /, 'Always: '], [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Eingeplant: /, 'Scheduled: '],
+  [/ – (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' – ' + EN[g]; }], [/^Angenommen\. (.+) ist im Plan als abwesend eingetragen\.$/, 'Accepted. $1 is marked absent in the plan.'], [/abwesend/, 'absent'], [/ · (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' · ' + EN[g]; }], [/^(\d+) Tage? offen$/, function (m, n) { return n + (n === '1' ? ' day open' : ' days open'); }], [/ · (Frei|Ferien|Krank|Militär|Anderes)( \(½\))? · /, function (m, g, hb) { return ' · ' + EN[g] + (hb || '') + ' · '; }], [/ · (Frei|Ferien|Krank|Militär|Anderes) $/, function (m, g) { return ' · ' + EN[g] + ' '; }], [/arbeitet woanders/, 'works elsewhere'],
+  [/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag) /, function (m, t) { return EN[t] + ' '; }], [/^(.+) arbeitet am (.+) nicht\.$/, '$1 does not work on $2.'], [/^(.+) arbeitet jetzt am (.+)$/, '$1 now works on $2'], [/ · noch nicht zugeteilt$/, ' · not assigned yet']];
 function trS(t) {
   if (LG !== 'en') return t;
   var k = t.trim(); if (!k) return t;
@@ -236,19 +261,24 @@ function uebersetze(wurzel) {
 
 /* ---------- Plan rechnen: Standardwoche, Änderung pro Tag, Abwesenheiten ---------- */
 function abwesend(p, d) { return S.abw.filter(function (a) { return a.p === p && a.von <= d && (a.bis || a.von) >= d; })[0]; }
-function zelle(d, s) {
-  var k = d + '|' + s.id, o = S.plan[k], basis = o ? o.wer : (S.std[s.id] && S.std[s.id][wt(d)] || []).map(function (n) { return { n: n, halb: false }; });
-  var wer = [], fehlt = [];
-  basis.forEach(function (x) { var a = abwesend(x.n, d); if (a && !a.halb) fehlt.push(x.n); else wer.push({ n: x.n, halb: x.halb || !!(a && a.halb) }); });
-  return { wer: wer, fehlt: fehlt, offen: !wer.length && basis.length > 0, leer: !basis.length, auf: o && o.auf ? o.auf : s.auf, geaendert: !!o };
+function basis(d, oid) { return S.plan[d + '|' + oid] || ((S.std[oid] && S.std[oid][wt(d)]) || []).map(function (n) { return { n: n, halb: false }; }); }
+function zelle(d, oid) {
+  var b = basis(d, oid), wer = [], fehlt = [];
+  b.forEach(function (x) { var a = abwesend(x.n, d); if (a && !a.halb) fehlt.push(x.n); else wer.push({ n: x.n, halb: x.halb || !!(a && a.halb) }); });
+  return { wer: wer, fehlt: fehlt, offen: !wer.length && b.length > 0, geaendert: !!S.plan[d + '|' + oid] };
 }
+function woArbeitet(n, d) { for (var i = 0; i < S.orte.length; i++) if (zelle(d, S.orte[i].id).wer.some(function (x) { return x.n === n; })) return S.orte[i].id; return ''; }
 function faellig(t, d) {
-  if (t.art === 'einmal') return t.d === d;
+  if (t.art === 'einmal') return !!t.d && t.d <= d && (t.bis || t.d) >= d;
   if (wt(d) !== t.wt) return false;
   if (t.art === 'zwei') return kw(d) % 2 === 0;
   if (t.art === 'monat') return dat(d).getDate() <= 7;
   return true;
 }
+function wessen(t, d) { return t.person || S.zuteil[t.id + '|' + d] || ''; }
+function aufgaben(n, d) { return S.todos.filter(function (t) { return !t.own && faellig(t, d) && wessen(t, d) === n; }); }
+function spezial(oid, d) { return S.todos.filter(function (t) { return !t.own && t.sp && faellig(t, d) && wessen(t, d) && woArbeitet(wessen(t, d), d) === oid; }); }
+function unzugeteilt(oid, d) { return S.todos.filter(function (t) { return !t.own && t.art !== 'einmal' && t.ort === oid && faellig(t, d) && !wessen(t, d); }); }
 function woche() { var m = plus(START, WO * 7), t = []; for (var i = 0; i < 5; i++) t.push(plus(m, i)); return t; }
 
 /* ---------- Zeichnen ---------- */
@@ -258,7 +288,7 @@ function zeichne() {
   NAME = S.ich && aktive().indexOf(S.ich) >= 0 ? S.ich : '';
   $('rName').hidden = kern() || !NAME;
   $('rName').innerHTML = aktive().map(function (n) { return '<option' + (n === NAME ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('');
-  if (!kern() && !NAME) {                                                          // erster Start: einmal wählen, danach fest
+  if (!kern() && !NAME) {
     $('nav').innerHTML = '';
     $('main').innerHTML = '<h2>Wer bist du?</h2><div class="namen">' + aktive().map(function (n) { return '<button class="btn" data-a="ich" data-v="' + h(n) + '">' + h(n) + '</button>'; }).join('') + '</div>';
     uebersetze(); return;
@@ -273,90 +303,69 @@ function zeichne() {
   uebersetze();
 }
 
-function extraZeile(o, tg) {
-  var z = '<tr><th class="sch">' + (kern() ? 'Spezial & To-dos' : 'Spezial') + '</th>';
-  tg.forEach(function (d, i) {
-    var sp = S.spezial.filter(function (x) { return x.d === d && x.ort === o.id; }), td = !kern() ? [] : S.todos.filter(function (t) { return !t.own && (t.ort === o.id || (!t.ort && o.id === S.orte[0].id)) && faellig(t, d); });
-    z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '"><div class="extra">' +
-      sp.map(function (x) { return '<span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + (kern() ? ' <button class="link" data-a="spLoe" data-v="' + x.id + '" aria-label="Spezial löschen">×</button>' : '') + '</span>'; }).join('') +
-      td.map(function (t) { var k = t.id + '|' + d, zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + k + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(t.text) + (t.person ? ' · ' + h(t.person) : '') + '</span></label>'; }).join('') +
-      '</div></td>';
-  });
-  return z + '</tr>';
-}
+/* Kernteam: Woche. Zeilen = Standorte, pro Tag ein Feld je Person. Klick auf die Person: ihre Aufgaben. */
 function zWoche() {
   var tg = woche(), z = '';
-  // Offene Schichten (Kernteam) oder meine Schichten (Team)
-  if (kern()) {
-    var off = [];
-    for (var w = 0; w < 4; w++) for (var i = 0; i < 5; i++) { var d = plus(START, w * 7 + i); if (d >= HEUTE) S.schichten.forEach(function (s) { if (zelle(d, s).offen) off.push({ w: w, i: i, t: lang(d) + ' ' + s.name }); }); }
-    if (off.length) z += '<div class="note"><b>' + off.length + (off.length === 1 ? ' offene Schicht: ' : ' offene Schichten: ') + '</b>' + off.slice(0, 8).map(function (o) { return '<button class="link" data-a="geh" data-w="' + o.w + '" data-i="' + o.i + '">' + h(o.t) + '</button>'; }).join(', ') + '</div>';
-  }
   z += '<div class="wkopf"><button class="pfeil" data-a="wo" data-v="-1" aria-label="Vorherige Woche"' + (WO <= 0 ? ' disabled' : '') + '>‹</button><span class="titel">KW ' + kw(tg[0]) + ' · ' + kurz(tg[0]) + ' bis ' + kurz(tg[4]) + '</span><button class="pfeil" data-a="wo" data-v="1" aria-label="Nächste Woche">›</button>' +
-    '<button class="chip' + (AUF ? ' on' : '') + '" data-a="auf">Aufgaben</button>' +
-    (kern() ? '<span class="rechts"><button class="chip on" data-a="abwNeu">+ Abwesenheit</button><button class="chip on" data-a="spNeu">+ Spezial</button><button class="chip on" data-a="todoNeu">+ To-do</button></span>' : '') + '</div>';
+    '<button class="chip' + (AUF ? ' on' : '') + '" data-a="auf">Aufgaben</button><span class="rechts"><button class="chip on" data-a="abwNeu">+ Abwesenheit</button></span></div>';
   z += '<div class="tage">' + tg.map(function (d, i) { return '<button class="chip' + (i === TAG ? ' on' : '') + (d === HEUTE ? ' heute' : '') + '" data-a="tag" data-v="' + i + '">' + TK[i] + '<br>' + kurz(d) + '</button>'; }).join('') + '</div>';
   z += '<table class="plan"><thead><tr><th class="sch"></th>' + tg.map(function (d, i) { return '<th class="tag d' + (d === HEUTE ? ' heute' : '') + (i === TAG ? ' sicht' : '') + '">' + TAGE[i] + ' ' + kurz(d) + '</th>'; }).join('') + '</tr></thead><tbody>';
   S.orte.forEach(function (o) {
-    z += '<tr class="ort"><th colspan="6">' + h(o.name) + '</th></tr>';
-    S.schichten.filter(function (s) { return s.ort === o.id; }).forEach(function (s) {
-      z += '<tr><th class="sch">' + h(s.name) + '</th>';
-      tg.forEach(function (d, i) {
-        var c = zelle(d, s), mein = !kern() && c.wer.some(function (x) { return x.n === NAME; });
-        var inh = '<div class="wer">' + (c.offen ? 'Offen' : c.leer ? '<span class="muted">–</span>' : c.wer.map(function (x) { return h(x.n) + (x.halb ? ' (½)' : ''); }).join(', ')) + '</div>' +
-          (c.fehlt.length ? '<div class="fehlt">fehlt: ' + h(c.fehlt.join(', ')) + '</div>' : '') +
-          (c.auf.length && !c.leer ? '<ul class="auf">' + c.auf.map(function (a) { return '<li>' + h(a) + '</li>'; }).join('') + '</ul>' : '');
-        var kl = 'zelle' + (c.offen ? ' offen' : '') + (mein ? ' mein' : '');
-        z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '">' + (kern() ? '<button class="' + kl + '" data-a="zelle" data-d="' + d + '" data-s="' + s.id + '">' + inh + '</button>' : '<div class="' + kl + '">' + inh + '</div>') + '</td>';
-      });
-      z += '</tr>';
+    z += '<tr><th class="sch gross2">' + h(o.name) + '</th>';
+    tg.forEach(function (d, i) {
+      var c = zelle(d, o.id), sp = spezial(o.id, d), un = unzugeteilt(o.id, d);
+      z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '"><div class="feld">' +
+        sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, d)) + '</span>'; }).join('') +
+        c.wer.map(function (x) { var a = aufgaben(x.n, d); return '<button class="pf" data-a="pers" data-d="' + d + '" data-o="' + o.id + '" data-n="' + h(x.n) + '"><span class="pn">' + h(x.n) + (x.halb ? ' (½)' : '') + '</span>' + (a.length ? '<span class="anz">' + a.length + '</span>' : '') + (a.length ? '<ul class="auf">' + a.map(function (t) { return '<li>' + h(t.text) + '</li>'; }).join('') + '</ul>' : '') + '</button>'; }).join('') +
+        c.fehlt.map(function (n) { var ab = abwesend(n, d); return '<span class="ab">' + h(n) + ' · ' + h(ab.grund || 'Frei') + ' <button class="link" data-a="abwLoe" data-v="' + ab.id + '" aria-label="Abwesenheit löschen">×</button></span>'; }).join('') +
+        (c.offen ? '<div class="pf offen"><span class="pn">Offen</span></div>' : '') +
+        un.map(function (t) { return '<button class="pf zut" data-a="zut" data-v="' + t.id + '" data-d="' + d + '" data-o="' + o.id + '">' + h(t.text) + ' · noch nicht zugeteilt</button>'; }).join('') +
+        '<span class="plusz"><button class="plusp" data-a="persNeu" data-d="' + d + '" data-o="' + o.id + '">+ Person</button><button class="plusp" data-a="spNeu" data-d="' + d + '" data-o="' + o.id + '">+ Spezial</button></span></div></td>';
     });
-    z += extraZeile(o, tg);
+    z += '</tr>';
   });
-  z += '<tr class="ort"><th colspan="6">Abwesend</th></tr><tr><th class="sch"></th>' + tg.map(function (d, i) {
-    var a = S.abw.filter(function (x) { return x.von <= d && (x.bis || x.von) >= d; });
-    return '<td class="d' + (i === TAG ? ' sicht' : '') + '"><div class="extra">' + (a.length ? a.map(function (x) { return '<span>' + h(x.p) + (x.halb ? ' (½)' : '') + (kern() && x.grund ? ' – ' + h(x.grund) : '') + (kern() ? ' <button class="link" data-a="abwLoe" data-v="' + x.id + '" aria-label="Abwesenheit löschen">×</button>' : '') + '</span>'; }).join('') : '<span class="muted">–</span>') + '</div></td>';
-  }).join('') + '</tr></tbody></table>';
+  z += '</tbody></table>';
+  /* Unter dem Kalender: jede Abwesenheit eine Zeile (ein Tag oder mehrere zusammenhängende), mit den Tagen, die dadurch offen sind */
+  var ab = S.abw.filter(function (x) { return (x.bis || x.von) >= HEUTE; }).sort(function (x, y) { return x.von < y.von ? -1 : 1; });
+  z += '<div><h2>Abwesenheiten</h2><div class="liste">' + (ab.length ? ab.map(function (x) {
+    var orteB = [], offen = 0;
+    for (var d = x.von; d <= (x.bis || x.von); d = plus(d, 1)) if (wt(d) < 5) S.orte.forEach(function (o) { if (basis(d, o.id).some(function (b) { return b.n === x.p; })) { if (orteB.indexOf(o.name) < 0) orteB.push(o.name); if (zelle(d, o.id).offen) offen++; } });
+    return '<div class="item"><span><b>' + h(x.p) + '</b> · ' + h(x.grund || 'Frei') + (x.halb ? ' (½)' : '') + ' · ' + lang(x.von) + (x.bis && x.bis !== x.von ? ' bis ' + lang(x.bis) : '') + (orteB.length ? ' · ' + h(orteB.join(', ')) : '') + (offen ? ' <span class="tag2 offen">' + offen + (offen === 1 ? ' Tag offen' : ' Tage offen') + '</span>' : '') + '</span><button class="chip" data-a="abwLoe" data-v="' + x.id + '">Löschen</button></div>';
+  }).join('') : '<p class="muted">Keine Abwesenheiten.</p>') + '</div></div>';
   return z;
 }
 
+function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
+/* Team: Heute */
 function zHeute() {
-  var z = '';
-    var me = [], erste = null;
-    for (var w2 = 0; w2 < 4; w2++) for (var j = 0; j < 5; j++) { var d2 = plus(START, w2 * 7 + j); if (d2 >= HEUTE) S.schichten.forEach(function (s) { var c = zelle(d2, s); if (c.wer.some(function (x) { return x.n === NAME; })) { if (!erste) erste = d2; me.push({ d: d2, s: s, c: c }); } }); }
-    var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
-    function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
-    // Meine Schicht: heute oder die nächste
-    var news = S.news.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div></div>' : '';
-    var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
-    if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
-    else me.filter(function (m) { return m.d === erste; }).forEach(function (m) {
-      var mit = m.c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; }), halb = (m.c.wer.filter(function (x) { return x.n === NAME; })[0] || {}).halb;
-      var kt = S.todos.filter(function (t) { return !t.own && faellig(t, m.d) && (t.person === NAME || (!t.person && t.ort === m.s.ort)); }), sp = S.spezial.filter(function (x) { return x.d === m.d && x.ort === m.s.ort; });
-      karte += '<div class="gross">' + lang(m.d) + ' · ' + h(ort(m.s.ort)) + '</div><div>' + h(m.s.name) + (halb ? ' · halber Tag' : '') + (mit.length ? ' · mit ' + h(mit.join(', ')) : '') + '</div>' +
-        sp.map(function (x) { return '<div class="extra"><span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + '</span></div>'; }).join('') +
-        '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (kt.length || m.c.auf.length ? kt.map(function (t) { return hak(t.id + '|' + m.d, t.text); }).join('') + m.c.auf.map(function (a, n) { return hak('a|' + m.d + '|' + m.s.id + '|' + n, a); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>';
-    });
-    karte += '</div>';
-    var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
-    var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
-      '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" style="flex:1;min-width:0;height:40px;border:2px solid var(--fg);border-radius:4px;padding:0 10px"><button class="chip on" data-a="meinNeu">Dazu</button></div>' +
-      '</div>';
-    z += news + '<div class="zwei">' + karte + '<div class="f">' + meins + '</div></div>';
-  return z;
+  var erste = null, wo = '';
+  for (var i = 0; i < 28 && !erste; i++) { var d = plus(HEUTE, i); if (wt(d) < 5 && woArbeitet(NAME, d)) { erste = d; wo = woArbeitet(NAME, d); } }
+  var z = S.news.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div></div>' : '';
+  var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
+  if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
+  else {
+    var c = zelle(erste, wo), ich = c.wer.filter(function (x) { return x.n === NAME; })[0], mit = c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; });
+    var sp = spezial(wo, erste), a = aufgaben(NAME, erste), immer = ortObj(wo).auf;
+    karte += '<div class="gross">' + lang(erste) + ' · ' + h(ort(wo)) + '</div>' + (ich.halb || mit.length ? '<div>' + (ich.halb ? 'halber Tag' : '') + (ich.halb && mit.length ? ' · ' : '') + (mit.length ? 'mit ' + h(mit.join(', ')) : '') + '</div>' : '') +
+      (sp.length ? '<div class="extra" style="margin-top:10px">' + sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, erste)) + '</span>'; }).join('') + '</div>' : '') +
+      '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (a.length || immer.length ? a.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') + immer.map(function (t, n) { return hak('a|' + erste + '|' + wo + '|' + n, t); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>';
+  }
+  karte += '</div>';
+  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
+  var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
+    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" class="ein"><button class="chip on" data-a="meinNeu">Dazu</button></div></div>';
+  return z + '<div class="zwei">' + karte + '<div class="f">' + meins + '</div></div>';
 }
-
-/* Kalender der Person: sechs Wochen, pro Tag die eigene Schicht oder Frei/Ferien */
+/* Team: Kalender der Person, sechs Wochen */
 function zKal() {
   var z = '';
   for (var w = 0; w < 6; w++) {
     var m = plus(START, w * 7);
     z += '<div><h3>KW ' + kw(m) + '</h3><div class="kal">';
     for (var i = 0; i < 5; i++) {
-      var d = plus(m, i), a = abwesend(NAME, d), meine = [];
-      S.schichten.forEach(function (s) { var c = zelle(d, s), ich = c.wer.filter(function (x) { return x.n === NAME; })[0]; if (ich) meine.push('<b>' + h(ort(s.ort)) + '</b><br>' + h(s.name) + (ich.halb ? ' · halber Tag' : '')); });
-      var inh = (a ? '<span class="tag2 frei">' + h(a.grund || 'Frei') + (a.halb ? ' ½' : '') + '</span>' : '') + (meine.length ? (a ? '<br>' : '') + meine.join('<br>') : (a ? '' : '<span class="muted">–</span>'));
-      z += '<div class="ktag' + (d === HEUTE ? ' heute' : '') + (meine.length ? ' arbeit' : '') + (d < HEUTE ? ' vorbei' : '') + '"><span class="kd">' + TK[i] + ' ' + kurz(d) + '</span><span class="ki">' + inh + '</span></div>';
+      var d = plus(m, i), a = abwesend(NAME, d), wo = woArbeitet(NAME, d), ich = wo ? zelle(d, wo).wer.filter(function (x) { return x.n === NAME; })[0] : null;
+      var inh = (a ? '<span class="tag2 frei">' + h(a.grund || 'Frei') + (a.halb ? ' ½' : '') + '</span> ' : '') + (wo ? '<b>' + h(ort(wo)) + '</b>' + (ich.halb ? ' · halber Tag' : '') : (a ? '' : '<span class="muted">–</span>'));
+      z += '<div class="ktag' + (d === HEUTE ? ' heute' : '') + (wo ? ' arbeit' : '') + (d < HEUTE ? ' vorbei' : '') + '"><span class="kd">' + TK[i] + ' ' + kurz(d) + '</span><span class="ki">' + inh + '</span></div>';
     }
     z += '</div></div>';
   }
@@ -364,15 +373,9 @@ function zKal() {
 }
 
 function zPark() {
-  var alle = S.todos.filter(function (t) { return !t.own; }), ohne = alle.filter(function (t) { return t.art === 'einmal' && !t.d; }), gepl = alle.filter(function (t) { return t.art === 'einmal' && t.d; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), wied = alle.filter(function (t) { return t.art !== 'einmal'; });
-  function wo(t) { return (t.ort ? h(ort(t.ort)) : 'Kein Standort') + (t.person ? ' · ' + h(t.person) : ''); }
-  var z = '<div class="reihe"><button class="btn pri" data-a="todoNeu">To-do eintragen</button></div><div class="zwei"><div><h2>Parkplatz</h2><div class="liste">' +
-    (ohne.length ? ohne.map(function (t) { return '<div class="item"><span><b>' + h(t.text) + '</b><br><span class="muted klein">' + wo(t) + '</span></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" style="height:36px;border:2px solid var(--fg);border-radius:4px;padding:0 6px"><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') +
-    '</div><h2 style="margin-top:24px">Eingeplant</h2><div class="liste">' +
-    (gepl.length ? gepl.map(function (t) { var zu = S.erledigt[t.id + '|' + t.d]; return '<div class="item"><span><b>' + h(t.text) + '</b> ' + (zu ? '<span class="tag2 gut">Erledigt</span>' : '') + '<br><span class="muted klein">' + lang(t.d) + ' · ' + wo(t) + '</span></span><span class="reihe"><button class="chip" data-a="zurueck" data-v="' + t.id + '">Zurück in den Parkplatz</button></span></div>'; }).join('') : '<p class="muted">Nichts eingeplant.</p>') +
-    '</div></div><div><h2>Wiederkehrend</h2><div class="liste">' +
-    (wied.length ? wied.map(function (t) { return '<div class="item"><span><b>' + h(t.text) + '</b><br><span class="muted klein">' + RHY[t.art] + ' am ' + TAGE[t.wt] + ' · ' + wo(t) + '</span></span><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') : '<p class="muted">Keine wiederkehrenden To-dos.</p>') + '</div></div></div>';
-  return z;
+  var ohne = S.todos.filter(function (t) { return !t.own && t.art === 'einmal' && !t.d; });
+  return '<h2>Parkplatz</h2><div class="reihe"><input type="text" id="kT" maxlength="80" placeholder="Neues To-do" aria-label="Neues To-do" class="ein"><button class="chip on" data-a="parkNeu">Dazu</button></div><div class="liste">' +
+    (ohne.length ? ohne.map(function (t) { return '<div class="item park"><span><b>' + h(t.text) + '</b></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" class="ein kl"><select id="pp' + t.id + '" aria-label="Person" class="ein kl">' + opt(aktive(), '', 'Person') + '</select><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') + '</div>';
 }
 
 function zWunsch() {
@@ -398,21 +401,22 @@ function zInfos() {
     '<h2 style="margin-top:24px">Meine Dokumente</h2><div class="liste">' + (ich.vertrag ? '<div class="item"><a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a></div>' : '') + (ich.lohn ? '<div class="item"><a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a></div>' : '') + (!ich.vertrag && !ich.lohn ? '<p class="muted">Noch keine Links hinterlegt.</p>' : '') + '</div></div></div>';
 }
 
-/* ---------- Einstellungen: alles über das Tool ---------- */
+/* ---------- Einstellungen ---------- */
 function feld(k, i, f, v, typ, ph) { return '<input type="' + (typ || 'text') + '" id="e-' + k + '-' + i + '-' + f + '" data-k="' + k + '" data-i="' + i + '" data-f="' + f + '" value="' + h(v) + '" placeholder="' + h(ph || '') + '" aria-label="' + h(ph || f) + '">'; }
 function haken(k, i, f, v, text) { return '<label class="hk"><input type="checkbox" id="e-' + k + '-' + i + '-' + f + '" data-k="' + k + '" data-i="' + i + '" data-f="' + f + '"' + (v ? ' checked' : '') + '> ' + text + '</label>'; }
 function weg(k, i) { return '<button class="chip" data-a="setLoe" data-k="' + k + '" data-i="' + i + '">Löschen</button>'; }
 function zSet() {
-  var o = window._offen || 'schichten';
+  var o = window._offen || 'std';
   function blk(id, titel, inhalt) { return '<details class="set"' + (o === id ? ' open' : '') + ' data-id="' + id + '"><summary>' + titel + '</summary><div>' + inhalt + '</div></details>'; }
-  var ortOpt = function (v) { return S.orte.map(function (x) { return '<option value="' + x.id + '"' + (x.id === v ? ' selected' : '') + '>' + h(x.name) + '</option>'; }).join(''); };
   var leser = function (x) { var l = aktive().filter(function (n) { return S.erledigt['n|' + x.id + '|' + n]; }); return '<span class="muted klein">Gelesen: ' + (l.length ? h(l.join(', ')) : '–') + ' (' + l.length + '/' + aktive().length + ')</span>'; };
-  return blk('news', 'Neue Infos', S.news.map(function (x, i) { return '<div class="z">' + feld('news', i, 'text', x.text, 'text', 'Info') + leser(x) + weg('news', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="news">+ Info</button></div>') +
-    blk('orte', 'Standorte', S.orte.map(function (x, i) { return '<div class="z">' + feld('orte', i, 'name', x.name, 'text', 'Name') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="orte">+ Standort</button></div>') +
-    blk('schichten', 'Schichten', S.schichten.map(function (s, i) { return '<div class="z">' + feld('schichten', i, 'name', s.name, 'text', 'Name') + '<select data-k="schichten" data-i="' + i + '" data-f="ort" aria-label="Standort">' + ortOpt(s.ort) + '</select>' + feld('schichten', i, 'auf', s.auf.join(', '), 'text', 'Aufgaben, mit Komma getrennt') + weg('schichten', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="schichten">+ Schicht</button></div>') +
-    blk('std', 'Standardwoche', '<div class="scroll"><table class="std"><tr><th>Schicht</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
-      S.schichten.map(function (s) { return '<tr><th>' + h(ort(s.ort)) + '<br>' + h(s.name) + '</th>' + TAGE.map(function (t, i) { var w = (S.std[s.id] && S.std[s.id][i]) || []; return '<td><button data-a="std" data-s="' + s.id + '" data-i="' + i + '">' + (w.length ? h(w.join(', ')) : '<span class="muted">–</span>') + '</button></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>') +
-    blk('personen', 'Personen', S.personen.map(function (p, i) { return '<div class="z">' + feld('personen', i, 'name', p.name, 'text', 'Name') + haken('personen', i, 'aktiv', p.aktiv, 'Aktiv') + haken('personen', i, 'kern', p.kern, 'Kernteam') + feld('personen', i, 'vertrag', p.vertrag, 'url', 'Link Arbeitsvertrag') + feld('personen', i, 'lohn', p.lohn, 'url', 'Link Lohnabrechnungen') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="personen">+ Person</button></div>') +
+  var wied = S.todos.filter(function (t) { return !t.own && t.art !== 'einmal'; });
+  function tsel(t, f, l, leer) { return '<select data-t="' + t.id + '" data-f="' + f + '" aria-label="' + f + '">' + opt(l, String(t[f]), leer) + '</select>'; }
+  return blk('std', 'Standardwoche', '<div class="scroll"><table class="std"><tr><th>Standort</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
+      S.orte.map(function (s) { return '<tr><th>' + h(s.name) + '</th>' + TAGE.map(function (t, i) { var w = (S.std[s.id] && S.std[s.id][i]) || []; return '<td><button data-a="std" data-o="' + s.id + '" data-i="' + i + '">' + (w.length ? h(w.join(', ')) : '<span class="muted">–</span>') + '</button></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>') +
+    blk('tasks', 'Tasks', wied.map(function (t) { return '<div class="z"><input type="text" data-t="' + t.id + '" data-f="text" value="' + h(t.text) + '" aria-label="Was">' + tsel(t, 'art', [['woche', RHY.woche], ['zwei', RHY.zwei], ['monat', RHY.monat]]) + tsel(t, 'wt', TAGE.map(function (x, i) { return [String(i), x]; })) + tsel(t, 'ort', S.orte.map(function (o) { return [o.id, o.name]; })) + tsel(t, 'person', aktive(), 'Zuteilen') + '<label class="hk"><input type="checkbox" data-t="' + t.id + '" data-f="sp"' + (t.sp ? ' checked' : '') + '> Spezial</label><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') + '<div><button class="chip on" data-a="taskNeu">+ Task</button></div>') +
+    blk('news', 'Neue Infos', S.news.map(function (x, i) { return '<div class="z">' + feld('news', i, 'text', x.text, 'text', 'Info') + leser(x) + weg('news', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="news">+ Info</button></div>') +
+    blk('orte', 'Standorte', S.orte.map(function (x, i) { return '<div class="z">' + feld('orte', i, 'name', x.name, 'text', 'Name') + feld('orte', i, 'auf', x.auf.join(', '), 'text', 'Aufgaben, die immer dazugehören (mit Komma)') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="orte">+ Standort</button></div>') +
+    blk('personen', 'Personen', S.personen.map(function (p, i) { return '<div class="z">' + feld('personen', i, 'name', p.name, 'text', 'Name') + haken('personen', i, 'aktiv', p.aktiv, 'Aktiv') + '<select data-k="personen" data-i="' + i + '" data-f="typ" aria-label="Fix oder Pool">' + opt([['fix', 'Fix'], ['pool', 'Pool']], p.typ || 'fix') + '</select>' + feld('personen', i, 'vertrag', p.vertrag, 'url', 'Link Arbeitsvertrag') + feld('personen', i, 'lohn', p.lohn, 'url', 'Link Lohnabrechnungen') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="personen">+ Person</button></div>') +
     blk('infos', 'Infos', S.infos.map(function (x, i) { return '<div class="z">' + feld('infos', i, 'titel', x.titel, 'text', 'Titel') + feld('infos', i, 'inhalt', x.inhalt, 'text', 'Inhalt') + haken('infos', i, 'verdeckt', x.verdeckt, 'Verdeckt zeigen') + weg('infos', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="infos">+ Info</button></div>') +
     blk('links', 'Links', S.links.map(function (x, i) { return '<div class="z">' + feld('links', i, 'titel', x.titel, 'text', 'Titel') + feld('links', i, 'url', x.url, 'url', 'Adresse') + weg('links', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="links">+ Link</button></div>') +
     blk('mail', 'Benachrichtigung', '<div class="f"><div><label class="lbl" for="eMail">Mail bei neuem Frei- oder Ferienwunsch an</label><input type="text" id="eMail" value="' + h(S.mail) + '"></div></div>');
@@ -420,86 +424,111 @@ function zSet() {
 
 /* ---------- Dialoge ---------- */
 function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').hidden = false; uebersetze($('dlgBox')); }
-function zu() { $('dlg').hidden = true; $('dlgBox').innerHTML = ''; }
+function zu() { $('dlg').hidden = true; $('dlgBox').innerHTML = ''; DZ = null; }
 function opt(l, v, leer) { return (leer != null ? '<option value="">' + leer + '</option>' : '') + l.map(function (x) { var a = typeof x === 'string' ? [x, x] : x; return '<option value="' + h(a[0]) + '"' + (a[0] === v ? ' selected' : '') + '>' + h(a[1]) + '</option>'; }).join(''); }
 function knoepfe(a, extra) { return '<div class="note" id="dF" hidden></div><div class="reihe"><button class="btn pri" data-a="' + a + '">Speichern</button>' + (extra || '') + '<button class="btn" data-a="zu">Abbrechen</button></div>'; }
-function fehler(t) { var e = $('dF'); e.textContent = t; e.hidden = false; }
-var DZ = null;
-function zelleDlg(d, sid) {
-  var s = S.schichten.filter(function (x) { return x.id === sid; })[0], c = zelle(d, s), o = S.plan[d + '|' + sid];
-  var basis = o ? o.wer : (S.std[sid] && S.std[sid][wt(d)] || []).map(function (n) { return { n: n, halb: false }; });
-  DZ = { d: d, s: sid };
-  dlg('<h2>' + lang(d) + ' · ' + h(ort(s.ort)) + '</h2><div class="muted">' + h(s.name) + (c.geaendert ? ' · weicht von der Standardwoche ab' : '') + '</div><div class="f"><div><span class="lbl">Wer arbeitet</span><div class="pers">' +
-    aktive().map(function (n, i) { var b = basis.filter(function (x) { return x.n === n; })[0], a = abwesend(n, d); return '<label for="zp' + i + '">' + h(n) + (a ? ' <span class="tag2 offen">abwesend' + (a.halb ? ' ½' : '') + '</span>' : '') + '</label><select id="zp' + i + '" data-n="' + h(n) + '">' + opt([['', '–'], ['g', 'Ganzer Tag'], ['h', 'Halber Tag']], b ? (b.halb ? 'h' : 'g') : '') + '</select>'; }).join('') +
-    '</div></div><div><label class="lbl" for="zAuf">Aufgaben an diesem Tag (eine pro Zeile)</label><textarea id="zAuf">' + h(c.auf.join('\n')) + '</textarea></div>' +
-    knoepfe('zelleOk', c.geaendert ? '<button class="btn" data-a="zelleStd">Zurück auf Standard</button>' : '') + '</div>');
+function fehler(t) { var e = $('dF'); e.textContent = trS(t); e.hidden = false; }
+/* Person an einem Tag: ihre Aufgaben, erweiterbar */
+function persDlg(d, oid, n) {
+  DZ = { art: 'pers', d: d, o: oid, n: n };
+  var x = zelle(d, oid).wer.filter(function (w) { return w.n === n; })[0] || { halb: false }, a = aufgaben(n, d), immer = ortObj(oid).auf;
+  dlg('<h2>' + h(n) + '</h2><div class="muted">' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f">' +
+    '<div><span class="lbl">Aufgaben</span><div class="liste">' + (a.length ? a.map(function (t) { return '<div class="item"><span>' + h(t.text) + (t.sp ? ' <span class="tag2 offen">Spezial</span>' : '') + (t.art !== 'einmal' ? ' <span class="tag2">' + RHY[t.art] + '</span>' : t.bis && t.bis !== t.d ? ' <span class="tag2">' + lang(t.d) + ' bis ' + lang(t.bis) + '</span>' : '') + '</span>' + (t.art === 'einmal' ? '<button class="link" data-a="aufLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>' : '') + '</div>'; }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
+    (immer.length ? '<div class="muted klein" style="margin-top:6px">Immer: ' + h(immer.join(', ')) + '</div>' : '') + '</div>' +
+    '<div class="neuT"><input type="text" id="pT" maxlength="80" placeholder="Neue Aufgabe" aria-label="Neue Aufgabe" class="ein"><div class="reihe"><label class="reihe klein"><input type="checkbox" id="pS" class="gh"> Als Spezial zeigen</label><label class="reihe klein" for="pB">bis <input type="date" id="pB" class="ein kl" min="' + d + '"></label><button class="chip on" data-a="aufNeu">Dazu</button></div></div>' +
+    '<div><label class="lbl" for="pH">Schicht</label><select id="pH">' + opt([['g', 'Ganzer Tag'], ['h', 'Halber Tag']], x.halb ? 'h' : 'g') + '</select></div>' +
+    (imStd(n, d, oid) ? '<div class="row2"><div><label class="lbl" for="pG">Arbeitet an diesem Tag nicht</label><select id="pG">' + opt(['Frei', 'Ferien', 'Krank', 'Militär', 'Anderes']) + '</select></div><div style="align-self:end"><button class="btn" data-a="persWeg" style="width:100%">Abwesend eintragen</button></div></div>' : '') +
+    '<div class="reihe"><button class="btn pri" data-a="zu">Schliessen</button>' + (imStd(n, d, oid) ? '' : '<button class="btn" data-a="persWeg">An diesem Tag entfernen</button>') + '</div></div>');
+  setTimeout(function () { if ($('pT')) $('pT').focus(); }, 30);
 }
-function stdDlg(sid, i) {
-  var s = S.schichten.filter(function (x) { return x.id === sid; })[0], w = (S.std[sid] && S.std[sid][i]) || [];
-  DZ = { s: sid, i: i };
-  dlg('<h2>Standardwoche</h2><div class="muted">' + TAGE[i] + ' · ' + h(ort(s.ort)) + ' · ' + h(s.name) + '</div><div class="f">' + aktive().map(function (n, k) { return '<label class="reihe"><input type="checkbox" id="sp' + k + '" data-n="' + h(n) + '"' + (w.indexOf(n) >= 0 ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:#0a0a0a"> ' + h(n) + '</label>'; }).join('') + knoepfe('stdOk') + '</div>');
+function imStd(n, d, oid) { return ((S.std[oid] && S.std[oid][wt(d)]) || []).indexOf(n) >= 0; }
+function persNeuDlg(d, oid) {
+  DZ = { art: 'neu', d: d, o: oid };
+  var da = zelle(d, oid).wer.map(function (x) { return x.n; });
+  var l = aktive().filter(function (n) { return da.indexOf(n) < 0; }).map(function (n) { var a = abwesend(n, d), w = woArbeitet(n, d); return [n, n + (pool(n) ? ' · Pool' : '') + (a ? ' (abwesend)' : w ? ' (arbeitet woanders: ' + ort(w) + ')' : '')]; }).sort(function (x, y) { return (pool(y[0]) ? 1 : 0) - (pool(x[0]) ? 1 : 0); });
+  dlg('<h2>Person eintragen</h2><div class="muted">' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f"><div><label class="lbl" for="nP">Person</label><select id="nP">' + opt(l, '', 'Bitte wählen') + '</select></div>' +
+    '<div><label class="lbl" for="nH">Schicht</label><select id="nH">' + opt([['g', 'Ganzer Tag'], ['h', 'Halber Tag']], 'g') + '</select></div>' +
+    knoepfe('persNeuOk', S.plan[d + '|' + oid] ? '<button class="btn" data-a="tagStd">Tag zurück auf Standardwoche</button>' : '') + '</div>');
+}
+function zutDlg(id, d, oid) {
+  DZ = { art: 'zut', id: id, d: d, o: oid };
+  var t = S.todos.filter(function (x) { return String(x.id) === String(id); })[0], da = zelle(d, oid).wer.map(function (x) { return x.n; });
+  dlg('<h2>Aufgabe zuteilen</h2><div class="muted">' + h(t.text) + ' · ' + lang(d) + ' · ' + h(ort(oid)) + '</div><div class="f">' + (da.length ? '<div><label class="lbl" for="zP">Wer an diesem Tag dort arbeitet</label><select id="zP">' + opt(da, '', 'Bitte wählen') + '</select></div>' + knoepfe('zutOk') : '<div class="note">Niemand arbeitet an diesem Tag dort.</div><div><button class="btn" data-a="zu">Schliessen</button></div>') + '</div>');
+}
+function stdDlg(oid, i) {
+  var w = (S.std[oid] && S.std[oid][i]) || [];
+  DZ = { art: 'std', o: oid, i: i };
+  dlg('<h2>Standardwoche</h2><div class="muted">' + TAGE[i] + ' · ' + h(ort(oid)) + '</div><div class="f">' + fixe().map(function (n, k) { return '<label class="reihe"><input type="checkbox" id="sp' + k + '" data-n="' + h(n) + '"' + (w.indexOf(n) >= 0 ? ' checked' : '') + ' class="gh"> ' + h(n) + '</label>'; }).join('') + knoepfe('stdOk') + '</div>');
 }
 function abwDlg() {
   dlg('<h2>Abwesenheit eintragen</h2><div class="f"><div><label class="lbl" for="aP">Person</label><select id="aP">' + opt(aktive(), '', 'Bitte wählen') + '</select></div>' +
     '<div class="row2"><div><label class="lbl" for="aVon">Von</label><input type="date" id="aVon" value="' + woche()[TAG] + '"></div><div><label class="lbl" for="aBis">Bis (leer = 1 Tag)</label><input type="date" id="aBis"></div></div>' +
     '<div><label class="lbl" for="aG">Grund</label><select id="aG">' + opt(['Frei', 'Ferien', 'Krank', 'Militär', 'Anderes']) + '</select></div>' +
-    '<label class="reihe"><input type="checkbox" id="aH" style="width:22px;height:22px;accent-color:#0a0a0a"> Halber Tag</label>' + knoepfe('abwOk') + '</div>');
+    '<label class="reihe"><input type="checkbox" id="aH" class="gh"> Halber Tag</label>' + knoepfe('abwOk') + '</div>');
 }
-function spDlg() {
+/* Spezial: Übergeordnetes am Tag und Standort. Zuständig kann nur sein, wer an dem Tag dort arbeitet. */
+function spDlg(d0, o0) {
   dlg('<h2>Spezial eintragen</h2><div class="f"><div><label class="lbl" for="sT">Was</label><input type="text" id="sT" maxlength="80"></div>' +
-    '<div class="row2"><div><label class="lbl" for="sD">Datum</label><input type="date" id="sD" value="' + woche()[TAG] + '"></div><div><label class="lbl" for="sO">Standort</label><select id="sO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; })) + '</select></div></div>' +
-    '<div><label class="lbl" for="sP">Person (wenn jemand zuständig ist)</label><select id="sP">' + opt(aktive(), '', 'Niemand') + '</select></div>' + knoepfe('spOk') + '</div>');
+    '<div class="row2"><div><label class="lbl" for="sD">Datum</label><input type="date" id="sD" value="' + (d0 || woche()[TAG]) + '"></div><div><label class="lbl" for="sO">Standort</label><select id="sO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; }), o0 || '') + '</select></div></div>' +
+    '<div class="row2"><div><label class="lbl" for="sP">Zuständig</label><select id="sP"></select></div><div><label class="lbl" for="sB">Bis (leer = 1 Tag)</label><input type="date" id="sB"></div></div>' + knoepfe('spOk') + '</div>');
+  spWer();
 }
-function todoDlg() {
-  dlg('<h2>To-do eintragen</h2><div class="f"><div><label class="lbl" for="tT">Was</label><input type="text" id="tT" maxlength="80"></div>' +
-    '<div class="row2"><div><label class="lbl" for="tA">Wie oft</label><select id="tA" data-a="tArt">' + opt(Object.keys(RHY).map(function (k) { return [k, RHY[k]]; })) + '</select></div><div id="tWann"></div></div>' +
-    '<div class="row2"><div><label class="lbl" for="tO">Standort</label><select id="tO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; }), '', 'Kein Standort') + '</select></div><div><label class="lbl" for="tP">Person</label><select id="tP">' + opt(aktive(), '', 'Niemand') + '</select></div></div>' + knoepfe('todoOk') + '</div>');
-  tWann();
-}
-function tWann() { setTimeout(function () { uebersetze($('tWann')); }, 0); $('tWann').innerHTML = $('tA').value === 'einmal' ? '<label class="lbl" for="tD">Datum (leer = Parkplatz)</label><input type="date" id="tD">' : '<label class="lbl" for="tW">Wochentag</label><select id="tW">' + opt(TAGE.map(function (t, i) { return [String(i), t]; })) + '</select>'; }
+function spWer() { var d = $('sD').value, l = d ? zelle(d, $('sO').value).wer.map(function (x) { return x.n; }) : []; $('sP').innerHTML = opt(l, l.length === 1 ? l[0] : '', 'Bitte wählen'); uebersetze($('sP')); }
+function setzeBasis(d, oid, liste) { S.plan[d + '|' + oid] = liste; }
 
 /* ---------- Aktionen ---------- */
 function klick(b) {
-  var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
+  var a = b.getAttribute('data-a'), v = b.getAttribute('data-v'), offenLassen = false;
   if (a === 'ich') { S.ich = v; TAB = 'heute'; }
-  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; try { localStorage.setItem('opsMockLg', LG); } catch (e) {} }
+  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; try { localStorage.setItem(KEY + 'lg', LG); } catch (e) {} }
   else if (a === 'reset') { S = beispiel(); TAB = kern() ? 'woche' : 'heute'; toast('Mockup neu gestartet'); }
   else if (a === 'tab') TAB = v;
   else if (a === 'wo') WO = Math.max(0, WO + Number(v));
   else if (a === 'tag') TAG = Number(v);
   else if (a === 'auf') AUF = !AUF;
-  else if (a === 'geh') { WO = Number(b.getAttribute('data-w')); TAG = Number(b.getAttribute('data-i')); }
-  else if (a === 'zelle') { zelleDlg(b.getAttribute('data-d'), b.getAttribute('data-s')); return; }
-  else if (a === 'std') { stdDlg(b.getAttribute('data-s'), Number(b.getAttribute('data-i'))); return; }
-  else if (a === 'abwNeu') { abwDlg(); return; } else if (a === 'spNeu') { spDlg(); return; } else if (a === 'todoNeu') { todoDlg(); return; }
-  else if (a === 'zu') { zu(); return; }
-  else if (a === 'zelleOk') {
-    var wer = []; Array.prototype.forEach.call($('dlgBox').querySelectorAll('select[data-n]'), function (s) { if (s.value) wer.push({ n: s.getAttribute('data-n'), halb: s.value === 'h' }); });
-    S.plan[DZ.d + '|' + DZ.s] = { wer: wer, auf: $('zAuf').value.split('\n').map(function (x) { return x.trim(); }).filter(String) }; zu(); toast('Gespeichert für ' + lang(DZ.d));
+  else if (a === 'pers') { persDlg(b.getAttribute('data-d'), b.getAttribute('data-o'), b.getAttribute('data-n')); return; }
+  else if (a === 'persNeu') { persNeuDlg(b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'zut') { zutDlg(v, b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'std') { stdDlg(b.getAttribute('data-o'), Number(b.getAttribute('data-i'))); return; }
+  else if (a === 'abwNeu') { abwDlg(); return; } else if (a === 'spNeu') { spDlg(b.getAttribute('data-d'), b.getAttribute('data-o')); return; }
+  else if (a === 'zu') { zu(); }
+  else if (a === 'aufNeu') { var at = $('pT').value.trim(); if (!at) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: at, ort: DZ.o, person: DZ.n, art: 'einmal', wt: 0, d: DZ.d, bis: $('pB').value > DZ.d ? $('pB').value : '', sp: $('pS').checked }); offenLassen = true; }
+  else if (a === 'aufLoe') { S.todos = S.todos.filter(function (x) { return String(x.id) !== v; }); offenLassen = true; }
+  else if (a === 'persWeg') {
+    /* Wer laut Standardwoche arbeitet, verschwindet nicht einfach: Er wird mit Grund als abwesend eingetragen und bleibt im Feld sichtbar. */
+    if (imStd(DZ.n, DZ.d, DZ.o)) { S.abw.push({ id: ID++, p: DZ.n, von: DZ.d, bis: DZ.d, grund: $('pG').value, halb: false }); toast('Abwesenheit eingetragen'); }
+    else setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).filter(function (x) { return x.n !== DZ.n; }));
+    zu();
   }
-  else if (a === 'zelleStd') { delete S.plan[DZ.d + '|' + DZ.s]; zu(); toast('Wieder wie in der Standardwoche'); }
-  else if (a === 'stdOk') { var l = []; Array.prototype.forEach.call($('dlgBox').querySelectorAll('input[data-n]'), function (c) { if (c.checked) l.push(c.getAttribute('data-n')); }); S.std[DZ.s] = S.std[DZ.s] || [[], [], [], [], []]; S.std[DZ.s][DZ.i] = l; zu(); toast('Standardwoche geändert'); }
+  else if (a === 'persNeuOk') {
+    if (!$('nP').value) { fehler('Bitte eine Person wählen.'); return; }
+    var np = $('nP').value, nd = DZ.d, no = DZ.o;
+    S.orte.forEach(function (o) { if (o.id !== no && basis(nd, o.id).some(function (x) { return x.n === np; })) setzeBasis(nd, o.id, basis(nd, o.id).filter(function (x) { return x.n !== np; })); });   // eine Person, ein Standort pro Tag
+    setzeBasis(nd, no, basis(nd, no).filter(function (x) { return x.n !== np; }).concat([{ n: np, halb: $('nH').value === 'h' }])); zu(); toast(np + ' arbeitet jetzt am ' + lang(nd));
+  }
+  else if (a === 'tagStd') { delete S.plan[DZ.d + '|' + DZ.o]; zu(); toast('Wieder wie in der Standardwoche'); }
+  else if (a === 'zutOk') { if (!$('zP').value) { fehler('Bitte eine Person wählen.'); return; } S.zuteil[DZ.id + '|' + DZ.d] = $('zP').value; zu(); }
+  else if (a === 'stdOk') { var l = []; Array.prototype.forEach.call($('dlgBox').querySelectorAll('input[data-n]'), function (c) { if (c.checked) l.push(c.getAttribute('data-n')); }); S.std[DZ.o] = S.std[DZ.o] || [[], [], [], [], []]; S.std[DZ.o][DZ.i] = l; zu(); toast('Standardwoche geändert'); }
   else if (a === 'abwOk') {
     if (!$('aP').value) { fehler('Bitte eine Person wählen.'); return; } if (!$('aVon').value) { fehler('Bitte ein Datum bei «Von» eintragen.'); return; }
     if ($('aBis').value && $('aBis').value < $('aVon').value) { fehler('«Bis» liegt vor «Von».'); return; }
     S.abw.push({ id: ID++, p: $('aP').value, von: $('aVon').value, bis: $('aBis').value || $('aVon').value, grund: $('aG').value, halb: $('aH').checked }); zu(); toast('Abwesenheit eingetragen');
   }
   else if (a === 'abwLoe') S.abw = S.abw.filter(function (x) { return String(x.id) !== v; });
-  else if (a === 'spOk') { if (!$('sT').value.trim()) { fehler('Bitte eintragen, was speziell ist.'); return; } if (!$('sD').value) { fehler('Bitte ein Datum eintragen.'); return; } S.spezial.push({ id: ID++, d: $('sD').value, ort: $('sO').value, text: $('sT').value.trim(), person: $('sP').value }); zu(); toast('Spezial eingetragen'); }
-  else if (a === 'spLoe') S.spezial = S.spezial.filter(function (x) { return String(x.id) !== v; });
-  else if (a === 'todoOk') {
-    if (!$('tT').value.trim()) { fehler('Bitte eintragen, was zu tun ist.'); return; }
-    var art = $('tA').value; S.todos.push({ id: ID++, text: $('tT').value.trim(), ort: $('tO').value, person: $('tP').value, art: art, wt: art === 'einmal' ? 0 : Number($('tW').value), d: art === 'einmal' ? $('tD').value : '' });
-    zu(); toast(art === 'einmal' && !$('tD') ? 'To-do eingetragen' : art === 'einmal' ? 'To-do eingetragen' : 'Wiederkehrendes To-do eingetragen');
+  else if (a === 'spOk') { if (!$('sT').value.trim()) { fehler('Bitte eintragen, was speziell ist.'); return; } if (!$('sD').value) { fehler('Bitte ein Datum eintragen.'); return; } if (!$('sP').value) { fehler('Bitte eine Person wählen.'); return; } S.todos.push({ id: ID++, text: $('sT').value.trim(), ort: $('sO').value, person: $('sP').value, art: 'einmal', wt: 0, d: $('sD').value, bis: $('sB').value > $('sD').value ? $('sB').value : '', sp: true }); zu(); toast('Spezial eingetragen'); }
+  else if (a === 'parkNeu') { var kt = $('kT').value.trim(); if (!kt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: kt, ort: '', person: '', art: 'einmal', wt: 0, d: '' }); }
+  else if (a === 'taskNeu') { window._offen = 'tasks'; S.todos.push({ id: ID++, text: 'Neuer Task', ort: S.orte[0].id, person: '', art: 'woche', wt: 0, d: '' }); }
+  else if (a === 'todoLoe') { if (TAB === 'set') window._offen = 'tasks'; S.todos = S.todos.filter(function (x) { return String(x.id) !== v; }); }
+  else if (a === 'einplanen') {
+    var dd = $('pd' + v).value, pp = $('pp' + v).value; if (!dd || !pp) { toast('Bitte Datum und Person wählen'); return; }
+    var wo = woArbeitet(pp, dd); if (!wo) { toast(pp + ' arbeitet am ' + lang(dd) + ' nicht.'); return; }
+    S.todos.forEach(function (t) { if (String(t.id) === v) { t.d = dd; t.person = pp; t.ort = wo; } }); toast('Eingeplant: ' + pp + ', ' + lang(dd));
   }
   else if (a === 'meinNeu') { var mt = $('mT').value.trim(); if (!mt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: mt, ort: '', person: NAME, art: 'einmal', wt: 0, d: '', own: true }); }
   else if (a === 'meinLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
-  else if (a === 'todoLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
-  else if (a === 'einplanen') { var dd = $('pd' + v).value; if (!dd) { toast('Bitte zuerst ein Datum wählen'); return; } S.todos.forEach(function (t) { if (String(t.id) === v) t.d = dd; }); toast('Eingeplant für ' + lang(dd)); }
-  else if (a === 'zurueck') S.todos.forEach(function (t) { if (String(t.id) === v) t.d = ''; });
   else if (a === 'wSenden') {
     var f = $('wFehler'), von = $('wVon').value, bis = $('wBis').value || von;
-    if (!von) { f.textContent = 'Bitte ein Datum bei «Von» eintragen.'; f.hidden = false; return; } if (bis < von) { f.textContent = '«Bis» liegt vor «Von».'; f.hidden = false; return; }
+    if (!von) { f.textContent = trS('Bitte ein Datum bei «Von» eintragen.'); f.hidden = false; return; } if (bis < von) { f.textContent = trS('«Bis» liegt vor «Von».'); f.hidden = false; return; }
     S.wuensche.unshift({ id: ID++, p: NAME, art: $('wArt').value, von: von, bis: bis, bem: $('wBem').value.trim(), status: 'Offen' });
     toast('Wunsch gesendet. Mail an das Kernteam (im Mockup wird nichts verschickt).');
   }
@@ -508,9 +537,8 @@ function klick(b) {
   else if (a === 'zeig') { $('vd' + v).outerHTML = '<span>' + h(S.infos[Number(v)].inhalt) + '</span>'; return; }
   else if (a === 'setNeu') {
     var k = b.getAttribute('data-k'); window._offen = k;
-    if (k === 'orte') S.orte.push({ id: 'o' + ID++, name: 'Neuer Standort' });
-    if (k === 'schichten') { var nid = 's' + ID++; S.schichten.push({ id: nid, name: 'Neue Schicht', ort: S.orte[0].id, auf: [] }); S.std[nid] = [[], [], [], [], []]; }
-    if (k === 'personen') S.personen.push({ name: 'Neue Person', aktiv: true, kern: false, vertrag: '', lohn: '' });
+    if (k === 'orte') { var nid = 'o' + ID++; S.orte.push({ id: nid, name: 'Neuer Standort', auf: [] }); S.std[nid] = [[], [], [], [], []]; }
+    if (k === 'personen') S.personen.push({ name: 'Neue Person', aktiv: true, typ: 'pool', vertrag: '', lohn: '' });
     if (k === 'news') S.news.push({ id: ID++, text: 'Neue Info' });
     if (k === 'infos') S.infos.push({ titel: 'Titel', inhalt: '', verdeckt: false });
     if (k === 'links') S.links.push({ titel: 'Titel', url: 'https://' });
@@ -518,6 +546,7 @@ function klick(b) {
   else if (a === 'setLoe') { window._offen = b.getAttribute('data-k'); S[b.getAttribute('data-k')].splice(Number(b.getAttribute('data-i')), 1); }
   else return;
   merken(); zeichne();
+  if (offenLassen && DZ && DZ.art === 'pers') persDlg(DZ.d, DZ.o, DZ.n);
 }
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') { if (ev.target.id === 'dlg') zu(); return; }
@@ -526,22 +555,30 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('change', function (ev) {
   var e = ev.target;
   if (e.id === 'rName') { S.ich = e.value; merken(); zeichne(); return; }
-  if (e.id === 'tA') { tWann(); return; }
+  if (e.id === 'sD' || e.id === 'sO') { spWer(); return; }
+  if (e.id === 'pH' && DZ) { setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).map(function (x) { return x.n === DZ.n ? { n: x.n, halb: e.value === 'h' } : x; })); merken(); zeichne(); return; }
   if (e.id === 'eMail') { S.mail = e.value.trim(); merken(); return; }
   if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = 1; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
+  if (e.getAttribute('data-t')) { S.todos.forEach(function (t) { if (String(t.id) === e.getAttribute('data-t')) { var f = e.getAttribute('data-f'); t[f] = f === 'sp' ? e.checked : f === 'wt' ? Number(e.value) : e.value.trim(); } }); window._offen = 'tasks'; merken(); zeichne(); return; }
   var k = e.getAttribute('data-k'); if (!k) return;
   var i = Number(e.getAttribute('data-i')), f = e.getAttribute('data-f'), alt = S[k][i][f];
   var neu = e.type === 'checkbox' ? e.checked : f === 'auf' ? e.value.split(',').map(function (x) { return x.trim(); }).filter(String) : e.value.trim();
   if (k === 'personen' && f === 'name' && neu && neu !== alt) {                     // Umbenennen zieht überall mit
     Object.keys(S.std).forEach(function (s) { S.std[s] = S.std[s].map(function (l) { return l.map(function (n) { return n === alt ? neu : n; }); }); });
-    Object.keys(S.plan).forEach(function (p) { S.plan[p].wer.forEach(function (x) { if (x.n === alt) x.n = neu; }); });
+    Object.keys(S.plan).forEach(function (p) { S.plan[p].forEach(function (x) { if (x.n === alt) x.n = neu; }); });
+    Object.keys(S.zuteil).forEach(function (p) { if (S.zuteil[p] === alt) S.zuteil[p] = neu; });
     [S.abw, S.wuensche].forEach(function (l) { l.forEach(function (x) { if (x.p === alt) x.p = neu; }); });
-    [S.todos, S.spezial].forEach(function (l) { l.forEach(function (x) { if (x.person === alt) x.person = neu; }); });
+    S.todos.forEach(function (x) { if (x.person === alt) x.person = neu; });
     if (S.ich === alt) S.ich = neu;
   }
   S[k][i][f] = neu; window._offen = k; merken(); zeichne();
 });
 document.addEventListener('toggle', function (ev) { if (ev.target.open && ev.target.getAttribute('data-id')) window._offen = ev.target.getAttribute('data-id'); }, true);
-document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('dlg').hidden) zu(); if (ev.key === 'Enter' && ev.target.id === 'mT') klick(document.querySelector('[data-a="meinNeu"]')); });
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape' && !$('dlg').hidden) { zu(); zeichne(); }
+  if (ev.key === 'Enter' && ev.target.id === 'mT') klick(document.querySelector('[data-a="meinNeu"]'));
+  if (ev.key === 'Enter' && ev.target.id === 'kT') klick(document.querySelector('[data-a="parkNeu"]'));
+  if (ev.key === 'Enter' && ev.target.id === 'pT') klick(document.querySelector('[data-a="aufNeu"]'));
+});
 laden(); naechsteId(); zeichne();
 </script>
