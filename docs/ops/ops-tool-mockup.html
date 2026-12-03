@@ -89,6 +89,8 @@
   .f textarea { height: 96px; padding: 8px 10px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row2 > * { min-width: 0; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .row3 > * { min-width: 0; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .row4 > * { min-width: 0; } @media (max-width: 520px) { .row4 { grid-template-columns: 1fr 1fr; } }
+  table.ps th { font-weight: 700; } table.zt .zs { display: block; white-space: normal; }
   .f input[type=time] { width: 100%; height: var(--h); border: 2px solid var(--fg); border-radius: var(--r); padding: 0 8px; background: var(--bg); min-width: 0; }
   .schmal { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
   table.zt { border-collapse: collapse; width: 100%; }
@@ -198,7 +200,7 @@ function lang(s) { return (TK[wt(s)] || 'WE') + ' ' + kurz(s); }
 function kw(s) { var d = dat(s); d.setDate(d.getDate() + 3 - wt(s)); var j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); }
 var HEUTE = iso(new Date()), START = montag(wt(HEUTE) > 4 ? plus(HEUTE, 7 - wt(HEUTE)) : HEUTE);
 var S, ROLLE = FEST, NAME = '', LG = 'de', TAB = FEST === 'team' ? 'heute' : 'woche', ZM = HEUTE.slice(0, 7), WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100, DZ = null;
-var KEY = 'opsMock17' + FEST;
+var KEY = 'opsMock18' + FEST;
 
 function beispiel() {
   var m = START;
@@ -238,8 +240,8 @@ function beispiel() {
       { titel: 'WLAN', inhalt: 'Netz «Beispiel»', verdeckt: true }, { titel: 'End-of-Day', inhalt: '(eintragen)', verdeckt: false }, { titel: 'Smartphone Pin', inhalt: '0000 (Beispiel)', verdeckt: true }, { titel: 'MacBook Neo', inhalt: '(Beispiel)', verdeckt: true }],
     links: [{ titel: 'Verkäufe Team', url: 'https://example.org/verkaeufe-team' }, { titel: 'Reuse Tool', url: 'https://example.org/reuse' }, { titel: 'vidaXL Tool (Erfassung)', url: 'https://example.org/vidaxl' }, { titel: 'Analyse Tool', url: 'https://example.org/analyse' }, { titel: 'Ricardo Tool', url: 'https://example.org/ricardo' }, { titel: 'Umpack Tool', url: 'https://example.org/umpack' }, { titel: 'Ersatzteil Tool', url: 'https://example.org/ersatzteil' }, { titel: 'Heilsarmee Tool', url: 'https://example.org/heilsarmee' }],
     kontakt: [{ titel: 'Jonas Beer', inhalt: 'jonas.b@pretty-good.ch · Telefon (eintragen)' }],
-    stunden: [{ id: 30, p: 'Anna', d: plus(HEUTE, -1), von: '08:00', bis: '16:30', pause: 30 }, { id: 31, p: 'Anna', d: plus(HEUTE, -2), von: '08:00', bis: '12:00', pause: 0 }, { id: 32, p: 'Ben', d: plus(HEUTE, -1), von: '07:30', bis: '16:00', pause: 45 }]
-      .concat([3, 4, 5, 10, 11, 12, 17, 18].map(function (t, i) { return { id: 40 + i, p: i % 3 === 2 ? 'Ben' : 'Anna', d: monPlus(HEUTE.slice(0, 7), -1) + '-' + p2(t), von: '08:00', bis: i % 2 ? '17:00' : '16:30', pause: i % 2 ? 60 : 30 }; })),
+    stunden: [{ id: 30, p: 'Anna', d: plus(HEUTE, -1), von: '08:00', bis: '16:30', pause: 30, pab: '12:00', s: 'ga' }, { id: 31, p: 'Anna', d: plus(HEUTE, -2), von: '08:00', bis: '12:00', pause: 0, pab: '', s: 'ga' }, { id: 32, p: 'Ben', d: plus(HEUTE, -1), von: '07:30', bis: '16:00', pause: 45, pab: '12:00', s: 'vx' }]
+      .concat([3, 4, 5, 10, 11, 12, 17, 18].map(function (t, i) { return { id: 40 + i, p: i % 3 === 2 ? 'Ben' : 'Anna', d: monPlus(HEUTE.slice(0, 7), -1) + '-' + p2(t), von: '08:00', bis: i % 2 ? '17:00' : '16:30', pause: i % 2 ? 60 : 30, pab: '12:00', s: i % 3 === 2 ? 'vx' : i % 3 ? 'ga' : 're' }; })),
     bezahlt: (function () { var b = {}; b[monPlus(HEUTE.slice(0, 7), -1)] = true; return b; })(),
     mail: 'jonas.b@pretty-good.ch', ich: ''
   };
@@ -262,7 +264,7 @@ function schichtenAm(oid) { return S.schichten.filter(function (x) { return x.or
 function aktive() { return S.personen.filter(function (p) { return p.aktiv; }).map(function (p) { return p.name; }); }
 
 /* ---------- Englisch: Texte der Oberfläche. Inhalte (Standorte, Aufgaben, Infos) bleiben, wie sie eingetragen sind ---------- */
-var EN = { 'Heute': 'Today', 'Stunden': 'Hours', 'Stunden erfassen': 'Log hours', 'Bis': 'To', 'Pause (Min.)': 'Break (min)', 'Eintragen': 'Add', 'Bearbeiten': 'Edit', 'Link öffnen': 'Open link', '+ Foto': '+ Photo', '+ Regel': '+ Rule', '+ Gruppe': '+ Group', 'Kontakt': 'Contact', '+ Kontakt': '+ Contact', 'Wiederkehrende Tasks': 'Recurring tasks', 'Alle Standorte': 'All locations', 'Tag': 'Day', 'Zeit': 'Time', 'Pause': 'Break', '2. Schicht': '2nd shift', 'Monatstotal': 'Month total', 'Wirklich löschen?': 'Really delete?', 'Bitte Von und Bis eintragen.': 'Please enter from and to.', 'Total': 'Total', 'Lohn ausbezahlt': 'Salary paid', 'Lohn ausbezahlt: Monat sperren': 'Salary paid: lock month', 'Monat wieder öffnen': 'Reopen month', 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.': 'This month is closed. The salary has been paid.', 'Noch nichts erfasst.': 'Nothing logged yet.', 'Bitte Datum, Von und Bis eintragen.': 'Please enter date, from and to.', 'Das Datum liegt in der Zukunft.': 'The date is in the future.', 'Die Pause ist länger als die Arbeitszeit.': 'The break is longer than the working time.', 'Für diese Zeit ist schon etwas erfasst.': 'Something is already logged for this time.', 'Kalender': 'Calendar', 'Woche': 'Week', 'Abwesenheit': 'Absence', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
+var EN = { 'Heute': 'Today', 'Stunden': 'Hours', 'Stunden erfassen': 'Log hours', 'Bis': 'To', 'Pause (Min.)': 'Break (min)', 'Eintragen': 'Add', 'Bearbeiten': 'Edit', 'Pause ab': 'Break from', '+ Einsatz': '+ Entry', '+ Eintrag': '+ Entry', 'Stunden pro Schicht': 'Hours per shift', 'Pro Person': 'Per person', 'fehlt': 'missing', 'Bitte bei Pausen ab 30 Minuten «Pause ab» eintragen.': 'Please enter «Break from» for breaks of 30 minutes or more.', 'Die Pause liegt ausserhalb der Arbeitszeit.': 'The break is outside working hours.', 'Bitte ein Datum wählen': 'Please choose a date', 'Link öffnen': 'Open link', '+ Foto': '+ Photo', '+ Regel': '+ Rule', '+ Gruppe': '+ Group', 'Kontakt': 'Contact', '+ Kontakt': '+ Contact', 'Wiederkehrende Tasks': 'Recurring tasks', 'Alle Standorte': 'All locations', 'Tag': 'Day', 'Zeit': 'Time', 'Pause': 'Break', '2. Schicht': '2nd shift', 'Monatstotal': 'Month total', 'Wirklich löschen?': 'Really delete?', 'Bitte Von und Bis eintragen.': 'Please enter from and to.', 'Total': 'Total', 'Lohn ausbezahlt': 'Salary paid', 'Lohn ausbezahlt: Monat sperren': 'Salary paid: lock month', 'Monat wieder öffnen': 'Reopen month', 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.': 'This month is closed. The salary has been paid.', 'Noch nichts erfasst.': 'Nothing logged yet.', 'Bitte Datum, Von und Bis eintragen.': 'Please enter date, from and to.', 'Das Datum liegt in der Zukunft.': 'The date is in the future.', 'Die Pause ist länger als die Arbeitszeit.': 'The break is longer than the working time.', 'Für diese Zeit ist schon etwas erfasst.': 'Something is already logged for this time.', 'Kalender': 'Calendar', 'Woche': 'Week', 'Abwesenheit': 'Absence', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
   '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', '+ Person': '+ Person', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?', 'Spezial': 'Special',
   'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
   'Noch nichts notiert.': 'Nothing noted yet.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.', 'Noch keine Links hinterlegt.': 'No links yet.', 'Neue Aufgabe für mich': 'New to-do for me',
@@ -283,7 +285,7 @@ var EN = { 'Heute': 'Today', 'Stunden': 'Hours', 'Stunden erfassen': 'Log hours'
   'Gesendet. Mail an das Kernteam (im Mockup wird nichts verschickt).': 'Request sent. Email to the core team (the mockup sends nothing).', 'Bitte eine Person wählen.': 'Please choose a person.', 'Bitte ein Datum bei «Von» eintragen.': 'Please enter a date in «From».',
   '«Bis» liegt vor «Von».': '«To» is before «From».', 'Bitte eintragen, was speziell ist.': 'Please enter what is special.', 'Bitte ein Datum eintragen.': 'Please enter a date.', 'Bitte eintragen, was zu tun ist.': 'Please enter what needs doing.', 'Bitte einen Standort wählen.': 'Please choose a location.' };
 var ENR = [[/^KW (\d+)/, 'Week $1'], [/ bis /g, ' to '], [/\b(Mo|Di|Mi|Do|Fr) (?=\d\d\.)/g, function (m, t) { return EN[t] + ' '; }], [/^fehlt: /, 'missing: '], [/ · halber Tag/, ' · half day'], [/ · mit /, ' · with '],
-  [/^Gelesen: /, 'Read: '], [/^Bild( \d+)?$/, 'Photo$1'], [/^Heute · /, 'Today · '], [/^(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) (\d{4})$/, function (m, a, y) { return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][MONATE.indexOf(a)] + ' ' + y; }], [/^(\d+) Tage · $/, '$1 days · '], [/ · Pause (\d+) Min\.$/, ' · break $1 min'], [/ h erfasst$/, ' h logged'], [/^Immer: /, 'Always: '], [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Eingeplant: /, 'Scheduled: '],
+  [/^Gelesen: /, 'Read: '], [/^geplant (\d+) · erfasst (\d+) · $/, 'planned $1 · logged $2 · '], [/^(\d+) Tage? fehl(t|en)$/, '$1 day(s) missing'], [/^Bild( \d+)?$/, 'Photo$1'], [/^Heute · /, 'Today · '], [/^(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) (\d{4})$/, function (m, a, y) { return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][MONATE.indexOf(a)] + ' ' + y; }], [/^(\d+) Tage · $/, '$1 days · '], [/ · Pause (\d+) Min\.$/, ' · break $1 min'], [/ h erfasst$/, ' h logged'], [/^Immer: /, 'Always: '], [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Eingeplant: /, 'Scheduled: '],
   [/ – (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' – ' + EN[g]; }], [/^Angenommen\. (.+) ist im Plan als abwesend eingetragen\.$/, 'Accepted. $1 is marked absent in the plan.'], [/abwesend/, 'absent'], [/ · (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' · ' + EN[g]; }], [/^(\d+) Tage? offen$/, function (m, n) { return n + (n === '1' ? ' day open' : ' days open'); }], [/ · (Frei|Ferien|Krank|Militär|Anderes)( \(½\))? · /, function (m, g, hb) { return ' · ' + EN[g] + (hb || '') + ' · '; }], [/ · (Frei|Ferien|Krank|Militär|Anderes) $/, function (m, g) { return ' · ' + EN[g] + ' '; }], [/arbeitet woanders/, 'works elsewhere'],
   [/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag) /, function (m, t) { return EN[t] + ' '; }], [/^(.+) arbeitet am (.+) nicht\.$/, '$1 does not work on $2.'], [/^(.+) arbeitet jetzt am (.+)$/, '$1 now works on $2'], [/ · noch nicht zugeteilt$/, ' · not assigned yet']];
 function trS(t) {
@@ -427,30 +429,55 @@ function zKal() {
 function dauer(e) { var a = e.von.split(':'), b = e.bis.split(':'); return Math.max(0, (Number(b[0]) * 60 + Number(b[1]) - Number(a[0]) * 60 - Number(a[1]) - (Number(e.pause) || 0)) / 60); }
 function std2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
 function monKopf() { var jetzt = HEUTE.slice(0, 7); return '<div class="wkopf"><button class="pfeil" data-a="zm" data-v="-1" aria-label="Vorheriger Monat">‹</button><span class="titel">' + monName(ZM) + '</span><button class="pfeil" data-a="zm" data-v="1" aria-label="Nächster Monat"' + (ZM >= jetzt ? ' disabled' : '') + '>›</button>' + (S.bezahlt[ZM] ? '<span class="tag2 gut">Lohn ausbezahlt</span>' : '') + '</div>'; }
-function zeitZeile(e, zu) { return '<div class="item"><span><b>' + lang(e.d) + '</b> · ' + h(e.von) + ' bis ' + h(e.bis) + (Number(e.pause) ? ' · Pause ' + Number(e.pause) + ' Min.' : '') + '</span><span class="reihe"><b>' + std2(dauer(e)) + ' h</b>' + (zu ? '' : '<button class="chip" data-a="zeitLoe" data-v="' + e.id + '">Löschen</button>') + '</span></div>'; }
-function zeitVon(d) { return S.stunden.filter(function (e) { return e.p === NAME && e.d === d; })[0]; }
-function zeitFelder(e, k) { e = e || { von: '08:00', bis: '17:00', pause: 60 }; return '<div class="row3"><div><label class="lbl" for="' + k + 'V">Von</label><input type="time" id="' + k + 'V" value="' + h(e.von) + '"></div><div><label class="lbl" for="' + k + 'B">Bis</label><input type="time" id="' + k + 'B" value="' + h(e.bis) + '"></div><div><label class="lbl" for="' + k + 'P">Pause (Min.)</label><input type="text" inputmode="numeric" id="' + k + 'P" value="' + Number(e.pause) + '"></div></div>'; }
+function zeitZeile(e, zu) { return '<div class="item"><span><b>' + lang(e.d) + '</b> · ' + h(schicht(e.s || 'div')) + ' · ' + h(e.von) + ' bis ' + h(e.bis) + (Number(e.pause) ? ' · Pause ' + Number(e.pause) + ' Min.' : '') + '</span><span class="reihe"><b>' + std2(dauer(e)) + ' h</b>' + (zu ? '' : '<button class="chip" data-a="zeitDlg" data-v="' + e.d + '" data-p="' + h(e.p) + '" data-e="' + e.id + '">Bearbeiten</button>') + '</span></div>'; }
+/* Stunden: pro Person und Tag ein oder mehrere Einsätze, jeder mit Schicht. So entstehen die Stunden pro Schicht (Kunde) ohne Mehraufwand. */
+function zeitTag(p, d) { return S.stunden.filter(function (e) { return e.p === p && e.d === d; }).sort(function (a, b) { return a.von < b.von ? -1 : 1; }); }
+function planSch(p, d) { var wo = woArbeitet(p, d); if (!wo) return []; var x = zelle(d, wo).wer.filter(function (w) { return w.n === p; })[0]; return x ? [x.s].concat(x.s2 ? [x.s2] : []) : []; }
+function schOpt(sel) { return S.schichten.map(function (c) { return '<option value="' + h(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + h(c.ort ? ort(c.ort) + ' · ' + c.name : c.name) + '</option>'; }).join(''); }
+function zeitFelder(e, k, p, d) {
+  if (!e) { var da = zeitTag(p, d), ps = planSch(p, d), frei = ps.filter(function (x) { return !da.some(function (y) { return y.s === x; }); })[0] || ps[0] || 'div'; e = da.length ? { von: da[da.length - 1].bis, bis: '17:00', pause: 0, pab: '', s: frei } : { von: '08:00', bis: '17:00', pause: 60, pab: '12:00', s: frei }; }
+  return '<div><label class="lbl" for="' + k + 'S">Schicht</label><select id="' + k + 'S">' + schOpt(e.s || 'div') + '</select></div><div class="row4"><div><label class="lbl" for="' + k + 'V">Von</label><input type="time" id="' + k + 'V" value="' + h(e.von) + '"></div><div><label class="lbl" for="' + k + 'B">Bis</label><input type="time" id="' + k + 'B" value="' + h(e.bis) + '"></div><div><label class="lbl" for="' + k + 'A">Pause ab</label><input type="time" id="' + k + 'A" value="' + h(e.pab || '') + '"></div><div><label class="lbl" for="' + k + 'P">Pause (Min.)</label><input type="text" inputmode="numeric" id="' + k + 'P" value="' + Number(e.pause) + '"></div></div>';
+}
 function zZeit() {
   var zu = !!S.bezahlt[ZM], jetzt = HEUTE.slice(0, 7), sum = 0, z = '', d = ZM === jetzt ? HEUTE : monEnde(ZM);
-  for (; d.slice(0, 7) === ZM; d = plus(d, -1)) { var e = zeitVon(d); if (!e && wt(d) > 4) continue; if (e) sum += dauer(e);
-    z += '<tr' + (e ? '' : ' class="leer"') + '><th>' + lang(d) + '</th><td>' + (e ? h(e.von) + '–' + h(e.bis) : '') + '</td><td>' + (e && Number(e.pause) ? Number(e.pause) + ' Min.' : '') + '</td><td class="re">' + (e ? '<b>' + std2(dauer(e)) + ' h</b>' : '') + '</td>' + (zu ? '' : '<td class="re"><button class="chip" data-a="zeitDlg" data-v="' + d + '">' + (e ? 'Bearbeiten' : 'Eintragen') + '</button></td>') + '</tr>'; }
-  return '<div class="schmal">' + (ZM === jetzt && !zu ? '<div class="f"><h2>Heute · ' + lang(HEUTE) + '</h2>' + zeitFelder(zeitVon(HEUTE), 'z') + '<div class="note" id="zF" hidden></div><div><button class="btn pri" data-a="zeitNeu">Speichern</button></div></div>' : '') +
+  for (; d.slice(0, 7) === ZM; d = plus(d, -1)) { var l = zeitTag(NAME, d), fehlt = !l.length && d < HEUTE && !!woArbeitet(NAME, d); if (!l.length && wt(d) > 4) continue; var ts = l.reduce(function (a, e) { return a + dauer(e); }, 0), tp = l.reduce(function (a, e) { return a + (Number(e.pause) || 0); }, 0); sum += ts;
+    z += '<tr' + (l.length ? '' : ' class="leer"') + '><th>' + lang(d) + '</th><td>' + (l.length ? l.map(function (e) { return h(e.von) + '–' + h(e.bis) + '<span class="muted klein zs">' + h(schicht(e.s || 'div')) + '</span>'; }).join('') : fehlt ? '<span class="tag2 offen">fehlt</span>' : '') + '</td><td>' + (tp ? tp + ' Min.' : '') + '</td><td class="re">' + (l.length ? '<b>' + std2(ts) + ' h</b>' : '') + '</td>' + (zu ? '' : '<td class="re"><button class="chip" data-a="zeitDlg" data-v="' + d + '">' + (l.length ? 'Bearbeiten' : 'Eintragen') + '</button></td>') + '</tr>'; }
+  var he = zeitTag(NAME, HEUTE)[0];
+  return '<div class="schmal">' + (ZM === jetzt && !zu ? '<div class="f"><h2>Heute · ' + lang(HEUTE) + '</h2>' + zeitFelder(he, 'z', NAME, HEUTE) + '<div class="note" id="zF" hidden></div><div><button class="btn pri" data-a="zeitNeu"' + (he ? ' data-e="' + he.id + '"' : '') + '>Speichern</button></div></div>' : '') +
     monKopf() + '<table class="zt"><thead><tr><th>Tag</th><th>Zeit</th><th>Pause</th><th class="re">Stunden</th>' + (zu ? '' : '<th></th>') + '</tr></thead><tbody>' + z + '</tbody><tfoot><tr><th colspan="3">Monatstotal</th><td class="re"><b>' + std2(sum) + ' h</b></td>' + (zu ? '' : '<td></td>') + '</tr></tfoot></table></div>';
 }
-function zeitDlg(d) { var e = zeitVon(d); DZ = { art: 'zeit', d: d }; dlg('<h2>' + lang(d) + '</h2><div class="f">' + zeitFelder(e, 'd') + knoepfe('zeitSp', e ? '<button class="btn" data-a="zeitLoe" data-v="' + e.id + '">Löschen</button>' : '') + '</div>'); }
-function zeitSpeichern(d, k, f) {
-  var ze = { id: ID++, p: NAME, d: d, von: $(k + 'V').value, bis: $(k + 'B').value, pause: Number($(k + 'P').value) || 0 }, zm = '';
-  if (!ze.von || !ze.bis) zm = 'Bitte Von und Bis eintragen.'; else if (d > HEUTE) zm = 'Das Datum liegt in der Zukunft.'; else if (S.bezahlt[d.slice(0, 7)]) zm = 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.'; else if (ze.bis <= ze.von) zm = '«Bis» liegt vor «Von».'; else if (dauer(ze) <= 0) zm = 'Die Pause ist länger als die Arbeitszeit.';
-  if (zm) { f.textContent = trS(zm); f.hidden = false; return false; }
-  S.stunden = S.stunden.filter(function (e) { return !(e.p === NAME && e.d === d); }); S.stunden.push(ze); toast(std2(dauer(ze)) + ' h erfasst'); return true;
+/* Tages-Dialog: alle Einsätze des Tages, einer davon im Formular. p = Person (Kernteam darf für andere korrigieren). */
+function zeitDlg(p, d, id) {
+  var l = zeitTag(p, d), e = id === 'neu' ? null : l.filter(function (x) { return String(x.id) === String(id); })[0] || (id ? null : l[0]) || null;
+  DZ = { art: 'zeit', p: p, d: d, id: e ? e.id : null };
+  dlg('<h2>' + lang(d) + (p !== NAME ? ' · ' + h(p) : '') + '</h2><div class="f">' +
+    (l.length ? '<div class="reihe">' + l.map(function (x) { return '<button class="chip' + (e && x.id === e.id ? ' on' : '') + '" data-a="zeitWahl" data-v="' + x.id + '">' + h(x.von) + '–' + h(x.bis) + '</button>'; }).join('') + '<button class="chip' + (e ? '' : ' on') + '" data-a="zeitWahl" data-v="neu">+ Einsatz</button></div>' : '') +
+    zeitFelder(e, 'd', p, d) + knoepfe('zeitSp', e ? '<button class="btn" data-a="zeitLoe" data-v="' + e.id + '">Löschen</button>' : '') + '</div>');
 }
-/* Kernteam: Stunden pro Monat und Person, Monat nach der Lohnzahlung sperren */
+function min(t) { var a = t.split(':'); return Number(a[0]) * 60 + Number(a[1]); }
+function zeitSpeichern(p, d, k, f, id) {
+  var ze = { id: id || ID++, p: p, d: d, von: $(k + 'V').value, bis: $(k + 'B').value, pause: Number($(k + 'P').value) || 0, pab: $(k + 'A').value, s: $(k + 'S').value }, zm = '';
+  if (!ze.von || !ze.bis) zm = 'Bitte Von und Bis eintragen.'; else if (d > HEUTE) zm = 'Das Datum liegt in der Zukunft.'; else if (S.bezahlt[d.slice(0, 7)]) zm = 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.'; else if (ze.bis <= ze.von) zm = '«Bis» liegt vor «Von».'; else if (dauer(ze) <= 0) zm = 'Die Pause ist länger als die Arbeitszeit.';
+  else if (ze.pause >= 30 && !ze.pab) zm = 'Bitte bei Pausen ab 30 Minuten «Pause ab» eintragen.'; else if (ze.pab && ze.pause && (ze.pab < ze.von || min(ze.pab) + ze.pause > min(ze.bis))) zm = 'Die Pause liegt ausserhalb der Arbeitszeit.';
+  else if (zeitTag(p, d).some(function (e) { return e.id !== ze.id && e.von < ze.bis && e.bis > ze.von; })) zm = 'Für diese Zeit ist schon etwas erfasst.';
+  if (zm) { f.textContent = trS(zm); f.hidden = false; return false; }
+  if (!ze.pause) ze.pab = '';
+  S.stunden = S.stunden.filter(function (e) { return e.id !== ze.id; }); S.stunden.push(ze); toast(std2(dauer(ze)) + ' h erfasst'); return true;
+}
+/* Kernteam: Stunden pro Monat, pro Schicht und pro Person (Plan gegen Ist), Korrektur möglich, Monat nach der Lohnzahlung sperren */
 function zZeitKern() {
   var zu = !!S.bezahlt[ZM], alle = S.stunden.filter(function (e) { return e.d.slice(0, 7) === ZM; }), tot = alle.reduce(function (a, e) { return a + dauer(e); }, 0);
-  var pers = S.personen.map(function (p) { return p.name; }).filter(function (n) { return alle.some(function (e) { return e.p === n; }); });
+  var ende = ZM === HEUTE.slice(0, 7) ? plus(HEUTE, -1) : monEnde(ZM), plan = {};
+  aktive().forEach(function (n) { plan[n] = []; for (var d = ZM + '-01'; d <= ende; d = plus(d, 1)) if (wt(d) < 5 && woArbeitet(n, d)) plan[n].push(d); });
+  var pers = S.personen.map(function (p) { return p.name; }).filter(function (n) { return alle.some(function (e) { return e.p === n; }) || (plan[n] && plan[n].length); });
+  var proS = S.schichten.map(function (c) { return [c, alle.filter(function (e) { return (e.s || 'div') === c.id; }).reduce(function (a, e) { return a + dauer(e); }, 0)]; }).filter(function (x) { return x[1] > 0; });
   return monKopf() + '<div class="reihe"><span class="gross">' + std2(tot) + ' h</span><span class="rechts"><button class="btn' + (zu ? '' : ' pri') + '" data-a="lohn">' + (zu ? 'Monat wieder öffnen' : 'Lohn ausbezahlt: Monat sperren') + '</button></span></div>' +
-    (pers.length ? pers.map(function (n) { var l = alle.filter(function (e) { return e.p === n; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), sum = l.reduce(function (a, e) { return a + dauer(e); }, 0), tage = {}; l.forEach(function (e) { tage[e.d] = 1; });
-      return '<details class="std"><summary><span>' + h(n) + '</span><span class="sr">' + Object.keys(tage).length + ' Tage · <b>' + std2(sum) + ' h</b></span></summary><div class="liste">' + l.map(function (e) { return zeitZeile(e, true); }).join('') + '</div></details>'; }).join('') : '<p class="muted">Noch nichts erfasst.</p>');
+    (proS.length ? '<div class="schmal"><h2>Stunden pro Schicht</h2><table class="zt ps"><tbody>' + proS.map(function (x) { return '<tr><th>' + h(x[0].name) + ' <span class="muted klein">' + h(x[0].ort ? ort(x[0].ort) : '') + '</span></th><td class="re"><b>' + std2(x[1]) + ' h</b></td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+    '<h2>Pro Person</h2>' + (pers.length ? pers.map(function (n) { var l = alle.filter(function (e) { return e.p === n; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.von < b.von ? -1 : 1; }), sum = l.reduce(function (a, e) { return a + dauer(e); }, 0), tage = {}; l.forEach(function (e) { tage[e.d] = 1; });
+      var fehlt = (plan[n] || []).filter(function (d) { return !tage[d]; });
+      return '<details class="std"' + (window._zp === n ? ' open' : '') + ' data-zp="' + h(n) + '"><summary><span>' + h(n) + (fehlt.length ? ' <span class="tag2 offen">' + fehlt.length + (fehlt.length === 1 ? ' Tag fehlt' : ' Tage fehlen') + '</span>' : '') + '</span><span class="sr">geplant ' + (plan[n] || []).length + ' · erfasst ' + Object.keys(tage).length + ' · <b>' + std2(sum) + ' h</b></span></summary><div class="liste">' + l.map(function (e) { return zeitZeile(e, zu); }).join('') +
+        fehlt.map(function (d) { return '<div class="item"><span><b>' + lang(d) + '</b> · <span class="tag2 offen">fehlt</span></span>' + (zu ? '' : '<button class="chip" data-a="zeitDlg" data-v="' + d + '" data-p="' + h(n) + '">Eintragen</button>') + '</div>'; }).join('') +
+        (zu ? '' : '<div class="item"><span class="reihe"><input type="date" id="zk' + h(n) + '" class="ein kl" aria-label="Datum" min="' + ZM + '-01" max="' + (ZM === HEUTE.slice(0, 7) ? HEUTE : monEnde(ZM)) + '"></span><button class="chip on" data-a="zeitKNeu" data-v="' + h(n) + '">+ Eintrag</button></div>') + '</div></details>'; }).join('') : '<p class="muted">Noch nichts erfasst.</p>');
 }
 
 function zPark() {
@@ -616,14 +643,16 @@ function klick(b) {
   }
   else if (a === 'zm') ZM = monPlus(ZM, Number(v)) > HEUTE.slice(0, 7) ? ZM : monPlus(ZM, Number(v));
   else if (a === 'lohn') { if (S.bezahlt[ZM]) delete S.bezahlt[ZM]; else S.bezahlt[ZM] = true; }
-  else if (a === 'zeitNeu') { if (!zeitSpeichern(HEUTE, 'z', $('zF'))) return; }
+  else if (a === 'zeitNeu') { if (!zeitSpeichern(NAME, HEUTE, 'z', $('zF'), Number(b.getAttribute('data-e')) || 0)) return; }
   else if (a === 'foto' || a === 'fotoLoe') { var fv = v.split('|'), fn = S.news.filter(function (x) { return String(x.id) === fv[0]; })[0]; if (!fn) return;
     if (a === 'foto') { dlg('<img src="' + h(fn.fotos[Number(fv[1])]) + '" alt="" style="width:100%;border-radius:4px"><div style="margin-top:12px"><button class="btn pri" data-a="zu">Schliessen</button></div>'); return; }
     fn.fotos.splice(Number(fv[1]), 1); window._offen = 'news'; }
   else if (a === 'ruleNeu' || a === 'ruleGr') { window._offen = 'rules'; var rn = a === 'ruleGr' ? 'Neue Gruppe' : v, rl = -1; S.rules.forEach(function (r, i) { if (r.g === rn) rl = i; }); S.rules.splice(rl < 0 ? S.rules.length : rl + 1, 0, { g: rn, was: '', regel: '' }); }
-  else if (a === 'zeitDlg') { zeitDlg(v); return; }
-  else if (a === 'zeitSp') { if (!zeitSpeichern(DZ.d, 'd', $('dF'))) return; zu(); }
-  else if (a === 'zeitLoe') { if (!DZ || !DZ.sicher) { if (DZ) DZ.sicher = true; b.textContent = trS('Wirklich löschen?'); b.classList.add('pri'); return; } S.stunden = S.stunden.filter(function (e) { return String(e.id) !== v || S.bezahlt[e.d.slice(0, 7)]; }); zu(); }
+  else if (a === 'zeitDlg') { zeitDlg(b.getAttribute('data-p') || NAME, v, b.getAttribute('data-e')); return; }
+  else if (a === 'zeitWahl') { zeitDlg(DZ.p, DZ.d, v); return; }
+  else if (a === 'zeitKNeu') { var kd = $('zk' + v).value; if (!kd) { toast('Bitte ein Datum wählen'); return; } window._zp = v; zeitDlg(v, kd, 'neu'); return; }
+  else if (a === 'zeitSp') { if (!zeitSpeichern(DZ.p, DZ.d, 'd', $('dF'), DZ.id || 0)) return; if (kern()) window._zp = DZ.p; zu(); }
+  else if (a === 'zeitLoe') { if (!DZ || !DZ.sicher) { if (DZ) DZ.sicher = true; b.textContent = trS('Wirklich löschen?'); b.classList.add('pri'); return; } if (kern()) window._zp = DZ.p; S.stunden = S.stunden.filter(function (e) { return String(e.id) !== v || S.bezahlt[e.d.slice(0, 7)]; }); zu(); }
   else if (a === 'meinNeu') { var mt = $('mT').value.trim(); if (!mt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: mt, ort: '', person: NAME, art: 'einmal', wt: 0, d: '', own: true }); }
   else if (a === 'meinLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
   else if (a === 'wSenden') {
@@ -681,7 +710,7 @@ document.addEventListener('change', function (ev) {
   }
   S[k][i][f] = neu; window._offen = k; merken(); zeichne();
 });
-document.addEventListener('toggle', function (ev) { var id = ev.target.getAttribute && ev.target.getAttribute('data-id'); if (!id) return; if (ev.target.open) window._offen = id; else if (window._offen === id) window._offen = ''; }, true);
+document.addEventListener('toggle', function (ev) { var zp = ev.target.getAttribute && ev.target.getAttribute('data-zp'); if (zp) { if (ev.target.open) window._zp = zp; else if (window._zp === zp) window._zp = ''; return; } var id = ev.target.getAttribute && ev.target.getAttribute('data-id'); if (!id) return; if (ev.target.open) window._offen = id; else if (window._offen === id) window._offen = ''; }, true);
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape' && !$('dlg').hidden) { zu(); zeichne(); }
   if (ev.key === 'Enter' && ev.target.id === 'mT') klick(document.querySelector('[data-a="meinNeu"]'));
