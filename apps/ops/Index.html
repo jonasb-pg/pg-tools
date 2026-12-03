@@ -62,6 +62,14 @@
   .spez { background: var(--pink); border-radius: var(--r); padding: 2px 6px; font-size: 14px; overflow-wrap: anywhere; }
   .auf { margin: 0; padding-left: 18px; font-weight: 400; font-size: 14px; }
   body.ohneAuf .auf { display: none; }
+  /* 03.12.2026 (Jonas B.: «einfacher, direkter, klarer»): ohne Aufgaben ist jede Schicht eine Zeile; keine Knöpfe in den Karten, die Karte selbst ist der Knopf */
+  body.ohneAuf .zelle { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 7px 10px; }
+  body.ohneAuf .zelle .wer { text-align: right; }
+  body.ohneAuf .zelle .klein, body.ohneAuf .zelle .spez { flex-basis: 100%; }
+  .zelle.klick, .tkopf.klick { cursor: pointer; }
+  .zelle.klick:hover { border-color: var(--b); }
+  .planKnoepfe { display: inline-flex; gap: 8px; margin-left: auto; }
+  @media (max-width: 899px) { .tagbox.vorbei { display: none; } .planKnoepfe { order: 6; margin: 0; } }
   .abw { font-size: 14px; font-weight: 400; padding: 4px 2px; overflow-wrap: anywhere; }
   .abw b { font-weight: 600; }
   @media (min-width: 900px) {
@@ -103,7 +111,7 @@
     <button class="chip" id="chipModus" data-a="modus" hidden></button>
     <button class="chip" id="chipLg" data-a="lg" aria-label="Sprache / Language">EN</button>
     <button class="chip" id="chipName" data-a="name">Name wählen</button>
-    <button class="chip" data-a="laden" data-t="Aktualisieren">Aktualisieren</button>
+    <button class="chip" data-a="laden" aria-label="Aktualisieren" title="Aktualisieren">↻</button>
   </span>
 </div></header>
 <nav id="nav"></nav>
@@ -120,6 +128,7 @@
       <button class="pfeil" data-a="vor" id="btnVor" aria-label="Nächste Woche">›</button>
       <button class="chip" data-a="heute" id="btnHeute" data-t="Diese Woche">Diese Woche</button>
       <button class="chip" data-a="aufgaben" id="btnAuf" data-t="Aufgaben">Aufgaben</button>
+      <span class="planKnoepfe" id="planKnoepfe" hidden><button class="chip on" data-a="fehltagNeu" id="btnFehltag" data-t="+ Fehltag">+ Fehltag</button><button class="chip on" data-a="ersatzNeu" id="btnPerson" data-t="+ Person">+ Person</button></span>
     </div>
     <div class="woche" id="woche"></div>
   </section>
@@ -205,8 +214,9 @@ function aktuelleWoche() {
 /* ============================== Zeichnen ============================== */
 function zeichne() {
   if (!D) return;
-  document.body.classList.toggle('ohneAuf', merk('auf') === false);
-  $('btnAuf').classList.toggle('on', merk('auf') !== false);
+  document.body.classList.toggle('ohneAuf', merk('auf') !== true);
+  $('btnAuf').classList.toggle('on', merk('auf') === true);
+  $('planKnoepfe').hidden = !planung();
   $('chipModus').hidden = !D.kern;
   $('chipModus').textContent = MODUS === 'plan' ? tr('Planung') : tr('Team-Ansicht');
   $('chipLg').textContent = LG === 'en' ? 'DE' : 'EN';
@@ -214,15 +224,16 @@ function zeichne() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { e.textContent = tr(e.getAttribute('data-t')); });
   $('chipModus').classList.toggle('on', MODUS === 'plan');
   $('chipName').textContent = NAME || tr('Name wählen');
+  $('chipName').hidden = planung();
   var offenW = D.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
   var tabs = [['woche', tr('Woche')], ['wuensche', tr('Wünsche') + (planung() && offenW ? '<span class="zahl">' + offenW + '</span>' : '')]];
-  if (planung()) { tabs.push(['aenderungen', tr('Änderungen')]); tabs.push(['pensen', tr('Pensen')]); }
+  if (planung()) tabs.push(['aenderungen', tr('Änderungen')]);
   tabs.push(['links', tr('Infos')]);
   if (!tabs.some(function (t) { return t[0] === SCREEN; })) SCREEN = 'woche';
   $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === SCREEN ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
-  ['woche', 'wuensche', 'aenderungen', 'pensen', 'links'].forEach(function (s) { $('screen-' + s).classList.toggle('active', s === SCREEN); });
+  ['woche', 'wuensche', 'aenderungen', 'pensen', 'links'].forEach(function (s) { $('screen-' + s).classList.toggle('active', s === SCREEN || (s === 'pensen' && SCREEN === 'links' && planung())); });
   zWoche(); zWuensche(); zAenderungen(); zPensen(); zLinks();
-  $('fuss').textContent = 'Ops Tool ' + D.version + ' · ' + tr('Daten aus dem Sheet OPS PLANUNG') + (D.nutzer ? ' · ' + D.nutzer : '');
+  $('fuss').textContent = SCREEN === 'links' ? 'Ops Tool ' + D.version + (D.nutzer ? ' · ' + D.nutzer : '') : '';
 }
 
 function zWoche() {
@@ -250,12 +261,12 @@ function zWoche() {
   $('woche').style.gridTemplateRows = 'auto repeat(' + (D.schichten.length + 1) + ', auto)';
   $('woche').innerHTML = w.tage.map(function (t) {
     var z = '<div class="tagbox' + (t.d === D.heute ? ' heute' : '') + (t.d < D.heute ? ' vorbei' : '') + '">';
-    z += '<div class="tkopf"><span>' + tage()[wt(t.d)] + ' ' + kurz(t.d) + '</span>' + (planung() ? '<button class="mini" data-a="fehltagNeu" data-d="' + t.d + '">' + tr('+ Fehltag') + '</button>' : '') + '</div>';
+    z += '<div class="tkopf' + (planung() ? ' klick" data-a="fehltagNeu" data-d="' + t.d : '') + '"><span>' + tage()[wt(t.d)] + ' ' + kurz(t.d) + '</span></div>';
     D.schichten.forEach(function (sn) {
       var s = t.schichten.filter(function (x) { return x.s === sn; })[0] || { s: sn, wer: '', auf: [], spez: '', fehlt: '' };
       var offen = s.wer === 'OFFEN', mein = NAME && namen(s.wer).indexOf(NAME) >= 0;
-      z += '<div class="zelle' + (offen ? ' offen' : '') + (mein ? ' mein' : '') + '">';
-      z += '<div class="oben"><span class="lbl" style="margin:0">' + h(sn) + '</span>' + (planung() ? '<button class="mini" data-a="ersatzNeu" data-d="' + t.d + '" data-s="' + h(sn) + '" data-f="' + h(s.fehlt) + '">' + tr('+ Person') + '</button>' : '') + '</div>';
+      z += '<div class="zelle' + (offen ? ' offen' : '') + (mein ? ' mein' : '') + (planung() ? ' klick" data-a="ersatzNeu" data-d="' + t.d + '" data-s="' + h(sn) + '" data-f="' + h(s.fehlt) : '') + '">';
+      z += '<span class="lbl" style="margin:0">' + h(sn) + '</span>';
       z += '<div class="wer">' + (offen ? tr('Offen') : s.wer ? h(s.wer) : '<span class="leer">' + tr('nicht besetzt') + '</span>') + '</div>';
       if (s.fehlt) z += '<div class="muted klein">' + tr('fehlt: ') + h(s.fehlt) + '</div>';
       if (s.spez) z += '<div class="spez">' + h(s.spez) + '</div>';
@@ -418,7 +429,7 @@ document.addEventListener('click', function (ev) {
   else if (a === 'vor') { WI = Math.min(D.wochen.length - 1, WI + 1); zWoche(); }
   else if (a === 'heute') { WI = aktuelleWoche(); zWoche(); }
   else if (a === 'woche') { WI = Number(v); zWoche(); $('woche').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  else if (a === 'aufgaben') { merk('auf', merk('auf') === false); zeichne(); }
+  else if (a === 'aufgaben') { merk('auf', merk('auf') !== true); zeichne(); }
   else if (a === 'vergangen') { VERGANGEN = !VERGANGEN; zAenderungen(); }
   else if (a === 'fehltagNeu') fehltagDlg(b.getAttribute('data-d'));
   else if (a === 'ersatzNeu') ersatzDlg(b.getAttribute('data-d'), b.getAttribute('data-s'), b.getAttribute('data-f'));
