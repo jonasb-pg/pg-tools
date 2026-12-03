@@ -93,3 +93,5 @@ Jonas B. 03.12.2026: «Adminbereich, in dem ich ankreuzen kann ob Nur Reuse, Nur
 - Wer kein Admin ist, sieht «Neues Lot» und «Lot abschliessen» nicht mehr. Ohne offenes Lot steht ein Hinweis da.
 - Bei «Nur Reuse» fragt die Suche das Return Tool auch bei einer EAN ohne Treffer nicht an.
 - Tests: t_heilsarmee.js 57, t_heilsarmee_tabs.js 15, t_heilsarmee_daten.js 52, t_heilsarmee_ui.py 64, t_heilsarmee_reuse_ui.py 52.
+- Stand 03.12.2026 17:25: 1.6.0 im Apps-Script-Projekt gespeichert (Code.gs 35356 / 1495309219, Index.html 49477 / 3729845884, Editor = Repo). `setup` ausgeführt: Config-Zeilen ADMINS und SUCHE ergänzt.
+  Live weiterhin Bereitstellungs-Version 9 (1.4.1); 1.5.0 und 1.6.0 nur über den Test-Link, bis Jonas «Live» sagt.
