@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -25,7 +25,8 @@ const CONFIG_DEFAULTS = [
   ['RABATT_GEBRAUCHT', 0.75, 'Gebraucht: Rabatt auf den ungefähren Neupreis (0.75 = 75% Rabatt, Preis = 25% vom Neupreis)'],
   ['LOT_PREFIX', 'BRO-', 'Vorsilbe der Lot-ID'],
   /* 1.6.0 Adminbereich (Jonas B. 03.12.2026) */
-  ['ADMINS', 'jonas.b@pretty-good.ch', 'Wer den Adminbereich sieht (Mail-Adressen, Komma getrennt): Lots eröffnen und abschliessen, Daten einlesen, Suche einstellen'],
+  /* Jonas B. 03.12.2026: «Alle müssen Adminsachen machen können» → Standard «Alle». Mit Mail-Adressen lässt es sich später einschränken. */
+  ['ADMINS', 'Alle', 'Wer den Adminbereich sieht: «Alle» oder Mail-Adressen, Komma getrennt (Lots eröffnen und abschliessen, Daten einlesen, Suche einstellen)'],
   ['SUCHE', 'Alles', 'Was die Suche findet: Alles, Nur Retouren oder Nur Reuse (wird im Adminbereich gesetzt)'],
   ['KI_MODELL', 'claude-haiku-5-5', 'KI-Modell für Kategorien, die die Regeln nicht erkennen (nur mit Schlüssel ANTHROPIC_API_KEY)'],
 ];
@@ -107,7 +108,7 @@ function getConfig_() {
 /* ---------- Admin (1.6.0) ---------- */
 const SUCHE_WERTE = ['Alles', 'Nur Retouren', 'Nur Reuse'];
 function admins_() { return String(getConfig_().ADMINS || '').toLowerCase().split(/[,;\s]+/).filter(Boolean); }
-function istAdmin_() { const m = nutzer_().toLowerCase(); return !!m && admins_().indexOf(m) >= 0; }
+function istAdmin_() { const a = admins_(); if (!a.length || a.indexOf('alle') >= 0 || a.indexOf('*') >= 0) return true; const m = nutzer_().toLowerCase(); return !!m && a.indexOf(m) >= 0; }
 function nurAdmin_() { if (!istAdmin_()) throw new Error('Nur für Admins.'); }
 function sucheWert_() { const v = str_(getConfig_().SUCHE); return SUCHE_WERTE.indexOf(v) >= 0 ? v : 'Alles'; }
 /** Wert im Tab «Config» setzen (Zeile suchen, sonst anhängen). */

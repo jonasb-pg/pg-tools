@@ -102,7 +102,12 @@ eq(c.daten().vergeben, { 'PG-RU-13503': 'BRO-1/1 (BRO-1)' }, 'vergeben mit norma
 assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-RU-13503', bez: 'x', zustand: 'Gebraucht', ovp: 49.9 }), /\[doppelt\]/, 'Reuse doppelt, auch mit anderen Strichen'); n++;
 eq(blaetter['Stücke'].rows.length, 2, 'Einlesen und Aktualisieren haben «Stücke» nicht berührt'); eq(blaetter['Lots'].rows.length, 2, '«Lots» unverändert');
 
-// 1.6.0 Admin: Rechte und Sucheinstellung
+// 1.6.1: Standard «Alle» – jede Person ist Admin, auch ohne erkannte Mail
+MAIL = ''; ok(c.getBootstrap().admin === true, 'Standard Alle: ohne Mail Admin'); MAIL = 'tina@pretty-good.ch'; ok(c.getBootstrap().admin === true && c.sucheSetzen('Alles').suche === 'Alles', 'Standard Alle: alle dürfen');
+const adm = blaetter['Config'].rows.filter((r) => r[0] === 'ADMINS')[0]; eq(adm[1], 'Alle', 'Config ADMINS = Alle');
+adm[1] = ''; ok(c.getBootstrap().admin === true, 'leere Zeile: wie Alle');
+adm[1] = 'jonas.b@pretty-good.ch'; MAIL = 'Jonas.B@pretty-good.ch';
+// 1.6.0 Admin eingeschränkt: Rechte und Sucheinstellung
 let bt = c.getBootstrap();
 eq([bt.admin, bt.suche, bt.sheetUrl], [true, 'Alles', 'https://sheet'], 'Admin erkannt (Gross-/Kleinschreibung egal), Suche Standard Alles');
 eq(c.sucheSetzen('Nur Reuse'), { suche: 'Nur Reuse' }, 'Suche gesetzt');

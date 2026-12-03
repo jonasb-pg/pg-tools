@@ -95,3 +95,7 @@ Jonas B. 03.12.2026: «Adminbereich, in dem ich ankreuzen kann ob Nur Reuse, Nur
 - Tests: t_heilsarmee.js 57, t_heilsarmee_tabs.js 15, t_heilsarmee_daten.js 52, t_heilsarmee_ui.py 64, t_heilsarmee_reuse_ui.py 52.
 - Stand 03.12.2026 17:25: 1.6.0 im Apps-Script-Projekt gespeichert (Code.gs 35356 / 1495309219, Index.html 49477 / 3729845884, Editor = Repo). `setup` ausgeführt: Config-Zeilen ADMINS und SUCHE ergänzt.
   Live weiterhin Bereitstellungs-Version 9 (1.4.1); 1.5.0 und 1.6.0 nur über den Test-Link, bis Jonas «Live» sagt.
+
+## 1.6.1 Adminbereich für alle (03.12.2026)
+Jonas B. 03.12.2026: «Alle müssen Adminsachen machen können.» Config `ADMINS` steht neu auf «Alle» (Standard im Code und im Sheet): jede Person sieht den Adminbereich.
+Wer später einschränken will, trägt statt «Alle» Mail-Adressen ein. Im Script-Projekt gespeichert 17:40 (Code.gs 35581 / 699945535, Editor = Repo). Live weiterhin Version 9.
