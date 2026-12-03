@@ -117,6 +117,7 @@
   .plusz { display: flex; gap: 12px; flex-wrap: wrap; }
   .neuT { display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--grey); border-radius: var(--r); padding: 10px; }
   .neuT .reihe { justify-content: space-between; }
+  .set .z.aus { opacity: .5; }
   .plusp { border: 0; background: none; text-align: left; padding: 2px 2px; font-size: 13px; color: var(--mute); cursor: pointer; font-weight: 700; }
   .plusp:hover { color: var(--fg); text-decoration: underline; }
   th.gross2 { font-size: 16px !important; letter-spacing: .04em; }
@@ -270,7 +271,7 @@ function zelle(d, oid) {
 function woArbeitet(n, d) { for (var i = 0; i < S.orte.length; i++) if (zelle(d, S.orte[i].id).wer.some(function (x) { return x.n === n; })) return S.orte[i].id; return ''; }
 function faellig(t, d) {
   if (t.art === 'einmal') return !!t.d && t.d <= d && (t.bis || t.d) >= d;
-  if (wt(d) !== t.wt) return false;
+  if (t.aus || wt(d) !== t.wt) return false;
   if (t.art === 'zwei') return kw(d) % 2 === 0;
   if (t.art === 'monat') return dat(d).getDate() <= 7;
   return true;
@@ -295,7 +296,7 @@ function zeichne() {
   }
   document.body.classList.toggle('ohneAuf', !AUF);
   var offenW = S.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
-  var tabs = kern() ? [['woche', 'Woche'], ['park', 'Parkplatz'], ['wunsch', 'Wünsche' + (offenW ? '<span class="zahl">' + offenW + '</span>' : '')], ['set', 'Einstellungen']]
+  var tabs = kern() ? [['woche', 'Woche'], ['park', 'Tasks'], ['wunsch', 'Wünsche' + (offenW ? '<span class="zahl">' + offenW + '</span>' : '')], ['set', 'Einstellungen']]
     : [['heute', 'Heute'], ['kal', 'Kalender'], ['wunsch', 'Wünsche'], ['infos', 'Infos']];
   if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = tabs[0][0];
   $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === TAB ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
@@ -373,9 +374,12 @@ function zKal() {
 }
 
 function zPark() {
-  var ohne = S.todos.filter(function (t) { return !t.own && t.art === 'einmal' && !t.d; });
+  var ohne = S.todos.filter(function (t) { return !t.own && t.art === 'einmal' && !t.d; }), wied = S.todos.filter(function (t) { return !t.own && t.art !== 'einmal'; }).sort(function (a, b) { return (a.aus ? 1 : 0) - (b.aus ? 1 : 0); });
+  function tsel(t, f, l, leer) { return '<select data-t="' + t.id + '" data-f="' + f + '" aria-label="' + f + '">' + opt(l, String(t[f]), leer) + '</select>'; }
   return '<h2>Parkplatz</h2><div class="reihe"><input type="text" id="kT" maxlength="80" placeholder="Neues To-do" aria-label="Neues To-do" class="ein"><button class="chip on" data-a="parkNeu">Dazu</button></div><div class="liste">' +
-    (ohne.length ? ohne.map(function (t) { return '<div class="item park"><span><b>' + h(t.text) + '</b></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" class="ein kl"><select id="pp' + t.id + '" aria-label="Person" class="ein kl">' + opt(aktive(), '', 'Person') + '</select><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') + '</div>';
+    (ohne.length ? ohne.map(function (t) { return '<div class="item park"><span><b>' + h(t.text) + '</b></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" class="ein kl"><select id="pp' + t.id + '" aria-label="Person" class="ein kl">' + opt(aktive(), '', 'Person') + '</select><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') + '</div>' +
+    '<h2 style="margin-top:12px">Wiederkehrend</h2><div class="set">' + wied.map(function (t) { return '<div class="z' + (t.aus ? ' aus' : '') + '"><input type="text" data-t="' + t.id + '" data-f="text" value="' + h(t.text) + '" aria-label="Was">' + tsel(t, 'art', [['woche', RHY.woche], ['zwei', RHY.zwei], ['monat', RHY.monat]]) + tsel(t, 'wt', TAGE.map(function (x, i) { return [String(i), x]; })) + tsel(t, 'ort', S.orte.map(function (o) { return [o.id, o.name]; })) + tsel(t, 'person', aktive(), 'Zuteilen') +
+      '<label class="hk"><input type="checkbox" data-t="' + t.id + '" data-f="sp"' + (t.sp ? ' checked' : '') + '> Spezial</label><label class="hk"><input type="checkbox" data-t="' + t.id + '" data-f="an"' + (t.aus ? '' : ' checked') + '> Aktiv</label><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') + '</div><div><button class="chip on" data-a="taskNeu">+ Task</button></div>';
 }
 
 function zWunsch() {
@@ -406,14 +410,11 @@ function feld(k, i, f, v, typ, ph) { return '<input type="' + (typ || 'text') + 
 function haken(k, i, f, v, text) { return '<label class="hk"><input type="checkbox" id="e-' + k + '-' + i + '-' + f + '" data-k="' + k + '" data-i="' + i + '" data-f="' + f + '"' + (v ? ' checked' : '') + '> ' + text + '</label>'; }
 function weg(k, i) { return '<button class="chip" data-a="setLoe" data-k="' + k + '" data-i="' + i + '">Löschen</button>'; }
 function zSet() {
-  var o = window._offen || 'std';
+  var o = window._offen && window._offen !== 'tasks' ? window._offen : 'std';
   function blk(id, titel, inhalt) { return '<details class="set"' + (o === id ? ' open' : '') + ' data-id="' + id + '"><summary>' + titel + '</summary><div>' + inhalt + '</div></details>'; }
   var leser = function (x) { var l = aktive().filter(function (n) { return S.erledigt['n|' + x.id + '|' + n]; }); return '<span class="muted klein">Gelesen: ' + (l.length ? h(l.join(', ')) : '–') + ' (' + l.length + '/' + aktive().length + ')</span>'; };
-  var wied = S.todos.filter(function (t) { return !t.own && t.art !== 'einmal'; });
-  function tsel(t, f, l, leer) { return '<select data-t="' + t.id + '" data-f="' + f + '" aria-label="' + f + '">' + opt(l, String(t[f]), leer) + '</select>'; }
   return blk('std', 'Standardwoche', '<div class="scroll"><table class="std"><tr><th>Standort</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
       S.orte.map(function (s) { return '<tr><th>' + h(s.name) + '</th>' + TAGE.map(function (t, i) { var w = (S.std[s.id] && S.std[s.id][i]) || []; return '<td><button data-a="std" data-o="' + s.id + '" data-i="' + i + '">' + (w.length ? h(w.join(', ')) : '<span class="muted">–</span>') + '</button></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>') +
-    blk('tasks', 'Tasks', wied.map(function (t) { return '<div class="z"><input type="text" data-t="' + t.id + '" data-f="text" value="' + h(t.text) + '" aria-label="Was">' + tsel(t, 'art', [['woche', RHY.woche], ['zwei', RHY.zwei], ['monat', RHY.monat]]) + tsel(t, 'wt', TAGE.map(function (x, i) { return [String(i), x]; })) + tsel(t, 'ort', S.orte.map(function (o) { return [o.id, o.name]; })) + tsel(t, 'person', aktive(), 'Zuteilen') + '<label class="hk"><input type="checkbox" data-t="' + t.id + '" data-f="sp"' + (t.sp ? ' checked' : '') + '> Spezial</label><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') + '<div><button class="chip on" data-a="taskNeu">+ Task</button></div>') +
     blk('news', 'Neue Infos', S.news.map(function (x, i) { return '<div class="z">' + feld('news', i, 'text', x.text, 'text', 'Info') + leser(x) + weg('news', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="news">+ Info</button></div>') +
     blk('orte', 'Standorte', S.orte.map(function (x, i) { return '<div class="z">' + feld('orte', i, 'name', x.name, 'text', 'Name') + feld('orte', i, 'auf', x.auf.join(', '), 'text', 'Aufgaben, die immer dazugehören (mit Komma)') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="orte">+ Standort</button></div>') +
     blk('personen', 'Personen', S.personen.map(function (p, i) { return '<div class="z">' + feld('personen', i, 'name', p.name, 'text', 'Name') + haken('personen', i, 'aktiv', p.aktiv, 'Aktiv') + '<select data-k="personen" data-i="' + i + '" data-f="typ" aria-label="Fix oder Pool">' + opt([['fix', 'Fix'], ['pool', 'Pool']], p.typ || 'fix') + '</select>' + feld('personen', i, 'vertrag', p.vertrag, 'url', 'Link Arbeitsvertrag') + feld('personen', i, 'lohn', p.lohn, 'url', 'Link Lohnabrechnungen') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="personen">+ Person</button></div>') +
@@ -559,7 +560,7 @@ document.addEventListener('change', function (ev) {
   if (e.id === 'pH' && DZ) { setzeBasis(DZ.d, DZ.o, basis(DZ.d, DZ.o).map(function (x) { return x.n === DZ.n ? { n: x.n, halb: e.value === 'h' } : x; })); merken(); zeichne(); return; }
   if (e.id === 'eMail') { S.mail = e.value.trim(); merken(); return; }
   if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = 1; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
-  if (e.getAttribute('data-t')) { S.todos.forEach(function (t) { if (String(t.id) === e.getAttribute('data-t')) { var f = e.getAttribute('data-f'); t[f] = f === 'sp' ? e.checked : f === 'wt' ? Number(e.value) : e.value.trim(); } }); window._offen = 'tasks'; merken(); zeichne(); return; }
+  if (e.getAttribute('data-t')) { S.todos.forEach(function (t) { if (String(t.id) === e.getAttribute('data-t')) { var f = e.getAttribute('data-f'); if (f === 'an') t.aus = !e.checked; else t[f] = f === 'sp' ? e.checked : f === 'wt' ? Number(e.value) : e.value.trim(); } }); window._offen = 'tasks'; merken(); zeichne(); return; }
   var k = e.getAttribute('data-k'); if (!k) return;
   var i = Number(e.getAttribute('data-i')), f = e.getAttribute('data-f'), alt = S[k][i][f];
   var neu = e.type === 'checkbox' ? e.checked : f === 'auf' ? e.value.split(',').map(function (x) { return x.trim(); }).filter(String) : e.value.trim();
