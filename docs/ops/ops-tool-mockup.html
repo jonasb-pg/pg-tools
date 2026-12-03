@@ -65,7 +65,8 @@
   .extra label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
   .extra input { width: 18px; height: 18px; accent-color: var(--fg); flex: none; margin-top: 1px; }
   .extra .zu { text-decoration: line-through; color: var(--mute); }
-  .card.schicht { background: var(--pink); } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
+  .card.schicht { background: var(--pink); }
+  .card.neu .extra { font-size: 16px; gap: 8px; } .card.neu .extra input { width: 22px; height: 22px; } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
   .kal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .ktag { border: 1.5px solid var(--grey); border-radius: var(--r); padding: 8px 10px; min-height: 84px; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
   .ktag .kd { font-weight: 900; font-size: 14px; }
@@ -326,8 +327,8 @@ function zHeute() {
     var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
     function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
     // Meine Schicht: heute oder die nächste
-    var karte = '<div class="card schicht">' + (S.news.length ? '<h3>Neue Infos</h3><div class="extra" style="margin-bottom:16px">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div>' : '') +
-      '<h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
+    var news = S.news.length ? '<div class="card neu"><h3>Neue Infos</h3><div class="extra">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div></div>' : '';
+    var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
     if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
     else me.filter(function (m) { return m.d === erste; }).forEach(function (m) {
       var mit = m.c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; }), halb = (m.c.wer.filter(function (x) { return x.n === NAME; })[0] || {}).halb;
@@ -341,7 +342,7 @@ function zHeute() {
     var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
       '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" style="flex:1;min-width:0;height:40px;border:2px solid var(--fg);border-radius:4px;padding:0 10px"><button class="chip on" data-a="meinNeu">Dazu</button></div>' +
       '</div>';
-    z += '<div class="zwei">' + karte + '<div class="f">' + meins + '</div></div>';
+    z += news + '<div class="zwei">' + karte + '<div class="f">' + meins + '</div></div>';
   return z;
 }
 
