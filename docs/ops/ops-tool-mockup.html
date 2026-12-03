@@ -244,7 +244,7 @@ function aktive() { return S.personen.filter(function (p) { return p.aktiv; }).m
 var EN = { 'Heute': 'Today', 'Stunden': 'Hours', 'Stunden erfassen': 'Log hours', 'Bis': 'To', 'Pause (Min.)': 'Break (min)', 'Eintragen': 'Add', 'Bearbeiten': 'Edit', 'Monatstotal': 'Month total', 'Wirklich löschen?': 'Really delete?', 'Bitte Von und Bis eintragen.': 'Please enter from and to.', 'Total': 'Total', 'Lohn ausbezahlt': 'Salary paid', 'Lohn ausbezahlt: Monat sperren': 'Salary paid: lock month', 'Monat wieder öffnen': 'Reopen month', 'Dieser Monat ist abgeschlossen. Der Lohn ist ausbezahlt.': 'This month is closed. The salary has been paid.', 'Noch nichts erfasst.': 'Nothing logged yet.', 'Bitte Datum, Von und Bis eintragen.': 'Please enter date, from and to.', 'Das Datum liegt in der Zukunft.': 'The date is in the future.', 'Die Pause ist länger als die Arbeitszeit.': 'The break is longer than the working time.', 'Für diese Zeit ist schon etwas erfasst.': 'Something is already logged for this time.', 'Kalender': 'Calendar', 'Woche': 'Week', 'Abwesenheit': 'Absence', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
   '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', '+ Person': '+ Person', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?', 'Spezial': 'Special',
   'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
-  'Noch nichts notiert.': 'Nothing noted yet.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.', 'Noch keine Links hinterlegt.': 'No links yet.', 'Neues To-do für mich': 'New to-do for me',
+  'Noch nichts notiert.': 'Nothing noted yet.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.', 'Noch keine Links hinterlegt.': 'No links yet.', 'Neue Aufgabe für mich': 'New to-do for me',
   'Abwesenheit melden': 'Report absence', 'Art': 'Type', 'Von': 'From', 'Bis (leer = 1 Tag)': 'To (empty = 1 day)', 'Bemerkung': 'Note', 'Senden': 'Send', 'Meine Abwesenheiten': 'My absences',
   'Noch keine Abwesenheiten.': 'No absences yet.', 'Zurückziehen': 'Withdraw', 'Frei': 'Day off', 'Ferien': 'Holiday', 'Angenommen': 'Accepted', 'Abgelehnt': 'Declined', 'Anzeigen': 'Show', 'Offene Abwesenheiten': 'Open absences',
   'Annehmen': 'Accept', 'Ablehnen': 'Decline', 'Entschieden': 'Decided', 'Keine offenen Abwesenheiten.': 'No open absences.', 'To-do eintragen': 'Add to-do', 'Wiederkehrend': 'Recurring', 'Einplanen': 'Schedule', 'Löschen': 'Delete',
@@ -373,14 +373,12 @@ function zHeute() {
     var c = zelle(erste, wo), ich = c.wer.filter(function (x) { return x.n === NAME; })[0], mit = c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; });
     var sp = spezial(wo, erste), a = aufgaben(NAME, erste);
     karte += '<div class="gross">' + lang(erste) + ' · ' + h(ort(wo)) + '</div><div class="klein">' + h(schicht(ich.s)) + '</div>' + (ich.halb || mit.length ? '<div>' + (ich.halb ? 'halber Tag' : '') + (ich.halb && mit.length ? ' · ' : '') + (mit.length ? 'mit ' + h(mit.join(', ')) : '') + '</div>' : '') +
-      (sp.length ? '<div class="extra" style="margin-top:10px">' + sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, erste)) + '</span>'; }).join('') + '</div>' : '') +
-      '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (a.length ? a.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>';
+      (sp.length ? '<div class="extra" style="margin-top:10px">' + sp.map(function (x) { return '<span class="sp">' + h(x.text) + ' · ' + h(wessen(x, erste)) + '</span>'; }).join('') + '</div>' : '');
   }
-  karte += '</div>';
-  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
-  var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
-    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" class="ein"><button class="chip on" data-a="meinNeu">Dazu</button></div></div>';
-  return z + '<div class="zwei">' + karte + '<div class="f">' + meins + '</div></div>';
+  var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; }), auf = erste ? aufgaben(NAME, erste).filter(function (t) { return !t.own; }) : [];
+  karte += '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (auf.length || eig.length ? auf.map(function (t) { return hak(t.id + '|' + erste, t.text); }).join('') + eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="Aufgabe löschen">×</button>'); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>' +
+    '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neue Aufgabe für mich" aria-label="Neue Aufgabe für mich" class="ein"><button class="chip on" data-a="meinNeu">Dazu</button></div></div>';
+  return z + karte;
 }
 /* Team: Kalender der Person, sechs Wochen */
 function zKal() {
