@@ -201,6 +201,16 @@ MAIL = 'team@beispiel.ch';
 eq(c.start('').wissen.map((i) => i.titel), ['Türcode HQ', 'WLAN'], 'Team sieht keine Kernteam-Infos');
 MAIL = 'chef@beispiel.ch';
 
+// Englisch: Meldungen in der gewählten Sprache, Daten im Sheet bleiben deutsch
+r = c.fehltagSpeichern({ person: 'Dora', von: '2026-12-21', bis: '2027-12-21', grund: 'Frei' }, false, '', 'en');
+ok(/The absence lasts 366 days .* Save anyway\?/.test(r.frage), 'EN: Rückfrage ' + r.frage);
+wirft(() => c.ersatzSpeichern({ datum: '2026-12-05', schicht: 'HQ', person: 'Eva' }, false, '', 'en'), 'is a weekend', 'EN: Fehler');
+r = c.fehltagSpeichern({ person: 'Dora', von: '2026-12-21', grund: 'Frei' }, false, '', 'en');
+ok(r.meldung === 'Absence saved. Now open: 21.12. Logistik.', 'EN: Meldung ' + r.meldung);
+r = c.aenderungLoeschen('fehltag', AEND.findIndex((x) => x[0] === 'Dora' && +x[1] === +D(2026, 12, 21)) + 1, { person: 'Dora', von: '2026-12-21' }, '', 'en');
+ok(r.meldung === 'Entry deleted.', 'EN: gelöscht');
+wirft(() => c.fehltagSpeichern({ person: 'Zora', von: '2026-12-07' }, false, ''), 'Bitte eine Person wählen', 'ohne Sprache wieder deutsch');
+
 // Log
 const lg = tabs['TOOL LOG'].rows.slice(1).map((x) => x[2]);
 ok(lg.indexOf('Fehltag eingetragen') >= 0 && lg.indexOf('Fehltag gelöscht') >= 0 && lg.indexOf('Wunsch angenommen') >= 0 && lg.indexOf('Wunsch gesendet') >= 0, 'Log geführt (' + lg.length + ' Einträge)');

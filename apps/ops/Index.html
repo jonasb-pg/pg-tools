@@ -46,6 +46,7 @@
   .wkopf .titel { font-size: 22px; font-weight: 900; margin-right: 8px; }
   .wkopf .pfeil { width: 44px; height: 44px; border: 2px solid var(--b); border-radius: 50%; background: #fff; font-size: 20px; cursor: pointer; }
   .wkopf .pfeil:disabled { opacity: .3; pointer-events: none; }
+  @media (max-width: 899px) { .wkopf .titel { font-size: 17px; flex: 1; min-width: 0; margin: 0; text-align: center; } .wkopf .pfeil { flex: none; } .wkopf .chip { order: 5; } }
   /* Kalender: schmal = Tage untereinander, breit = Raster mit ausgerichteten Schichten */
   .woche { display: flex; flex-direction: column; gap: 16px; }
   .tagbox { display: flex; flex-direction: column; gap: 8px; }
@@ -100,8 +101,9 @@
   <span class="t">Ops Tool</span>
   <span class="rechts">
     <button class="chip" id="chipModus" data-a="modus" hidden></button>
+    <button class="chip" id="chipLg" data-a="lg" aria-label="Sprache / Language">EN</button>
     <button class="chip" id="chipName" data-a="name">Name wählen</button>
-    <button class="chip" data-a="laden" title="Neu laden">Aktualisieren</button>
+    <button class="chip" data-a="laden" data-t="Aktualisieren">Aktualisieren</button>
   </span>
 </div></header>
 <nav id="nav"></nav>
@@ -116,8 +118,8 @@
       <button class="pfeil" data-a="zurueck" id="btnZurueck" aria-label="Vorherige Woche">‹</button>
       <span class="titel" id="wTitel"></span>
       <button class="pfeil" data-a="vor" id="btnVor" aria-label="Nächste Woche">›</button>
-      <button class="chip" data-a="heute" id="btnHeute">Diese Woche</button>
-      <button class="chip" data-a="aufgaben" id="btnAuf">Aufgaben</button>
+      <button class="chip" data-a="heute" id="btnHeute" data-t="Diese Woche">Diese Woche</button>
+      <button class="chip" data-a="aufgaben" id="btnAuf" data-t="Aufgaben">Aufgaben</button>
     </div>
     <div class="woche" id="woche"></div>
   </section>
@@ -135,7 +137,11 @@
 <script>
 /* ============================== Grundlagen ============================== */
 var D = null, WI = 0, SCREEN = 'woche', MODUS = 'team', NAME = '', VERGANGEN = false, OFFENE_FRAGE = null;
-var TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+var TAGE_DE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], TAGE_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+var LG = 'de', EN = {"Name wählen": "Choose name", "Aktualisieren": "Refresh", "Diese Woche": "This week", "Aufgaben": "Tasks", "Lädt …": "Loading …", "Dauert länger als sonst. Bitte warten, nicht neu laden …": "Taking longer than usual. Please wait, do not reload …", "Speichert …": "Saving …", "Gespeichert.": "Saved.", "Planung": "Planning", "Team-Ansicht": "Team view", "Woche": "Week", "Wünsche": "Requests", "Änderungen": "Changes", "Pensen": "Workload", "Infos": "Info", "Daten aus dem Sheet OPS PLANUNG": "Data from the sheet OPS PLANUNG", "Neue Infos": "News", " offene Schicht": " open shift", " offene Schichten": " open shifts", " ab heute:": " from today:", " und {0} weitere": " and {0} more", "Meine nächsten Schichten, ": "My next shifts, ", "In den nächsten Wochen ist nichts geplant.": "Nothing planned in the coming weeks.", "Kein Plan gefunden": "No plan found", "KW ": "Week ", " (diese Woche)": " (this week)", " bis ": " to ", "+ Fehltag": "+ Absence", "+ Person": "+ Person", "Offen": "Open", "nicht besetzt": "not staffed", "fehlt: ": "absent: ", "Abwesend:": "Absent:", "Offene Wünsche": "Open requests", "Keine offenen Wünsche.": "No open requests.", " (halber Tag)": " (half day)", "Betrifft: ": "Affects: ", "Betrifft keine geplante Schicht.": "Affects no planned shift.", " · gesendet ": " · sent ", "Annehmen": "Approve", "Ablehnen": "Decline", "Entschieden": "Decided", "Wähle zuerst deinen Namen. Dann kannst du Freitage und Ferien wünschen.": "Choose your name first. Then you can request days off and holidays.", "Frei oder Ferien wünschen": "Request a day off or holiday", "Was": "What", "Von": "From", "Bis (leer = 1 Tag)": "To (empty = 1 day)", "Nur ein halber Tag": "Half day only", "Bemerkung (freiwillig)": "Note (optional)", "Wunsch senden": "Send request", "Ein Wunsch ist noch keine Zusage. Das Kernteam entscheidet und du siehst die Antwort hier.": "A request is not yet approved. The core team decides and you will see the answer here.", "Meine Wünsche": "My requests", "Antwort: ": "Answer: ", "Zurückziehen": "Withdraw", "Noch keine Wünsche.": "No requests yet.", "Fehltag eintragen": "Add absence", "Ersatz oder Zusatz eintragen": "Add cover or extra person", "Vergangene zeigen": "Show past", "Fehltage": "Absences", "Löschen": "Delete", "Keine Fehltage ab heute.": "No absences from today.", "Ersatz und Zusatz": "Cover and extra", "Keine Einträge ab heute.": "No entries from today.", "Pensen: geplant und effektiv": "Workload: planned and actual", "Aus dem Tab STAMMDATEN. Links die Standardwoche in Tagen, rechts die effektiven FTE pro Woche.": "From the tab STAMMDATEN. Left the standard week in days, right the actual FTE per week.", "Gut zu wissen": "Good to know", "Kernteam": "Core team", "Anzeigen": "Show", "Verbergen": "Hide", "Noch keine Infos erfasst.": "No info yet.", "Türcode, WLAN und Ähnliches trägst du im Sheet OPS PLANUNG ein, Tab INFOS: Titel, Inhalt, «Ja» für verdeckt zeigen, «Alle» oder «Kernteam».": "Enter door code, Wi-Fi and similar in the sheet OPS PLANUNG, tab INFOS: title, content, «Ja» to show hidden, «Alle» or «Kernteam».", "Wichtige Dokumente": "Important documents", "Noch keine Links erfasst.": "No links yet.", "Links pflegst du im Sheet OPS PLANUNG, Tab LINKS: Titel, Link, Beschreibung und «Alle» oder «Kernteam».": "Maintain links in the sheet OPS PLANUNG, tab LINKS: title, link, description and «Alle» or «Kernteam».", "Sheet öffnen": "Open sheet", "Ja, eintragen": "Yes, save", "Nein, anpassen": "No, change", "Wer bist du?": "Who are you?", "Dein Name bleibt auf diesem Gerät gespeichert. Der Kalender markiert deine Schichten grün.": "Your name stays saved on this device. The calendar marks your shifts in green.", "Kein Name": "No name", "Schliessen": "Close", "Person": "Person", "Bitte wählen": "Please choose", "Grund": "Reason", "Halber Tag": "Half day", "Eintragen": "Save", "Abbrechen": "Cancel", "Datum": "Date", "Schicht": "Shift", "Bemerkung": "Note", "Zusatz": "Extra", "Bitte prüfen": "Please check", "Eintrag löschen?": "Delete entry?", "Ja, löschen": "Yes, delete", "Wunsch annehmen?": "Approve request?", "Wunsch ablehnen?": "Decline request?", "Der Wunsch wird als Fehltag eingetragen. Standardschichten von {0} in dieser Zeit werden offen.": "The request is saved as an absence. Standard shifts of {0} in this period become open.", "Antwort an {0} (freiwillig)": "Answer to {0} (optional)", "Frei": "Day off", "Ferien": "Holiday", "Krank": "Sick", "Anderer Tag": "Other day", "Angenommen": "Approved", "Abgelehnt": "Declined", "Zurückgezogen": "Withdrawn", "Ersatz für {0}": "Cover for {0}"};
+function tr(k) { return LG === 'en' && EN[k] != null ? EN[k] : k; }
+function tr1(k, x) { return tr(k).replace('{0}', x); }
+function tage() { return LG === 'en' ? TAGE_EN : TAGE_DE; }
 var GRUENDE = ['Frei', 'Ferien', 'Krank', 'Anderer Tag'];
 function $(id) { return document.getElementById(id); }
 function h(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -143,19 +149,19 @@ function merk(k, v) { try { if (v === undefined) return JSON.parse(localStorage.
 function dat(iso) { var p = String(iso).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12); }
 function wt(iso) { return (dat(iso).getDay() + 6) % 7; }
 function kurz(iso) { var p = String(iso).split('-'); return p[2] + '.' + p[1] + '.'; }
-function lang(iso) { return TAGE[wt(iso)].slice(0, 2) + ' ' + kurz(iso); }
-function spanne(von, bis) { return von === bis || !bis ? lang(von) : lang(von) + ' bis ' + lang(bis); }
+function lang(iso) { return tage()[wt(iso)].slice(0, LG === 'en' ? 3 : 2) + ' ' + kurz(iso); }
+function spanne(von, bis) { return von === bis || !bis ? lang(von) : lang(von) + tr(' bis ') + lang(bis); }
 function namen(wer) { return String(wer || '').split(',').map(function (x) { return x.replace(/\s*\(0\.5\)\s*$/, '').trim(); }).filter(String); }
 function planung() { return D && D.kern && MODUS === 'plan'; }
 function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 5000); }
-function busy(an, text) { $('busy').textContent = text || 'Lädt …'; $('busy').style.display = an ? 'flex' : 'none'; }
+function busy(an, text) { $('busy').textContent = text || tr('Lädt …'); $('busy').style.display = an ? 'flex' : 'none'; }
 
 /** Serveraufruf. Bei Lesefehlern ein zweiter Versuch; Schreiben wird nie von selbst wiederholt. */
 function ruf(fn, args, ok, opt) {
   opt = opt || {};
   var fertig = false, versuch = 0;
   busy(true, opt.text);
-  var warte = setTimeout(function () { if (!fertig) busy(true, 'Dauert länger als sonst. Bitte warten, nicht neu laden …'); }, 12000);
+  var warte = setTimeout(function () { if (!fertig) busy(true, tr('Dauert länger als sonst. Bitte warten, nicht neu laden …')); }, 12000);
   function los() {
     versuch++;
     var r = google.script.run.withSuccessHandler(function (res) {
@@ -168,7 +174,7 @@ function ruf(fn, args, ok, opt) {
       var t = String(e && e.message ? e.message : e).replace(/^Error:\s*/, '');
       if (opt.fehler) opt.fehler(t); else fehlerOben(t);
     });
-    r[fn].apply(r, args);
+    r[fn].apply(r, args.concat([LG]));
   }
   los();
 }
@@ -202,58 +208,61 @@ function zeichne() {
   document.body.classList.toggle('ohneAuf', merk('auf') === false);
   $('btnAuf').classList.toggle('on', merk('auf') !== false);
   $('chipModus').hidden = !D.kern;
-  $('chipModus').textContent = MODUS === 'plan' ? 'Planung' : 'Team-Ansicht';
+  $('chipModus').textContent = MODUS === 'plan' ? tr('Planung') : tr('Team-Ansicht');
+  $('chipLg').textContent = LG === 'en' ? 'DE' : 'EN';
+  document.documentElement.lang = LG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) { e.textContent = tr(e.getAttribute('data-t')); });
   $('chipModus').classList.toggle('on', MODUS === 'plan');
-  $('chipName').textContent = NAME || 'Name wählen';
+  $('chipName').textContent = NAME || tr('Name wählen');
   var offenW = D.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
-  var tabs = [['woche', 'Woche'], ['wuensche', 'Wünsche' + (planung() && offenW ? '<span class="zahl">' + offenW + '</span>' : '')]];
-  if (planung()) { tabs.push(['aenderungen', 'Änderungen']); tabs.push(['pensen', 'Pensen']); }
-  tabs.push(['links', 'Infos']);
+  var tabs = [['woche', tr('Woche')], ['wuensche', tr('Wünsche') + (planung() && offenW ? '<span class="zahl">' + offenW + '</span>' : '')]];
+  if (planung()) { tabs.push(['aenderungen', tr('Änderungen')]); tabs.push(['pensen', tr('Pensen')]); }
+  tabs.push(['links', tr('Infos')]);
   if (!tabs.some(function (t) { return t[0] === SCREEN; })) SCREEN = 'woche';
   $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === SCREEN ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
   ['woche', 'wuensche', 'aenderungen', 'pensen', 'links'].forEach(function (s) { $('screen-' + s).classList.toggle('active', s === SCREEN); });
   zWoche(); zWuensche(); zAenderungen(); zPensen(); zLinks();
-  $('fuss').textContent = 'Ops Tool ' + D.version + ' · Daten aus dem Sheet OPS PLANUNG' + (D.nutzer ? ' · ' + D.nutzer : '');
+  $('fuss').textContent = 'Ops Tool ' + D.version + ' · ' + tr('Daten aus dem Sheet OPS PLANUNG') + (D.nutzer ? ' · ' + D.nutzer : '');
 }
 
 function zWoche() {
   var w = D.wochen[WI];
   $('infos').hidden = !D.infos.length;
-  $('infos').innerHTML = '<span class="lbl">Neue Infos</span>' + D.infos.map(h).join('<br>');
+  $('infos').innerHTML = '<span class="lbl">' + tr('Neue Infos') + '</span>' + D.infos.map(h).join('<br>');
   // Offene Schichten ab heute (nur Planung)
   var offen = [];
   D.wochen.forEach(function (wo, i) { wo.tage.forEach(function (t) { if (t.d >= D.heute) t.schichten.forEach(function (s) { if (s.wer === 'OFFEN') offen.push({ i: i, d: t.d, s: s.s }); }); }); });
   $('offenHinweis').hidden = !(planung() && offen.length);
   if (planung() && offen.length) {
-    $('offenHinweis').innerHTML = '<b>' + offen.length + (offen.length === 1 ? ' offene Schicht' : ' offene Schichten') + ' ab heute:</b> ' +
-      offen.slice(0, 12).map(function (o) { return '<button class="link" data-a="woche" data-v="' + o.i + '">' + h(lang(o.d) + ' ' + o.s) + '</button>'; }).join(', ') + (offen.length > 12 ? ' und ' + (offen.length - 12) + ' weitere' : '');
+    $('offenHinweis').innerHTML = '<b>' + offen.length + (offen.length === 1 ? tr(' offene Schicht') : tr(' offene Schichten')) + tr(' ab heute:') + '</b> ' +
+      offen.slice(0, 12).map(function (o) { return '<button class="link" data-a="woche" data-v="' + o.i + '">' + h(lang(o.d) + ' ' + o.s) + '</button>'; }).join(', ') + (offen.length > 12 ? tr1(' und {0} weitere', offen.length - 12) : '');
   }
   // Meine nächsten Schichten (Team-Ansicht mit Name)
   var meine = [];
   if (NAME && !planung()) D.wochen.forEach(function (wo) { wo.tage.forEach(function (t) { if (t.d >= D.heute) t.schichten.forEach(function (s) { if (namen(s.wer).indexOf(NAME) >= 0) meine.push(lang(t.d) + ' ' + s.s + (s.spez ? ' (' + s.spez + ')' : '')); }); }); });
   $('meine').hidden = !(NAME && !planung());
-  if (NAME && !planung()) $('meine').innerHTML = '<span class="lbl">Meine nächsten Schichten, ' + h(NAME) + '</span>' + (meine.length ? meine.slice(0, 6).map(h).join('<br>') : '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>');
-  if (!w) { $('wTitel').textContent = 'Kein Plan gefunden'; $('woche').innerHTML = ''; return; }
+  if (NAME && !planung()) $('meine').innerHTML = '<span class="lbl">' + tr('Meine nächsten Schichten, ') + h(NAME) + '</span>' + (meine.length ? meine.slice(0, 6).map(h).join('<br>') : '<span class="muted">' + tr('In den nächsten Wochen ist nichts geplant.') + '</span>');
+  if (!w) { $('wTitel').textContent = tr('Kein Plan gefunden'); $('woche').innerHTML = ''; return; }
   var diese = w.tage.some(function (t) { return t.d === D.heute; }) || WI === aktuelleWoche();
-  $('wTitel').textContent = 'KW ' + w.kw + (diese ? ' (diese Woche)' : '') + ' · ' + kurz(w.tage[0].d) + ' bis ' + kurz(w.tage[w.tage.length - 1].d);
+  $('wTitel').textContent = tr('KW ') + w.kw + (diese ? tr(' (diese Woche)') : '') + ' · ' + kurz(w.tage[0].d) + tr(' bis ') + kurz(w.tage[w.tage.length - 1].d);
   $('btnZurueck').disabled = WI <= 0; $('btnVor').disabled = WI >= D.wochen.length - 1;
   $('btnHeute').hidden = WI === aktuelleWoche();
   $('woche').style.gridTemplateRows = 'auto repeat(' + (D.schichten.length + 1) + ', auto)';
   $('woche').innerHTML = w.tage.map(function (t) {
     var z = '<div class="tagbox' + (t.d === D.heute ? ' heute' : '') + (t.d < D.heute ? ' vorbei' : '') + '">';
-    z += '<div class="tkopf"><span>' + TAGE[wt(t.d)] + ' ' + kurz(t.d) + '</span>' + (planung() ? '<button class="mini" data-a="fehltagNeu" data-d="' + t.d + '">+ Fehltag</button>' : '') + '</div>';
+    z += '<div class="tkopf"><span>' + tage()[wt(t.d)] + ' ' + kurz(t.d) + '</span>' + (planung() ? '<button class="mini" data-a="fehltagNeu" data-d="' + t.d + '">' + tr('+ Fehltag') + '</button>' : '') + '</div>';
     D.schichten.forEach(function (sn) {
       var s = t.schichten.filter(function (x) { return x.s === sn; })[0] || { s: sn, wer: '', auf: [], spez: '', fehlt: '' };
       var offen = s.wer === 'OFFEN', mein = NAME && namen(s.wer).indexOf(NAME) >= 0;
       z += '<div class="zelle' + (offen ? ' offen' : '') + (mein ? ' mein' : '') + '">';
-      z += '<div class="oben"><span class="lbl" style="margin:0">' + h(sn) + '</span>' + (planung() ? '<button class="mini" data-a="ersatzNeu" data-d="' + t.d + '" data-s="' + h(sn) + '" data-f="' + h(s.fehlt) + '">+ Person</button>' : '') + '</div>';
-      z += '<div class="wer">' + (offen ? 'Offen' : s.wer ? h(s.wer) : '<span class="leer">nicht besetzt</span>') + '</div>';
-      if (s.fehlt) z += '<div class="muted klein">fehlt: ' + h(s.fehlt) + '</div>';
+      z += '<div class="oben"><span class="lbl" style="margin:0">' + h(sn) + '</span>' + (planung() ? '<button class="mini" data-a="ersatzNeu" data-d="' + t.d + '" data-s="' + h(sn) + '" data-f="' + h(s.fehlt) + '">' + tr('+ Person') + '</button>' : '') + '</div>';
+      z += '<div class="wer">' + (offen ? tr('Offen') : s.wer ? h(s.wer) : '<span class="leer">' + tr('nicht besetzt') + '</span>') + '</div>';
+      if (s.fehlt) z += '<div class="muted klein">' + tr('fehlt: ') + h(s.fehlt) + '</div>';
       if (s.spez) z += '<div class="spez">' + h(s.spez) + '</div>';
       if (s.auf.length) z += '<ul class="auf">' + s.auf.map(function (a) { return '<li>' + h(a) + '</li>'; }).join('') + '</ul>';
       z += '</div>';
     });
-    z += '<div class="abw">' + (t.abw.length ? '<b>Abwesend:</b> ' + t.abw.map(function (a) { return h(a.p + (a.halb ? ' (0.5)' : '') + (a.grund ? ' – ' + a.grund : '')); }).join(', ') : '') + '</div>';
+    z += '<div class="abw">' + (t.abw.length ? '<b>' + tr('Abwesend:') + '</b> ' + t.abw.map(function (a) { return h(a.p + (a.halb ? ' (0.5)' : '') + (a.grund ? ' – ' + a.grund : '')); }).join(', ') : '') + '</div>';
     return z + '</div>';
   }).join('');
 }
@@ -263,39 +272,39 @@ function betroffen(person, von, bis) {
   D.wochen.forEach(function (wo) { wo.tage.forEach(function (t) { if (t.d >= von && t.d <= bis) t.schichten.forEach(function (s) { if (namen(s.wer).indexOf(person) >= 0) out.push(lang(t.d) + ' ' + s.s); }); }); });
   return out;
 }
-function statusTag(s) { return '<span class="tag ' + (s === 'Offen' ? 'offen' : s === 'Angenommen' ? 'gut' : '') + '">' + h(s) + '</span>'; }
+function statusTag(s) { return '<span class="tag ' + (s === 'Offen' ? 'offen' : s === 'Angenommen' ? 'gut' : '') + '">' + h(tr(s)) + '</span>'; }
 
 function zWuensche() {
   var z = '';
   if (planung()) {
     var offen = D.wuensche.filter(function (w) { return w.status === 'Offen'; }), rest = D.wuensche.filter(function (w) { return w.status !== 'Offen'; });
-    z += '<div class="schmal"><h2>Offene Wünsche</h2>' + (offen.length ? '' : '<p class="muted">Keine offenen Wünsche.</p>');
+    z += '<div class="schmal"><h2>' + tr('Offene Wünsche') + '</h2>' + (offen.length ? '' : '<p class="muted">' + tr('Keine offenen Wünsche.') + '</p>');
     offen.forEach(function (w) {
       var b = betroffen(w.person, w.von, w.bis);
-      z += '<div class="card" style="margin-bottom:12px"><div><b>' + h(w.person) + '</b> · ' + h(w.art) + (w.halb ? ' (halber Tag)' : '') + '</div><div>' + h(spanne(w.von, w.bis)) + '</div>' +
+      z += '<div class="card" style="margin-bottom:12px"><div><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + (w.halb ? tr(' (halber Tag)') : '') + '</div><div>' + h(spanne(w.von, w.bis)) + '</div>' +
         (w.bemerkung ? '<div class="muted">«' + h(w.bemerkung) + '»</div>' : '') +
-        '<div class="muted klein">' + (b.length ? 'Betrifft: ' + h(b.join(', ')) : 'Betrifft keine geplante Schicht.') + ' · gesendet ' + h(w.am) + '</div>' +
-        '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="wunschJa" data-id="' + h(w.id) + '">Annehmen</button><button class="btn" data-a="wunschNein" data-id="' + h(w.id) + '">Ablehnen</button></div></div>';
+        '<div class="muted klein">' + (b.length ? tr('Betrifft: ') + h(b.join(', ')) : tr('Betrifft keine geplante Schicht.')) + tr(' · gesendet ') + h(w.am) + '</div>' +
+        '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="wunschJa" data-id="' + h(w.id) + '">' + tr('Annehmen') + '</button><button class="btn" data-a="wunschNein" data-id="' + h(w.id) + '">' + tr('Ablehnen') + '</button></div></div>';
     });
-    if (rest.length) z += '<h2 style="margin-top:16px">Entschieden</h2>' + rest.slice(0, 30).map(function (w) {
-      return '<div class="item"><div><b>' + h(w.person) + '</b> · ' + h(w.art) + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">' + h(w.antwort) + '</div>' : '') + '</div>' + statusTag(w.status) + '</div>';
+    if (rest.length) z += '<h2 style="margin-top:16px">' + tr('Entschieden') + '</h2>' + rest.slice(0, 30).map(function (w) {
+      return '<div class="item"><div><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">' + h(w.antwort) + '</div>' : '') + '</div>' + statusTag(w.status) + '</div>';
     }).join('');
     z += '</div>';
   } else if (!NAME) {
-    z = '<div class="schmal f"><p>Wähle zuerst deinen Namen. Dann kannst du Freitage und Ferien wünschen.</p><button class="btn primary" data-a="name">Name wählen</button></div>';
+    z = '<div class="schmal f"><p>' + tr('Wähle zuerst deinen Namen. Dann kannst du Freitage und Ferien wünschen.') + '</p><button class="btn primary" data-a="name">' + tr('Name wählen') + '</button></div>';
   } else {
-    z += '<div class="schmal f" id="wForm"><h2>Frei oder Ferien wünschen</h2>' +
-      '<div><span class="lbl">Was</span><div class="wahl">' + D.arten.map(function (a, i) { return '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-a="wArt" data-v="' + h(a) + '">' + h(a) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="row2"><div><label class="lbl" for="wVon">Von</label><input type="date" id="wVon" min="' + D.heute + '"></div><div><label class="lbl" for="wBis">Bis (leer = 1 Tag)</label><input type="date" id="wBis" min="' + D.heute + '"></div></div>' +
-      '<label class="haken"><input type="checkbox" id="wHalb"> Nur ein halber Tag</label>' +
-      '<div><label class="lbl" for="wBem">Bemerkung (freiwillig)</label><input type="text" id="wBem" maxlength="120"></div>' +
+    z += '<div class="schmal f" id="wForm"><h2>' + tr('Frei oder Ferien wünschen') + '</h2>' +
+      '<div><span class="lbl">' + tr('Was') + '</span><div class="wahl">' + D.arten.map(function (a, i) { return '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-a="wArt" data-v="' + h(a) + '">' + h(tr(a)) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="row2"><div><label class="lbl" for="wVon">' + tr('Von') + '</label><input type="date" id="wVon" min="' + D.heute + '"></div><div><label class="lbl" for="wBis">' + tr('Bis (leer = 1 Tag)') + '</label><input type="date" id="wBis" min="' + D.heute + '"></div></div>' +
+      '<label class="haken"><input type="checkbox" id="wHalb"> ' + tr('Nur ein halber Tag') + '</label>' +
+      '<div><label class="lbl" for="wBem">' + tr('Bemerkung (freiwillig)') + '</label><input type="text" id="wBem" maxlength="120"></div>' +
       '<div class="note" id="wFehler" hidden></div>' +
-      '<button class="btn primary voll" data-a="wSenden">Wunsch senden</button>' +
-      '<p class="muted klein">Ein Wunsch ist noch keine Zusage. Das Kernteam entscheidet und du siehst die Antwort hier.</p></div>';
-    z += '<div class="schmal"><h2 style="margin-top:8px">Meine Wünsche</h2>' + (D.wuensche.length ? D.wuensche.map(function (w) {
-      return '<div class="item"><div>' + h(w.art) + (w.halb ? ' (halber Tag)' : '') + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">Antwort: ' + h(w.antwort) + '</div>' : '') + '</div><div class="aktion">' + statusTag(w.status) +
-        (w.status === 'Offen' ? '<button class="mini" data-a="wWeg" data-id="' + h(w.id) + '">Zurückziehen</button>' : '') + '</div></div>';
-    }).join('') : '<p class="muted">Noch keine Wünsche.</p>') + '</div>';
+      '<button class="btn primary voll" data-a="wSenden">' + tr('Wunsch senden') + '</button>' +
+      '<p class="muted klein">' + tr('Ein Wunsch ist noch keine Zusage. Das Kernteam entscheidet und du siehst die Antwort hier.') + '</p></div>';
+    z += '<div class="schmal"><h2 style="margin-top:8px">' + tr('Meine Wünsche') + '</h2>' + (D.wuensche.length ? D.wuensche.map(function (w) {
+      return '<div class="item"><div>' + h(tr(w.art)) + (w.halb ? tr(' (halber Tag)') : '') + ' · ' + h(spanne(w.von, w.bis)) + (w.antwort ? '<div class="muted klein">' + tr('Antwort: ') + h(w.antwort) + '</div>' : '') + '</div><div class="aktion">' + statusTag(w.status) +
+        (w.status === 'Offen' ? '<button class="mini" data-a="wWeg" data-id="' + h(w.id) + '">' + tr('Zurückziehen') + '</button>' : '') + '</div></div>';
+    }).join('') : '<p class="muted">' + tr('Noch keine Wünsche.') + '</p>') + '</div>';
   }
   var alt = wunschForm();
   $('wuensche').innerHTML = z;
@@ -310,36 +319,36 @@ function zAenderungen() {
   if (!planung()) { $('aenderungen').innerHTML = ''; return; }
   var f = D.fehltage.filter(function (x) { return VERGANGEN || x.bis >= D.heute; }).sort(function (a, b) { return a.von < b.von ? -1 : 1; });
   var e = D.ersatz.filter(function (x) { return VERGANGEN || x.datum >= D.heute; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
-  var z = '<div class="wahl" style="margin-bottom:16px"><button class="btn primary" data-a="fehltagNeu">Fehltag eintragen</button><button class="btn" data-a="ersatzNeu">Ersatz oder Zusatz eintragen</button>' +
-    '<button class="chip' + (VERGANGEN ? ' on' : '') + '" data-a="vergangen">Vergangene zeigen</button></div><div class="zwei"><div><h2>Fehltage</h2>';
+  var z = '<div class="wahl" style="margin-bottom:16px"><button class="btn primary" data-a="fehltagNeu">' + tr('Fehltag eintragen') + '</button><button class="btn" data-a="ersatzNeu">' + tr('Ersatz oder Zusatz eintragen') + '</button>' +
+    '<button class="chip' + (VERGANGEN ? ' on' : '') + '" data-a="vergangen">' + tr('Vergangene zeigen') + '</button></div><div class="zwei"><div><h2>' + tr('Fehltage') + '</h2>';
   z += f.length ? f.map(function (x) {
-    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(spanne(x.von, x.bis)) + (x.halb ? ' (halber Tag)' : '') + (x.grund ? '<div class="muted klein">' + h(x.grund) + '</div>' : '') + '</div>' +
-      '<button class="mini" data-a="loeschen" data-art="fehltag" data-z="' + x.zeile + '">Löschen</button></div>';
-  }).join('') : '<p class="muted">Keine Fehltage ab heute.</p>';
-  z += '</div><div><h2>Ersatz und Zusatz</h2>';
+    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(spanne(x.von, x.bis)) + (x.halb ? tr(' (halber Tag)') : '') + (x.grund ? '<div class="muted klein">' + h(x.grund) + '</div>' : '') + '</div>' +
+      '<button class="mini" data-a="loeschen" data-art="fehltag" data-z="' + x.zeile + '">' + tr('Löschen') + '</button></div>';
+  }).join('') : '<p class="muted">' + tr('Keine Fehltage ab heute.') + '</p>';
+  z += '</div><div><h2>' + tr('Ersatz und Zusatz') + '</h2>';
   z += e.length ? e.map(function (x) {
-    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(lang(x.datum)) + ' · ' + h(x.schicht) + (x.halb ? ' (halber Tag)' : '') + (x.bemerkung ? '<div class="muted klein">' + h(x.bemerkung) + '</div>' : '') + '</div>' +
-      '<button class="mini" data-a="loeschen" data-art="ersatz" data-z="' + x.zeile + '">Löschen</button></div>';
-  }).join('') : '<p class="muted">Keine Einträge ab heute.</p>';
+    return '<div class="item"><div><b>' + h(x.person) + '</b> · ' + h(lang(x.datum)) + ' · ' + h(x.schicht) + (x.halb ? tr(' (halber Tag)') : '') + (x.bemerkung ? '<div class="muted klein">' + h(x.bemerkung) + '</div>' : '') + '</div>' +
+      '<button class="mini" data-a="loeschen" data-art="ersatz" data-z="' + x.zeile + '">' + tr('Löschen') + '</button></div>';
+  }).join('') : '<p class="muted">' + tr('Keine Einträge ab heute.') + '</p>';
   $('aenderungen').innerHTML = z + '</div></div>';
 }
 function zPensen() {
   if (!planung()) { $('pensen').innerHTML = ''; return; }
-  $('pensen').innerHTML = '<h2>Pensen: geplant und effektiv</h2><p class="muted klein">Aus dem Tab STAMMDATEN. Links die Standardwoche in Tagen, rechts die effektiven FTE pro Woche.</p><div class="scroll"><table class="p">' +
+  $('pensen').innerHTML = '<h2>' + tr('Pensen: geplant und effektiv') + '</h2><p class="muted klein">' + tr('Aus dem Tab STAMMDATEN. Links die Standardwoche in Tagen, rechts die effektiven FTE pro Woche.') + '</p><div class="scroll"><table class="p">' +
     D.pensen.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + h(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
 }
 function zLinks() {
-  var z = '<h2>Gut zu wissen</h2>';
+  var z = '<h2>' + tr('Gut zu wissen') + '</h2>';
   z += D.wissen.length ? D.wissen.map(function (w, i) {
-    return '<div class="card"><span class="lbl">' + h(w.titel) + (w.kern ? ' <span class="tag">Kernteam</span>' : '') + '</span>' +
-      (w.verdeckt ? '<span class="geheim" id="geheim' + i + '">••••••</span> <button class="mini" data-a="zeig" data-v="' + i + '">Anzeigen</button>' : '<span class="wissen">' + h(w.inhalt) + '</span>') + '</div>';
-  }).join('') : '<p class="muted">Noch keine Infos erfasst.</p>';
-  if (planung()) z += '<p class="muted klein">Türcode, WLAN und Ähnliches trägst du im Sheet OPS PLANUNG ein, Tab INFOS: Titel, Inhalt, «Ja» für verdeckt zeigen, «Alle» oder «Kernteam».</p>';
-  z += '<h2 style="margin-top:8px">Wichtige Dokumente</h2>';
+    return '<div class="card"><span class="lbl">' + h(w.titel) + (w.kern ? ' <span class="tag">' + tr('Kernteam') + '</span>' : '') + '</span>' +
+      (w.verdeckt ? '<span class="geheim" id="geheim' + i + '">••••••</span> <button class="mini" data-a="zeig" data-v="' + i + '" data-auf="0">' + tr('Anzeigen') + '</button>' : '<span class="wissen">' + h(w.inhalt) + '</span>') + '</div>';
+  }).join('') : '<p class="muted">' + tr('Noch keine Infos erfasst.') + '</p>';
+  if (planung()) z += '<p class="muted klein">' + tr('Türcode, WLAN und Ähnliches trägst du im Sheet OPS PLANUNG ein, Tab INFOS: Titel, Inhalt, «Ja» für verdeckt zeigen, «Alle» oder «Kernteam».') + '</p>';
+  z += '<h2 style="margin-top:8px">' + tr('Wichtige Dokumente') + '</h2>';
   z += D.links.length ? D.links.map(function (l) {
-    return '<a class="card" style="display:block;color:inherit;text-decoration:none" target="_blank" rel="noopener" href="' + h(l.url) + '"><b>' + h(l.titel) + '</b>' + (l.kern ? ' <span class="tag">Kernteam</span>' : '') + (l.text ? '<div class="muted klein">' + h(l.text) + '</div>' : '') + '</a>';
-  }).join('') : '<p class="muted">Noch keine Links erfasst.</p>';
-  if (planung()) z += '<p class="muted klein">Links pflegst du im Sheet OPS PLANUNG, Tab LINKS: Titel, Link, Beschreibung und «Alle» oder «Kernteam». <a href="' + h(D.sheetUrl) + '" target="_blank" rel="noopener">Sheet öffnen</a></p>';
+    return '<a class="card" style="display:block;color:inherit;text-decoration:none" target="_blank" rel="noopener" href="' + h(l.url) + '"><b>' + h(l.titel) + '</b>' + (l.kern ? ' <span class="tag">' + tr('Kernteam') + '</span>' : '') + (l.text ? '<div class="muted klein">' + h(l.text) + '</div>' : '') + '</a>';
+  }).join('') : '<p class="muted">' + tr('Noch keine Links erfasst.') + '</p>';
+  if (planung()) z += '<p class="muted klein">' + tr('Links pflegst du im Sheet OPS PLANUNG, Tab LINKS: Titel, Link, Beschreibung und «Alle» oder «Kernteam».') + ' <a href="' + h(D.sheetUrl) + '" target="_blank" rel="noopener">' + tr('Sheet öffnen') + '</a></p>';
   $('links').innerHTML = z;
 }
 
@@ -351,46 +360,46 @@ function dlgFehler(t) { var e = $('dFehler'); if (e) { e.textContent = t; e.hidd
 function dlgFrage(t, weiter) {
   OFFENE_FRAGE = weiter;
   var e = $('dFehler'); e.hidden = false; e.className = 'note';
-  e.innerHTML = h(t) + '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="frageJa">Ja, eintragen</button><button class="btn" data-a="frageNein">Nein, anpassen</button></div>';
+  e.innerHTML = h(t) + '<div class="wahl" style="margin-top:10px"><button class="btn primary" data-a="frageJa">' + tr('Ja, eintragen') + '</button><button class="btn" data-a="frageNein">' + tr('Nein, anpassen') + '</button></div>';
   $('dSenden').hidden = true;
 }
 function nameDlg() {
-  dlg('<h2>Wer bist du?</h2><div class="wahl">' + D.personen.map(function (p) { return '<button class="btn' + (p === NAME ? ' primary' : '') + '" data-a="nameSetz" data-v="' + h(p) + '">' + h(p) + '</button>'; }).join('') +
-    '</div><p class="muted klein">Dein Name bleibt auf diesem Gerät gespeichert. Der Kalender markiert deine Schichten grün.</p>' +
-    (NAME ? '<button class="link" data-a="nameSetz" data-v="">Kein Name</button>' : '') + '<button class="btn" data-a="zu">Schliessen</button>');
+  dlg('<h2>' + tr('Wer bist du?') + '</h2><div class="wahl">' + D.personen.map(function (p) { return '<button class="btn' + (p === NAME ? ' primary' : '') + '" data-a="nameSetz" data-v="' + h(p) + '">' + h(p) + '</button>'; }).join('') +
+    '</div><p class="muted klein">' + tr('Dein Name bleibt auf diesem Gerät gespeichert. Der Kalender markiert deine Schichten grün.') + '</p>' +
+    (NAME ? '<button class="link" data-a="nameSetz" data-v="">' + tr('Kein Name') + '</button>' : '') + '<button class="btn" data-a="zu">' + tr('Schliessen') + '</button>');
 }
 function fehltagDlg(d) {
-  dlg('<h2>Fehltag eintragen</h2><div class="f">' +
-    '<div><label class="lbl" for="dPerson">Person</label><select id="dPerson">' + opt(D.personen, '', 'Bitte wählen') + '</select></div>' +
-    '<div class="row2"><div><label class="lbl" for="dVon">Von</label><input type="date" id="dVon" value="' + (d || '') + '"></div><div><label class="lbl" for="dBis">Bis (leer = 1 Tag)</label><input type="date" id="dBis"></div></div>' +
-    '<div><label class="lbl" for="dGrund">Grund</label><div class="wahl" style="margin-bottom:8px">' + GRUENDE.map(function (g) { return '<button class="mini" data-a="grund" data-v="' + h(g) + '">' + h(g) + '</button>'; }).join('') + '</div><input type="text" id="dGrund" maxlength="80"></div>' +
-    '<label class="haken"><input type="checkbox" id="dHalb"> Halber Tag</label>' +
+  dlg('<h2>' + tr('Fehltag eintragen') + '</h2><div class="f">' +
+    '<div><label class="lbl" for="dPerson">' + tr('Person') + '</label><select id="dPerson">' + opt(D.personen, '', tr('Bitte wählen')) + '</select></div>' +
+    '<div class="row2"><div><label class="lbl" for="dVon">' + tr('Von') + '</label><input type="date" id="dVon" value="' + (d || '') + '"></div><div><label class="lbl" for="dBis">' + tr('Bis (leer = 1 Tag)') + '</label><input type="date" id="dBis"></div></div>' +
+    '<div><label class="lbl" for="dGrund">' + tr('Grund') + '</label><div class="wahl" style="margin-bottom:8px">' + GRUENDE.map(function (g) { return '<button class="mini" data-a="grund" data-v="' + h(g) + '">' + h(tr(g)) + '</button>'; }).join('') + '</div><input type="text" id="dGrund" maxlength="80"></div>' +
+    '<label class="haken"><input type="checkbox" id="dHalb"> ' + tr('Halber Tag') + '</label>' +
     '<div class="note" id="dFehler" hidden></div>' +
-    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="fehltagSenden">Eintragen</button><button class="btn" data-a="zu">Abbrechen</button></div></div>');
+    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="fehltagSenden">' + tr('Eintragen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
 }
 function ersatzDlg(d, s, fehlt) {
-  dlg('<h2>Ersatz oder Zusatz eintragen</h2><div class="f">' +
-    '<div class="row2"><div><label class="lbl" for="dDatum">Datum</label><input type="date" id="dDatum" value="' + (d || '') + '"></div><div><label class="lbl" for="dSchicht">Schicht</label><select id="dSchicht">' + opt(D.schichten, s || '', 'Bitte wählen') + '</select></div></div>' +
-    '<div><label class="lbl" for="dPerson">Person</label><select id="dPerson">' + opt(D.personen, '', 'Bitte wählen') + '</select></div>' +
-    '<div><label class="lbl" for="dBem">Bemerkung</label><div class="wahl" style="margin-bottom:8px">' + (fehlt ? '<button class="mini" data-a="bem" data-v="Ersatz für ' + h(fehlt) + '">Ersatz für ' + h(fehlt) + '</button>' : '') + '<button class="mini" data-a="bem" data-v="Zusatz">Zusatz</button></div>' +
+  dlg('<h2>' + tr('Ersatz oder Zusatz eintragen') + '</h2><div class="f">' +
+    '<div class="row2"><div><label class="lbl" for="dDatum">' + tr('Datum') + '</label><input type="date" id="dDatum" value="' + (d || '') + '"></div><div><label class="lbl" for="dSchicht">' + tr('Schicht') + '</label><select id="dSchicht">' + opt(D.schichten, s || '', tr('Bitte wählen')) + '</select></div></div>' +
+    '<div><label class="lbl" for="dPerson">' + tr('Person') + '</label><select id="dPerson">' + opt(D.personen, '', tr('Bitte wählen')) + '</select></div>' +
+    '<div><label class="lbl" for="dBem">' + tr('Bemerkung') + '</label><div class="wahl" style="margin-bottom:8px">' + (fehlt ? '<button class="mini" data-a="bem" data-v="Ersatz für ' + h(fehlt) + '">' + tr1('Ersatz für {0}', h(fehlt)) + '</button>' : '') + '<button class="mini" data-a="bem" data-v="Zusatz">' + tr('Zusatz') + '</button></div>' +
     '<input type="text" id="dBem" maxlength="120" value="' + (fehlt ? 'Ersatz für ' + h(fehlt) : '') + '"></div>' +
-    '<label class="haken"><input type="checkbox" id="dHalb"> Halber Tag</label>' +
+    '<label class="haken"><input type="checkbox" id="dHalb"> ' + tr('Halber Tag') + '</label>' +
     '<div class="note" id="dFehler" hidden></div>' +
-    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="ersatzSenden">Eintragen</button><button class="btn" data-a="zu">Abbrechen</button></div></div>');
+    '<div class="wahl"><button class="btn primary" id="dSenden" data-a="ersatzSenden">' + tr('Eintragen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
 }
 /** Schreibt und behandelt Rückfrage, Fehler und Erfolg einheitlich. Das Formular bleibt bei Fehlern stehen. */
 function schreiben(fn, args, bestaetigtIndex) {
   ruf(fn, args, function (res) {
     if (res && res.frage) {
-      if (!$('dFehler')) dlg('<h2>Bitte prüfen</h2><div class="note" id="dFehler"></div><button class="btn" id="dSenden" data-a="zu" hidden></button>');
+      if (!$('dFehler')) dlg('<h2>' + tr('Bitte prüfen') + '</h2><div class="note" id="dFehler"></div><button class="btn" id="dSenden" data-a="zu" hidden></button>');
       dlgFrage(res.frage, function () { var a = args.slice(); a[bestaetigtIndex] = true; schreiben(fn, a, bestaetigtIndex); });
       return;
     }
     dlgZu(); fehlerOben('');
     if (fn === 'wunschSenden' && $('wVon')) { $('wVon').value = ''; $('wBis').value = ''; $('wBem').value = ''; $('wHalb').checked = false; }
     if (res && res.daten) nimm(res.daten, false);
-    toast(res && res.meldung ? res.meldung : 'Gespeichert.');
-  }, { text: 'Speichert …', fehler: function (t) { if ($('dFehler')) { $('dSenden') && ($('dSenden').hidden = false); dlgFehler(t); } else if ($('wFehler')) { $('wFehler').textContent = t; $('wFehler').hidden = false; } else fehlerOben(t); } });
+    toast(res && res.meldung ? res.meldung : tr('Gespeichert.'));
+  }, { text: tr('Speichert …'), fehler: function (t) { if ($('dFehler')) { $('dSenden') && ($('dSenden').hidden = false); dlgFehler(t); } else if ($('wFehler')) { $('wFehler').textContent = t; $('wFehler').hidden = false; } else fehlerOben(t); } });
 }
 
 /* ============================== Klicks ============================== */
@@ -400,6 +409,7 @@ document.addEventListener('click', function (ev) {
   var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
   if (a === 'tab') { SCREEN = v; zeichne(); }
   else if (a === 'laden') laden(true);
+  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; merk('lg', LG); dlgZu(); zeichne(); }
   else if (a === 'modus') { MODUS = MODUS === 'plan' ? 'team' : 'plan'; merk('modus', MODUS); zeichne(); }
   else if (a === 'name') nameDlg();
   else if (a === 'nameSetz') { NAME = v || ''; merk('name', NAME); dlgZu(); laden(true); }
@@ -422,25 +432,25 @@ document.addEventListener('click', function (ev) {
     var art = b.getAttribute('data-art'), z = Number(b.getAttribute('data-z'));
     var x = (art === 'fehltag' ? D.fehltage : D.ersatz).filter(function (y) { return y.zeile === z; })[0];
     if (!x) return;
-    dlg('<h2>Eintrag löschen?</h2><p><b>' + h(x.person) + '</b> · ' + h(art === 'fehltag' ? spanne(x.von, x.bis) + (x.grund ? ' · ' + x.grund : '') : lang(x.datum) + ' · ' + x.schicht) + '</p>' +
-      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="loeschenJa" data-art="' + art + '" data-z="' + z + '">Ja, löschen</button><button class="btn" data-a="zu">Abbrechen</button></div>');
+    dlg('<h2>' + tr('Eintrag löschen?') + '</h2><p><b>' + h(x.person) + '</b> · ' + h(art === 'fehltag' ? spanne(x.von, x.bis) + (x.grund ? ' · ' + x.grund : '') : lang(x.datum) + ' · ' + x.schicht) + '</p>' +
+      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="loeschenJa" data-art="' + art + '" data-z="' + z + '">' + tr('Ja, löschen') + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div>');
   }
   else if (a === 'loeschenJa') {
     var art2 = b.getAttribute('data-art'), z2 = Number(b.getAttribute('data-z'));
     var x2 = (art2 === 'fehltag' ? D.fehltage : D.ersatz).filter(function (y) { return y.zeile === z2; })[0];
     if (x2) schreiben('aenderungLoeschen', [art2, z2, art2 === 'fehltag' ? { person: x2.person, von: x2.von } : { person: x2.person, datum: x2.datum }, NAME], 99);
   }
-  else if (a === 'zeig') { var g = $('geheim' + v), wi = D.wissen[Number(v)]; if (g && wi) { var auf = b.textContent === 'Anzeigen'; g.textContent = auf ? wi.inhalt : '••••••'; b.textContent = auf ? 'Verbergen' : 'Anzeigen'; } }
+  else if (a === 'zeig') { var g = $('geheim' + v), wi = D.wissen[Number(v)]; if (g && wi) { var auf = b.getAttribute('data-auf') !== '1'; g.textContent = auf ? wi.inhalt : '••••••'; b.textContent = auf ? tr('Verbergen') : tr('Anzeigen'); b.setAttribute('data-auf', auf ? '1' : '0'); } }
   else if (a === 'wArt') wArt(v);
   else if (a === 'wSenden') { $('wFehler').hidden = true; schreiben('wunschSenden', [wunschForm(), NAME], 99); }
   else if (a === 'wWeg') schreiben('wunschZurueckziehen', [b.getAttribute('data-id'), NAME, NAME], 99);
   else if (a === 'wunschJa' || a === 'wunschNein') {
     var id = b.getAttribute('data-id'), w = D.wuensche.filter(function (y) { return y.id === id; })[0], ja = a === 'wunschJa';
     if (!w) return;
-    dlg('<h2>' + (ja ? 'Wunsch annehmen?' : 'Wunsch ablehnen?') + '</h2><p><b>' + h(w.person) + '</b> · ' + h(w.art) + ' · ' + h(spanne(w.von, w.bis)) + '</p>' +
-      (ja ? '<p class="muted klein">Der Wunsch wird als Fehltag eingetragen. Standardschichten von ' + h(w.person) + ' in dieser Zeit werden offen.</p>' : '') +
-      '<div class="f"><div><label class="lbl" for="dAntwort">Antwort an ' + h(w.person) + ' (freiwillig)</label><input type="text" id="dAntwort" maxlength="200"></div>' +
-      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="wunschSenden2" data-id="' + h(id) + '" data-v="' + (ja ? 'Angenommen' : 'Abgelehnt') + '">' + (ja ? 'Annehmen' : 'Ablehnen') + '</button><button class="btn" data-a="zu">Abbrechen</button></div></div>');
+    dlg('<h2>' + (ja ? tr('Wunsch annehmen?') : tr('Wunsch ablehnen?')) + '</h2><p><b>' + h(w.person) + '</b> · ' + h(tr(w.art)) + ' · ' + h(spanne(w.von, w.bis)) + '</p>' +
+      (ja ? '<p class="muted klein">' + tr1('Der Wunsch wird als Fehltag eingetragen. Standardschichten von {0} in dieser Zeit werden offen.', h(w.person)) + '</p>' : '') +
+      '<div class="f"><div><label class="lbl" for="dAntwort">' + tr1('Antwort an {0} (freiwillig)', h(w.person)) + '</label><input type="text" id="dAntwort" maxlength="200"></div>' +
+      '<div class="note" id="dFehler" hidden></div><div class="wahl"><button class="btn primary" id="dSenden" data-a="wunschSenden2" data-id="' + h(id) + '" data-v="' + (ja ? 'Angenommen' : 'Abgelehnt') + '">' + (ja ? tr('Annehmen') : tr('Ablehnen')) + '</button><button class="btn" data-a="zu">' + tr('Abbrechen') + '</button></div></div>');
   }
   else if (a === 'wunschSenden2') schreiben('wunschEntscheiden', [b.getAttribute('data-id'), v, $('dAntwort').value, false, NAME], 3);
 });
@@ -454,6 +464,7 @@ document.addEventListener('visibilitychange', function () {
 });
 
 NAME = merk('name') || '';
+LG = merk('lg') === 'en' ? 'en' : 'de';
 laden(false);
 </script>
 </body>

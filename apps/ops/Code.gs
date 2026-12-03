@@ -9,7 +9,7 @@
  * Rollen: Wer mit einer Mail aus TOOL › KERNTEAM angemeldet ist, sieht die Planung (eintragen, löschen, Wünsche entscheiden).
  * Alle anderen sehen die Team-Ansicht (Kalender, eigene Wünsche, Links). Die Prüfung läuft auf dem Server.
  */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const TZ = 'Europe/Zurich';
 const SHEET_ID = '1_ZQ5Pukprq9G8uXo4D3ip6_tlwuizQVkE_ASsMgdQkk';
 const TAB = { AEND: 'ÄNDERUNGEN', BER: 'BERECHNUNG', STAMM: 'STAMMDATEN', CHECK: 'CHECK-IN', WUN: 'WÜNSCHE', LINKS: 'LINKS', INFOS: 'INFOS', TOOL: 'TOOL', LOG: 'TOOL LOG' };
@@ -63,6 +63,11 @@ function kw_(isoStr) {
 function heute_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 function ch_(isoStr) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
 function fehler_(text) { throw new Error(text); }
+/* Sprache (Jonas B. 03.12.2026): Die Oberfläche schickt 'de' oder 'en' mit, Meldungen kommen in dieser Sprache zurück. Inhalte aus dem Sheet bleiben, wie sie dort stehen. */
+let LG = 'de';
+function sprache_(lg) { LG = lg === 'en' ? 'en' : 'de'; }
+function tx_(de, en) { return LG === 'en' ? en : de; }
+function spanneTx_(von, bis) { return ch_(von) + (bis && bis !== von ? tx_(' bis ', ' to ') + ch_(bis) : ''); }
 
 function tab_(ss, name, cols) {
   let sh = ss.getSheetByName(name);
@@ -91,7 +96,7 @@ function kern_(ss) {
   if (!u) return false;
   return str_(config_(ss).KERNTEAM).toLowerCase().split(/[,;\s]+/).filter(String).indexOf(u) >= 0;
 }
-function nurKern_(ss) { if (!kern_(ss)) fehler_('Das darf nur das Kernteam. Dein Konto ist im Tab TOOL nicht als Kernteam eingetragen.'); }
+function nurKern_(ss) { if (!kern_(ss)) fehler_(tx_('Das darf nur das Kernteam. Dein Konto ist im Tab TOOL nicht als Kernteam eingetragen.', 'Only the core team can do this. Your account is not listed as core team in the tab TOOL.')); }
 function log_(ss, aktion, details) {
   try { tab_(ss, TAB.LOG, LOG_COLS).appendRow([new Date(), nutzer_(), aktion, details]); } catch (e) { /* Log darf nie blockieren */ }
 }
@@ -179,7 +184,8 @@ function pensen_(ss) {
 }
 
 /** Alles für die Anzeige. name = gewählte Person in der Team-Ansicht (für «Meine Wünsche»). */
-function start(name) {
+function start(name, lg) {
+  if (lg) sprache_(lg);
   const ss = ss_(), cfg = config_(ss), kern = kern_(ss), st = stamm_(ss), ae = aenderungen_(ss);
   name = st.personen.indexOf(str_(name)) >= 0 ? str_(name) : '';
   const out = { version: VERSION, kern: kern, nutzer: nutzer_(), heute: heute_(), personen: st.personen, schichten: st.schichten,
@@ -194,32 +200,32 @@ function start(name) {
 /* ============================== Prüfen ============================== */
 /** Prüft einen Fehltag. Gibt { fehler } (geht nicht), { frage } (nachfragen) oder {} zurück. */
 function fehltagPruefen_(p, st, ae, heute) {
-  if (st.personen.indexOf(p.person) < 0) return { fehler: 'Bitte eine Person wählen.' };
-  if (!datum_(p.von)) return { fehler: 'Bitte ein gültiges Datum bei «Von» eintragen.' };
-  if (p.bis && !datum_(p.bis)) return { fehler: 'Das Datum bei «Bis» ist ungültig.' };
+  if (st.personen.indexOf(p.person) < 0) return { fehler: tx_('Bitte eine Person wählen.', 'Please choose a person.') };
+  if (!datum_(p.von)) return { fehler: tx_('Bitte ein gültiges Datum bei «Von» eintragen.', 'Please enter a valid date in «From».') };
+  if (p.bis && !datum_(p.bis)) return { fehler: tx_('Das Datum bei «Bis» ist ungültig.', 'The date in «To» is not valid.') };
   const bis = p.bis || p.von;
-  if (bis < p.von) return { fehler: '«Bis» liegt vor «Von». Bitte die Daten prüfen.' };
-  if (p.halb && bis !== p.von) return { fehler: 'Ein halber Tag geht nur für einen einzelnen Tag.' };
+  if (bis < p.von) return { fehler: tx_('«Bis» liegt vor «Von». Bitte die Daten prüfen.', '«To» is before «From». Please check the dates.') };
+  if (p.halb && bis !== p.von) return { fehler: tx_('Ein halber Tag geht nur für einen einzelnen Tag.', 'A half day only works for a single day.') };
   const fragen = [], tage = tageZwischen_(p.von, bis) + 1;
-  if (tage > LANG_TAGE) fragen.push('Die Abwesenheit dauert ' + tage + ' Tage (' + ch_(p.von) + ' bis ' + ch_(bis) + ').');
-  if (p.von < plusTage_(heute, -14)) fragen.push('«Von» liegt in der Vergangenheit (' + ch_(p.von) + ').');
-  if (p.von > plusTage_(heute, 370)) fragen.push('«Von» liegt mehr als ein Jahr in der Zukunft (' + ch_(p.von) + ').');
+  if (tage > LANG_TAGE) fragen.push(tx_('Die Abwesenheit dauert ' + tage + ' Tage (' + ch_(p.von) + ' bis ' + ch_(bis) + ').', 'The absence lasts ' + tage + ' days (' + ch_(p.von) + ' to ' + ch_(bis) + ').'));
+  if (p.von < plusTage_(heute, -14)) fragen.push(tx_('«Von» liegt in der Vergangenheit (' + ch_(p.von) + ').', '«From» is in the past (' + ch_(p.von) + ').'));
+  if (p.von > plusTage_(heute, 370)) fragen.push(tx_('«Von» liegt mehr als ein Jahr in der Zukunft (' + ch_(p.von) + ').', '«From» is more than a year ahead (' + ch_(p.von) + ').'));
   const doppelt = ae.fehl.filter((f) => f.person === p.person && f.von <= bis && f.bis >= p.von);
-  if (doppelt.length) fragen.push(p.person + ' ist in dieser Zeit bereits als abwesend eingetragen (' + doppelt.map((f) => ch_(f.von) + (f.bis !== f.von ? ' bis ' + ch_(f.bis) : '')).join(', ') + ').');
-  return fragen.length ? { frage: fragen.join(' ') + ' Trotzdem eintragen?' } : {};
+  if (doppelt.length) fragen.push(p.person + tx_(' ist in dieser Zeit bereits als abwesend eingetragen (', ' is already marked absent in this period (') + doppelt.map((f) => spanneTx_(f.von, f.bis)).join(', ') + ').');
+  return fragen.length ? { frage: fragen.join(' ') + tx_(' Trotzdem eintragen?', ' Save anyway?') } : {};
 }
 function ersatzPruefen_(p, st, ae, heute, planTage) {
-  if (!datum_(p.datum)) return { fehler: 'Bitte ein gültiges Datum eintragen.' };
-  if (st.schichten.indexOf(p.schicht) < 0) return { fehler: 'Bitte eine Schicht wählen.' };
-  if (st.personen.indexOf(p.person) < 0) return { fehler: 'Bitte eine Person wählen.' };
-  if (wochentag_(p.datum) > 4) return { fehler: ch_(p.datum) + ' ist ein Wochenende. Der Plan kennt nur Montag bis Freitag.' };
-  if (ae.ers.some((e) => e.datum === p.datum && e.schicht === p.schicht && e.person === p.person)) return { fehler: p.person + ' ist am ' + ch_(p.datum) + ' in ' + p.schicht + ' schon eingetragen.' };
+  if (!datum_(p.datum)) return { fehler: tx_('Bitte ein gültiges Datum eintragen.', 'Please enter a valid date.') };
+  if (st.schichten.indexOf(p.schicht) < 0) return { fehler: tx_('Bitte eine Schicht wählen.', 'Please choose a shift.') };
+  if (st.personen.indexOf(p.person) < 0) return { fehler: tx_('Bitte eine Person wählen.', 'Please choose a person.') };
+  if (wochentag_(p.datum) > 4) return { fehler: ch_(p.datum) + tx_(' ist ein Wochenende. Der Plan kennt nur Montag bis Freitag.', ' is a weekend. The plan only covers Monday to Friday.') };
+  if (ae.ers.some((e) => e.datum === p.datum && e.schicht === p.schicht && e.person === p.person)) return { fehler: tx_(p.person + ' ist am ' + ch_(p.datum) + ' in ' + p.schicht + ' schon eingetragen.', p.person + ' is already entered for ' + p.schicht + ' on ' + ch_(p.datum) + '.') };
   const weg = ae.fehl.filter((f) => f.person === p.person && !f.halb && f.von <= p.datum && f.bis >= p.datum);
-  if (weg.length) return { fehler: p.person + ' ist am ' + ch_(p.datum) + ' als abwesend eingetragen (' + (weg[0].grund || 'ohne Grund') + '). Der Kalender würde den Eintrag nicht zeigen. Bitte zuerst den Fehltag löschen.' };
+  if (weg.length) return { fehler: tx_(p.person + ' ist am ' + ch_(p.datum) + ' als abwesend eingetragen (' + (weg[0].grund || 'ohne Grund') + '). Der Kalender würde den Eintrag nicht zeigen. Bitte zuerst den Fehltag löschen.', p.person + ' is marked absent on ' + ch_(p.datum) + ' (' + (weg[0].grund || 'no reason') + '). The calendar would not show the entry. Please delete the absence first.') };
   const fragen = [];
-  if (p.datum < heute) fragen.push('Das Datum liegt in der Vergangenheit (' + ch_(p.datum) + ').');
-  if (planTage && planTage.length && planTage.indexOf(p.datum) < 0) fragen.push('Der ' + ch_(p.datum) + ' liegt ausserhalb der Wochen, die das Sheet rechnet. Der Eintrag erscheint erst, wenn die Woche im Kalender ist.');
-  return fragen.length ? { frage: fragen.join(' ') + ' Trotzdem eintragen?' } : {};
+  if (p.datum < heute) fragen.push(tx_('Das Datum liegt in der Vergangenheit (' + ch_(p.datum) + ').', 'The date is in the past (' + ch_(p.datum) + ').'));
+  if (planTage && planTage.length && planTage.indexOf(p.datum) < 0) fragen.push(tx_('Der ' + ch_(p.datum) + ' liegt ausserhalb der Wochen, die das Sheet rechnet. Der Eintrag erscheint erst, wenn die Woche im Kalender ist.', ch_(p.datum) + ' is outside the weeks the sheet calculates. The entry only appears once that week is in the calendar.'));
+  return fragen.length ? { frage: fragen.join(' ') + tx_(' Trotzdem eintragen?', ' Save anyway?') } : {};
 }
 
 /* ============================== Schreiben (Kernteam) ============================== */
@@ -230,7 +236,7 @@ function freieZeile_(roh, spalten) {
 }
 function fehltagSchreiben_(ss, p, ae) {
   const zeile = freieZeile_(ae.roh, [0, 1, 2, 3]);
-  if (!zeile) fehler_('Im Tab ÄNDERUNGEN ist keine freie Zeile mehr. Bitte alte Fehltage im Sheet löschen.');
+  if (!zeile) fehler_(tx_('Im Tab ÄNDERUNGEN ist keine freie Zeile mehr. Bitte alte Fehltage im Sheet löschen.', 'No free row left in the tab ÄNDERUNGEN. Please delete old absences in the sheet.'));
   const bis = p.bis && p.bis !== p.von ? zelle_(p.bis) : '';
   ss.getSheetByName(TAB.AEND).getRange(zeile, 1, 1, 5).setValues([[p.person, zelle_(p.von), bis, str_(p.grund), p.halb === true]]);
   return zeile;
@@ -249,7 +255,8 @@ function sauber_(p) {
     datum: str_(p && p.datum), schicht: str_(p && p.schicht), bemerkung: str_(p && p.bemerkung).slice(0, 120) };
 }
 
-function fehltagSpeichern(p, bestaetigt, name) {
+function fehltagSpeichern(p, bestaetigt, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(); nurKern_(ss);
     p = sauber_(p);
@@ -260,10 +267,11 @@ function fehltagSpeichern(p, bestaetigt, name) {
     SpreadsheetApp.flush();
     log_(ss, 'Fehltag eingetragen', 'Zeile ' + zeile + ': ' + p.person + ' ' + ch_(p.von) + (p.bis && p.bis !== p.von ? ' bis ' + ch_(p.bis) : '') + (p.halb ? ' (halber Tag)' : '') + ' ' + p.grund);
     const offen = p.halb ? [] : offenDurch_(ss, st, p.person, p.von, p.bis || p.von);
-    return { ok: true, meldung: 'Fehltag eingetragen.' + (offen.length ? ' Jetzt offen: ' + offen.join(', ') + '.' : ''), daten: start(name) };
+    return { ok: true, meldung: tx_('Fehltag eingetragen.', 'Absence saved.') + (offen.length ? tx_(' Jetzt offen: ', ' Now open: ') + offen.join(', ') + '.' : ''), daten: start(name) };
   });
 }
-function ersatzSpeichern(p, bestaetigt, name) {
+function ersatzSpeichern(p, bestaetigt, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(); nurKern_(ss);
     p = sauber_(p);
@@ -273,80 +281,84 @@ function ersatzSpeichern(p, bestaetigt, name) {
     if (pr.fehler) fehler_(pr.fehler);
     if (pr.frage && !bestaetigt) return { frage: pr.frage };
     const zeile = freieZeile_(ae.roh, [6, 7, 8, 9]);
-    if (!zeile) fehler_('Im Tab ÄNDERUNGEN ist keine freie Zeile mehr. Bitte alte Einträge im Sheet löschen.');
+    if (!zeile) fehler_(tx_('Im Tab ÄNDERUNGEN ist keine freie Zeile mehr. Bitte alte Einträge im Sheet löschen.', 'No free row left in the tab ÄNDERUNGEN. Please delete old entries in the sheet.'));
     ss.getSheetByName(TAB.AEND).getRange(zeile, 7, 1, 5).setValues([[zelle_(p.datum), p.schicht, p.person, p.bemerkung, p.halb === true]]);
     SpreadsheetApp.flush();
     log_(ss, 'Ersatz/Zusatz eingetragen', 'Zeile ' + zeile + ': ' + ch_(p.datum) + ' ' + p.schicht + ' ' + p.person + (p.halb ? ' (halber Tag)' : '') + ' ' + p.bemerkung);
-    return { ok: true, meldung: p.person + ' ist am ' + ch_(p.datum) + ' in ' + p.schicht + ' eingetragen.', daten: start(name) };
+    return { ok: true, meldung: tx_(p.person + ' ist am ' + ch_(p.datum) + ' in ' + p.schicht + ' eingetragen.', p.person + ' is entered for ' + p.schicht + ' on ' + ch_(p.datum) + '.'), daten: start(name) };
   });
 }
 /** Löscht einen Eintrag. «erwartet» schützt davor, eine inzwischen verschobene Zeile zu leeren. */
-function aenderungLoeschen(art, zeile, erwartet, name) {
+function aenderungLoeschen(art, zeile, erwartet, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(); nurKern_(ss);
     const ae = aenderungen_(ss), sh = ss.getSheetByName(TAB.AEND);
     zeile = Number(zeile); erwartet = erwartet || {};
     if (art === 'fehltag') {
       const f = ae.fehl.filter((x) => x.zeile === zeile)[0];
-      if (!f || f.person !== erwartet.person || f.von !== erwartet.von) fehler_('Der Eintrag hat sich im Sheet geändert. Bitte neu laden und nochmals versuchen.');
+      if (!f || f.person !== erwartet.person || f.von !== erwartet.von) fehler_(tx_('Der Eintrag hat sich im Sheet geändert. Bitte neu laden und nochmals versuchen.', 'The entry has changed in the sheet. Please refresh and try again.'));
       sh.getRange(zeile, 1, 1, 5).setValues([['', '', '', '', false]]);
       log_(ss, 'Fehltag gelöscht', 'Zeile ' + zeile + ': ' + f.person + ' ' + ch_(f.von) + (f.bis !== f.von ? ' bis ' + ch_(f.bis) : '') + ' ' + f.grund);
     } else if (art === 'ersatz') {
       const e = ae.ers.filter((x) => x.zeile === zeile)[0];
-      if (!e || e.person !== erwartet.person || e.datum !== erwartet.datum) fehler_('Der Eintrag hat sich im Sheet geändert. Bitte neu laden und nochmals versuchen.');
+      if (!e || e.person !== erwartet.person || e.datum !== erwartet.datum) fehler_(tx_('Der Eintrag hat sich im Sheet geändert. Bitte neu laden und nochmals versuchen.', 'The entry has changed in the sheet. Please refresh and try again.'));
       sh.getRange(zeile, 7, 1, 5).setValues([['', '', '', '', false]]);
       log_(ss, 'Ersatz/Zusatz gelöscht', 'Zeile ' + zeile + ': ' + ch_(e.datum) + ' ' + e.schicht + ' ' + e.person);
-    } else fehler_('Unbekannte Art.');
+    } else fehler_(tx_('Unbekannte Art.', 'Unknown type.'));
     SpreadsheetApp.flush();
-    return { ok: true, meldung: 'Eintrag gelöscht.', daten: start(name) };
+    return { ok: true, meldung: tx_('Eintrag gelöscht.', 'Entry deleted.'), daten: start(name) };
   });
 }
 
 /* ============================== Wünsche ============================== */
-function wunschSenden(p, name) {
+function wunschSenden(p, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(), st = stamm_(ss);
     p = sauber_(p);
     const art = ARTEN.indexOf(str_(p.grund)) >= 0 ? str_(p.grund) : '';
-    if (st.personen.indexOf(p.person) < 0) fehler_('Bitte zuerst deinen Namen wählen.');
-    if (!art) fehler_('Bitte «Frei» oder «Ferien» wählen.');
-    if (!datum_(p.von)) fehler_('Bitte ein gültiges Datum bei «Von» eintragen.');
-    if (p.bis && !datum_(p.bis)) fehler_('Das Datum bei «Bis» ist ungültig.');
+    if (st.personen.indexOf(p.person) < 0) fehler_(tx_('Bitte zuerst deinen Namen wählen.', 'Please choose your name first.'));
+    if (!art) fehler_(tx_('Bitte «Frei» oder «Ferien» wählen.', 'Please choose «Day off» or «Holiday».'));
+    if (!datum_(p.von)) fehler_(tx_('Bitte ein gültiges Datum bei «Von» eintragen.', 'Please enter a valid date in «From».'));
+    if (p.bis && !datum_(p.bis)) fehler_(tx_('Das Datum bei «Bis» ist ungültig.', 'The date in «To» is not valid.'));
     const bis = p.bis || p.von, heute = heute_();
-    if (bis < p.von) fehler_('«Bis» liegt vor «Von». Bitte die Daten prüfen.');
-    if (p.von < heute) fehler_('Das Datum liegt in der Vergangenheit.');
-    if (p.halb && bis !== p.von) fehler_('Ein halber Tag geht nur für einen einzelnen Tag.');
-    if (tageZwischen_(p.von, bis) + 1 > 60) fehler_('Der Wunsch dauert mehr als 60 Tage. Bitte die Daten prüfen oder direkt mit dem Kernteam besprechen.');
+    if (bis < p.von) fehler_(tx_('«Bis» liegt vor «Von». Bitte die Daten prüfen.', '«To» is before «From». Please check the dates.'));
+    if (p.von < heute) fehler_(tx_('Das Datum liegt in der Vergangenheit.', 'The date is in the past.'));
+    if (p.halb && bis !== p.von) fehler_(tx_('Ein halber Tag geht nur für einen einzelnen Tag.', 'A half day only works for a single day.'));
+    if (tageZwischen_(p.von, bis) + 1 > 60) fehler_(tx_('Der Wunsch dauert mehr als 60 Tage. Bitte die Daten prüfen oder direkt mit dem Kernteam besprechen.', 'The request is longer than 60 days. Please check the dates or talk to the core team directly.'));
     const sh = tab_(ss, TAB.WUN, WUN_COLS), da = zeilen_(sh, WUN_COLS).map(wunsch_);
-    if (da.some((w) => w.person === p.person && w.status === 'Offen' && w.von === p.von && w.bis === bis)) fehler_('Diesen Wunsch hast du schon gesendet. Er ist noch offen.');
+    if (da.some((w) => w.person === p.person && w.status === 'Offen' && w.von === p.von && w.bis === bis)) fehler_(tx_('Diesen Wunsch hast du schon gesendet. Er ist noch offen.', 'You have already sent this request. It is still open.'));
     const nr = da.reduce((m, w) => Math.max(m, Number(String(w.id).replace(/\D/g, '')) || 0), 0) + 1;
     sh.appendRow(['W-' + nr, new Date(), p.person, art, zelle_(p.von), bis !== p.von ? zelle_(bis) : '', p.halb === true, p.bemerkung, 'Offen', '', '', '', nutzer_()]);
     SpreadsheetApp.flush();
     log_(ss, 'Wunsch gesendet', 'W-' + nr + ': ' + p.person + ' ' + art + ' ' + ch_(p.von) + (bis !== p.von ? ' bis ' + ch_(bis) : ''));
-    return { ok: true, meldung: 'Wunsch gesendet. Das Kernteam meldet sich.', daten: start(name) };
+    return { ok: true, meldung: tx_('Wunsch gesendet. Das Kernteam meldet sich.', 'Request sent. The core team will get back to you.'), daten: start(name) };
   });
 }
-function wunschZurueckziehen(id, person, name) {
+function wunschZurueckziehen(id, person, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(), sh = tab_(ss, TAB.WUN, WUN_COLS);
     const w = zeilen_(sh, WUN_COLS).map(wunsch_).filter((x) => x.id === str_(id))[0];
-    if (!w || (w.person !== str_(person) && !kern_(ss))) fehler_('Wunsch nicht gefunden.');
-    if (w.status !== 'Offen') fehler_('Der Wunsch ist schon entschieden (' + w.status + ').');
+    if (!w || (w.person !== str_(person) && !kern_(ss))) fehler_(tx_('Wunsch nicht gefunden.', 'Request not found.'));
+    if (w.status !== 'Offen') fehler_(tx_('Der Wunsch ist schon entschieden (' + w.status + ').', 'The request has already been decided (' + w.status + ').'));
     sh.getRange(w._zeile, 9, 1, 3).setValues([['Zurückgezogen', nutzer_() || w.person, new Date()]]);
     SpreadsheetApp.flush();
     log_(ss, 'Wunsch zurückgezogen', w.id + ': ' + w.person);
-    return { ok: true, meldung: 'Wunsch zurückgezogen.', daten: start(name) };
+    return { ok: true, meldung: tx_('Wunsch zurückgezogen.', 'Request withdrawn.'), daten: start(name) };
   });
 }
 /** Annehmen trägt den Wunsch als Fehltag in ÄNDERUNGEN ein. */
-function wunschEntscheiden(id, entscheid, antwort, bestaetigt, name) {
+function wunschEntscheiden(id, entscheid, antwort, bestaetigt, name, lg) {
+  sprache_(lg);
   return mitSperre_(() => {
     const ss = ss_(); nurKern_(ss);
-    if (['Angenommen', 'Abgelehnt'].indexOf(entscheid) < 0) fehler_('Unbekannter Entscheid.');
+    if (['Angenommen', 'Abgelehnt'].indexOf(entscheid) < 0) fehler_(tx_('Unbekannter Entscheid.', 'Unknown decision.'));
     const sh = tab_(ss, TAB.WUN, WUN_COLS);
     const w = zeilen_(sh, WUN_COLS).map(wunsch_).filter((x) => x.id === str_(id))[0];
-    if (!w) fehler_('Wunsch nicht gefunden.');
-    if (w.status !== 'Offen') fehler_('Der Wunsch ist schon entschieden (' + w.status + ').');
+    if (!w) fehler_(tx_('Wunsch nicht gefunden.', 'Request not found.'));
+    if (w.status !== 'Offen') fehler_(tx_('Der Wunsch ist schon entschieden (' + w.status + ').', 'The request has already been decided (' + w.status + ').'));
     const st = stamm_(ss);
     let zusatz = '';
     if (entscheid === 'Angenommen') {
@@ -358,8 +370,8 @@ function wunschEntscheiden(id, entscheid, antwort, bestaetigt, name) {
     }
     sh.getRange(w._zeile, 9, 1, 4).setValues([[entscheid, nutzer_(), new Date(), str_(antwort).slice(0, 200)]]);
     SpreadsheetApp.flush();
-    if (entscheid === 'Angenommen' && !w.halb) { const offen = offenDurch_(ss, st, w.person, w.von, w.bis); if (offen.length) zusatz = ' Jetzt offen: ' + offen.join(', ') + '.'; }
+    if (entscheid === 'Angenommen' && !w.halb) { const offen = offenDurch_(ss, st, w.person, w.von, w.bis); if (offen.length) zusatz = tx_(' Jetzt offen: ', ' Now open: ') + offen.join(', ') + '.'; }
     log_(ss, 'Wunsch ' + entscheid.toLowerCase(), w.id + ': ' + w.person + ' ' + w.art + ' ' + ch_(w.von) + (w.bis !== w.von ? ' bis ' + ch_(w.bis) : ''));
-    return { ok: true, meldung: (entscheid === 'Angenommen' ? 'Angenommen und als Fehltag eingetragen.' : 'Abgelehnt.') + zusatz, daten: start(name) };
+    return { ok: true, meldung: (entscheid === 'Angenommen' ? tx_('Angenommen und als Fehltag eingetragen.', 'Approved and saved as absence.') : tx_('Abgelehnt.', 'Declined.')) + zusatz, daten: start(name) };
   });
 }
