@@ -1,6 +1,6 @@
 # Ops Tool: Architektur
 
-Stand 03.12.2026, Version 1.0.0. Auftrag Jonas B. 03.12.2026: die Ops Planung als Tool zeigen statt als Sheet, Stufe 1 (anzeigen) und Stufe 2 (Änderungen erfassen). Die Standardwoche bleibt im Sheet.
+Stand 03.12.2026, Version 1.1.0. Auftrag Jonas B. 03.12.2026: die Ops Planung als Tool zeigen statt als Sheet, Stufe 1 (anzeigen) und Stufe 2 (Änderungen erfassen). Die Standardwoche bleibt im Sheet.
 
 ## Grundsatz
 
@@ -40,6 +40,10 @@ Die Web-App läuft als Jonas und ist auf die Domain beschränkt. Wer mit einer M
 
 Geschrieben wird in die erste freie Zeile des jeweiligen Blocks, unter `LockService`. Lücken im Block bleiben erlaubt.
 
+## Sprache
+
+Deutsch und Englisch umstellbar (Knopf EN/DE, pro Gerät gemerkt). Die Oberfläche übersetzt über ein Wörterbuch im Code, der Server bekommt die Sprache bei jedem Aufruf mit und antwortet in dieser Sprache. Inhalte aus dem Sheet (Schichtnamen, Aufgaben, Spezial, Gründe, Infos, Links) bleiben, wie sie dort stehen. Ins Sheet wird immer deutsch geschrieben (Frei, Ferien, Status).
+
 ## Tests
 
 - `TZ=Europe/Zurich node tests/t_ops.js`: Server mit nachgebautem Sheet (Berechnung wie Formel J und M).
@@ -50,12 +54,15 @@ Geschrieben wird in die erste freie Zeile des jeweiligen Blocks, unter `LockServ
 | Thema | Stand 03.12.2026 |
 |---|---|
 | Apps-Script-Projekt | «Ops Tool», `1gMnUdX46IAmRzn6-VeDny485LGr0Y9Kn9mqUmfxJKGaTSa5vOwrlBJi8`, eigenständig, Zeitzone Zürich |
-| Code im Projekt | Code.gs 23360 Zeichen / 2742995213, Index.html 37005 / 2331802820 (nach Neuladen des Editors geprüft) |
+| Code im Projekt | Version 1.1.0 (Deutsch/Englisch): Code.gs 26433 Zeichen / 2537366520, Index.html 43943 / 289663570 (nach Neuladen des Editors geprüft) |
+| Testadresse | `…/macros/s/AKfycbxtjYBuLjHrhmyA8msh330fsNb8AHCYx8NbNp5zHZb6/dev`, läuft erst nach der ersten Bereitstellung als Web-App |
 | Tabs im Sheet | WÜNSCHE, LINKS, INFOS, TOOL, TOOL LOG angelegt (Kopfzeilen, TOOL mit Standardwerten) |
 | Bereitstellung | Noch keine. Erste Bereitstellung und Autorisierung macht Jonas (Web-App, ausführen als ich, Zugriff Domain). Danach Eintrag im Sheet «Tools». |
 | Am echten Sheet geprüft | Noch nichts. Tests laufen gegen einen Nachbau. |
 
 ## Offen
+
+- Entscheid Jonas offen: Team-Link als eigenes, öffentliches Projekt (mit Team-Code, ohne Zugangsdaten oder ganz offen). Bis dahin ein Projekt für beide Ansichten, Zugriff Domain.
 
 - Spezial pro Tag und Schicht wird weiter im Tab KALENDER eingetragen.
 - Keine Benachrichtigung bei neuen Wünschen; die Planung zeigt einen Zähler.
