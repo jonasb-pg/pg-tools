@@ -78,3 +78,7 @@ Jonas B. 03.12.2026: Reuse-Stücke im selben Tool bepreisen; Exporte einlesen st
 - Titel «Brockipreis» ohne «(Preis-Gun)».
 - Stand der Listen (Anzahl, Zeitpunkt) in den Script-Eigenschaften `HA_STAND_RETOUREN` und `HA_STAND_REUSE`; Anzeige auf der Startseite.
 - Tests: t_heilsarmee.js 57, t_heilsarmee_tabs.js 15, t_heilsarmee_daten.js 33, t_heilsarmee_ui.py 64, t_heilsarmee_reuse_ui.py 37. Echter Export vom 03.12.2026: 2154 Stücke gelesen (7 ohne Neuwert).
+- Stand 03.12.2026 17:05: Code im Apps-Script-Projekt gespeichert (Code.gs 33174 / 4235517360, Index.html 44675 / 2725151793, Editor = Repo; vorher 24564 / 1606869215 und 35690 / 2897125031).
+  Live läuft weiter Bereitstellungs-Version 9 (1.4.1). Die neue Fassung läuft nur über den Test-Link (/dev, nur für Bearbeiter des Scripts).
+  `daten()` einmal im Editor ausgeführt: Tab «Retouren» angelegt (rund 8'550 Stücke, 21 s beim ersten Mal, danach 4 s), Tab «Reuse» mit Kopfzeile, noch leer.
+  Offen vor dem Live-Schalten: Klick-Test der Oberfläche am echten Sheet durch Jonas (in Claudes Chrome blockiert die Namensabfrage des Tools die Fernsteuerung), Reuse-Export einlesen, dann neue Bereitstellungs-Version und Eintrag in der Tool-Übersicht.
