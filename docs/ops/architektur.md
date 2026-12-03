@@ -57,8 +57,8 @@ Deutsch und Englisch umstellbar (Knopf EN/DE, pro Gerät gemerkt). Die Oberfläc
 | Code im Projekt | Version 1.1.0 (Deutsch/Englisch): Code.gs 26433 Zeichen / 2537366520, Index.html 43943 / 289663570 (nach Neuladen des Editors geprüft) |
 | Testadresse | `…/macros/s/AKfycbxtjYBuLjHrhmyA8msh330fsNb8AHCYx8NbNp5zHZb6/dev`, läuft erst nach der ersten Bereitstellung als Web-App |
 | Tabs im Sheet | WÜNSCHE, LINKS, INFOS, TOOL, TOOL LOG angelegt (Kopfzeilen, TOOL mit Standardwerten) |
-| Bereitstellung | Noch keine. Erste Bereitstellung und Autorisierung macht Jonas (Web-App, ausführen als ich, Zugriff Domain). Danach Eintrag im Sheet «Tools». |
-| Am echten Sheet geprüft | Noch nichts. Tests laufen gegen einen Nachbau. |
+| Bereitstellung | Version 1 am 03.12.2026 14:50 (Go Jonas, Autorisierung durch Jonas): ausführen als Jonas, Zugriff «Jeder in Pretty Good». Adressen im Sheet «Tools», Zeile Ops Tool. Die Adresse braucht den Domain-Pfad `/a/macros/pretty-good.ch/s/…`, ohne ihn meldet Google «Datei kann nicht geöffnet werden». |
+| Am echten Sheet geprüft | 03.12.2026 über /dev, nur Lesen: KW 49 stimmt mit dem Tab KALENDER überein (HQ Mo und Fr offen, 3 offene Schichten ab heute), Neue Infos aus CHECK-IN erscheinen, Planung für Jonas' Konto. Laden dauert 5 bis 9 Sekunden. Schreiben am echten Sheet noch nicht geprüft. |
 
 ## Offen
 
