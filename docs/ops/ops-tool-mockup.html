@@ -1,4 +1,4 @@
-<title>Ops Tool Mockup</title>
+<title>Ops Tool Kernteam</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* Layout: ein Kopf mit Rollenwahl, darunter Tabs; die Woche ist eine Tabelle (Zeilen = Schichten nach Standort, Spalten = Tage), am Handy ein Tag aufs Mal. */
@@ -8,6 +8,7 @@
   body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.4; }
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
   button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; font-weight: 700; }
   .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 2px solid var(--fg); }
   header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-block: 10px; }
@@ -60,6 +61,8 @@
   .extra label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
   .extra input { width: 18px; height: 18px; accent-color: var(--fg); flex: none; margin-top: 1px; }
   .extra .zu { text-decoration: line-through; color: var(--mute); }
+  .card.schicht { background: var(--green); } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
+  .gross { font-size: 24px; font-weight: 900; line-height: 1.15; }
   body.ohneAuf .auf { display: none; }
   .vorbei { opacity: .55; }
   .liste { display: flex; flex-direction: column; }
@@ -100,7 +103,7 @@
 </style>
 
 <header><div class="wrap">
-  <span class="t">Ops Tool<small>MOCKUP</small></span>
+  <span class="t"><span id="tName">Ops Tool</span><small>MOCKUP</small></span>
   <span class="rolle">
     <button class="chip" id="rKern" data-a="rolle" data-v="kern">Kernteam</button>
     <button class="chip" id="rTeam" data-a="rolle" data-v="team">Mitarbeitende</button>
@@ -129,15 +132,16 @@ function kurz(s) { var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
 function lang(s) { return (TK[wt(s)] || 'WE') + ' ' + kurz(s); }
 function kw(s) { var d = dat(s); d.setDate(d.getDate() + 3 - wt(s)); var j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); }
 var HEUTE = iso(new Date()), START = montag(wt(HEUTE) > 4 ? plus(HEUTE, 7 - wt(HEUTE)) : HEUTE);
-var S, ROLLE = 'kern', NAME = 'Anna', TAB = 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100;
+var FEST = 'kern';   /* 'kern' = Mockup Kernteam, 'team' = Mockup Ops Team */
+var S, ROLLE = FEST, NAME = 'Anna', TAB = 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100;
 
 function beispiel() {
   var m = START;
   return {
-    orte: [{ id: 'hq', name: 'HQ' }, { id: 'al', name: 'Aussenlager' }],
+    orte: [{ id: 'hq', name: 'HQ' }, { id: 'al', name: 'Aussenlager' }, { id: 'lo', name: 'Logistik' }],
     schichten: [
       { id: 's1', name: 'Analyse & Reparatur', ort: 'hq', auf: ['Retouren analysieren', 'Etiketten drucken'] },
-      { id: 's2', name: 'Logistik', ort: 'hq', auf: ['Abholung Reuse', 'Lieferungen Brocki'] },
+      { id: 's2', name: 'Fahrten', ort: 'lo', auf: ['Abholung Reuse', 'Lieferungen Brocki'] },
       { id: 's3', name: 'Inventarisierung', ort: 'al', auf: ['Paletten erfassen', 'Lagerplätze nachführen'] },
       { id: 's4', name: 'Versand', ort: 'al', auf: ['Pakete packen', 'Postabholung 15:30'] }
     ],
@@ -158,7 +162,9 @@ function beispiel() {
       { id: 6, text: 'Inventur Flatpacks', ort: 'al', person: '', art: 'monat', wt: 0, d: '' },
       { id: 7, text: 'Regal 4 neu beschriften', ort: 'al', person: '', art: 'einmal', wt: 0, d: '' },
       { id: 8, text: 'Akkuschrauber ersetzen', ort: 'hq', person: '', art: 'einmal', wt: 0, d: '' },
-      { id: 9, text: 'Paletten für IKEA richten', ort: 'al', person: 'Ben', art: 'einmal', wt: 0, d: plus(m, 3) }
+      { id: 9, text: 'Paletten für IKEA richten', ort: 'al', person: 'Ben', art: 'einmal', wt: 0, d: plus(m, 3) },
+      { id: 11, text: 'Etiketten für Regal B drucken', ort: 'al', person: 'Anna', art: 'einmal', wt: 0, d: HEUTE },
+      { id: 12, text: 'Handschuhe nachbestellen', ort: '', person: 'Anna', art: 'einmal', wt: 0, d: '', own: true }
     ],
     erledigt: {},
     wuensche: [{ id: 10, p: 'Ben', art: 'Ferien', von: plus(m, 14), bis: plus(m, 18), bem: 'Skiferien', status: 'Offen' }],
@@ -167,8 +173,9 @@ function beispiel() {
     mail: 'jonas.b@pretty-good.ch'
   };
 }
-function laden() { try { var x = JSON.parse(localStorage.getItem('opsMock3')); if (x && x.schichten) { S = x; return; } } catch (e) {} S = beispiel(); }
-function merken() { try { localStorage.setItem('opsMock3', JSON.stringify(S)); } catch (e) {} }
+function laden() { try { var x = JSON.parse(localStorage.getItem('opsMock4')); if (x && x.schichten) { S = x; return; } } catch (e) {} S = beispiel(); }
+function naechsteId() { var m = 100; [S.todos, S.abw, S.spezial, S.wuensche].forEach(function (l) { l.forEach(function (x) { if (typeof x.id === 'number') m = Math.max(m, x.id + 1); }); }); ID = m; }
+function merken() { try { localStorage.setItem('opsMock4', JSON.stringify(S)); } catch (e) {} }
 var tt;
 function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3500); }
 function kern() { return ROLLE === 'kern'; }
@@ -194,7 +201,7 @@ function woche() { var m = plus(START, WO * 7), t = []; for (var i = 0; i < 5; i
 
 /* ---------- Zeichnen ---------- */
 function zeichne() {
-  $('rKern').classList.toggle('on', kern()); $('rTeam').classList.toggle('on', !kern());
+  $('rKern').hidden = $('rTeam').hidden = true; $('tName').textContent = kern() ? 'Ops Tool Kernteam' : 'Ops Team';
   if (aktive().indexOf(NAME) < 0) NAME = aktive()[0] || '';
   $('rName').hidden = kern();
   $('rName').innerHTML = aktive().map(function (n) { return '<option' + (n === NAME ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('');
@@ -210,7 +217,7 @@ function zeichne() {
 function extraZeile(o, tg) {
   var z = '<tr><th class="sch">Spezial & To-dos</th>';
   tg.forEach(function (d, i) {
-    var sp = S.spezial.filter(function (x) { return x.d === d && x.ort === o.id; }), td = S.todos.filter(function (t) { return (t.ort === o.id || (!t.ort && o.id === S.orte[0].id)) && faellig(t, d); });
+    var sp = S.spezial.filter(function (x) { return x.d === d && x.ort === o.id; }), td = S.todos.filter(function (t) { return !t.own && (t.ort === o.id || (!t.ort && o.id === S.orte[0].id)) && faellig(t, d); });
     z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '"><div class="extra">' +
       sp.map(function (x) { return '<span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + (kern() ? ' <button class="link" data-a="spLoe" data-v="' + x.id + '" aria-label="Spezial löschen">×</button>' : '') + '</span>'; }).join('') +
       td.map(function (t) { var k = t.id + '|' + d, zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + k + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(t.text) + (t.person ? ' · ' + h(t.person) : '') + '</span></label>'; }).join('') +
@@ -226,12 +233,29 @@ function zWoche() {
     for (var w = 0; w < 4; w++) for (var i = 0; i < 5; i++) { var d = plus(START, w * 7 + i); if (d >= HEUTE) S.schichten.forEach(function (s) { if (zelle(d, s).offen) off.push({ w: w, i: i, t: lang(d) + ' ' + s.name }); }); }
     if (off.length) z += '<div class="note"><b>' + off.length + (off.length === 1 ? ' offene Schicht: ' : ' offene Schichten: ') + '</b>' + off.slice(0, 8).map(function (o) { return '<button class="link" data-a="geh" data-w="' + o.w + '" data-i="' + o.i + '">' + h(o.t) + '</button>'; }).join(', ') + '</div>';
   } else {
-    var me = [];
-    for (var w2 = 0; w2 < 4 && me.length < 6; w2++) for (var j = 0; j < 5; j++) { var d2 = plus(START, w2 * 7 + j); if (d2 >= HEUTE) S.schichten.forEach(function (s) { var c = zelle(d2, s); if (c.wer.some(function (x) { return x.n === NAME; })) me.push('<b>' + lang(d2) + '</b> · ' + h(ort(s.ort)) + ' · ' + h(s.name) + '<br><span class="muted klein">' + h(c.auf.join(', ')) + '</span>'); }); }
+    var me = [], erste = null;
+    for (var w2 = 0; w2 < 4; w2++) for (var j = 0; j < 5; j++) { var d2 = plus(START, w2 * 7 + j); if (d2 >= HEUTE) S.schichten.forEach(function (s) { var c = zelle(d2, s); if (c.wer.some(function (x) { return x.n === NAME; })) { if (!erste) erste = d2; me.push({ d: d2, s: s, c: c }); } }); }
     var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
-    z += '<div class="zwei"><div class="card"><h3>Meine nächsten Schichten</h3>' + (me.length ? me.slice(0, 6).join('<br>') : '<span class="muted">Nichts geplant.</span>') + '</div>' +
-      '<div class="card"><h3>Meine Dokumente</h3>' + (ich.vertrag ? '<a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a><br>' : '') + (ich.lohn ? '<a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a>' : '') + (!ich.vertrag && !ich.lohn ? '<span class="muted">Noch keine Links hinterlegt.</span>' : '') +
-      '<p class="muted klein" style="margin:8px 0 0">Die Links öffnen deinen persönlichen Ordner. Zugriff hast nur du.</p></div></div>';
+    function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
+    // Meine Schicht: heute oder die nächste
+    var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
+    if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
+    else me.filter(function (m) { return m.d === erste; }).forEach(function (m) {
+      var mit = m.c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; }), halb = (m.c.wer.filter(function (x) { return x.n === NAME; })[0] || {}).halb;
+      var kt = S.todos.filter(function (t) { return !t.own && faellig(t, m.d) && (t.person === NAME || (!t.person && t.ort === m.s.ort)); }), sp = S.spezial.filter(function (x) { return x.d === m.d && x.ort === m.s.ort; });
+      karte += '<div class="gross">' + lang(m.d) + ' · ' + h(ort(m.s.ort)) + '</div><div>' + h(m.s.name) + (halb ? ' · halber Tag' : '') + (mit.length ? ' · mit ' + h(mit.join(', ')) : '') + '</div>' +
+        sp.map(function (x) { return '<div class="extra"><span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + '</span></div>'; }).join('') +
+        '<h3 style="margin-top:14px">Vom Kernteam für heute</h3><div class="extra">' + (kt.length ? kt.map(function (t) { return hak(t.id + '|' + m.d, t.text + (t.person ? '' : ' (alle im ' + ort(m.s.ort) + ')')); }).join('') : '<span class="muted">Nichts Zusätzliches.</span>') + '</div>' +
+        '<h3 style="margin-top:14px">Gehört immer zur Schicht</h3><div class="extra">' + (m.c.auf.length ? m.c.auf.map(function (a, n) { return hak('a|' + m.d + '|' + m.s.id + '|' + n, a); }).join('') : '<span class="muted">Keine festen Aufgaben.</span>') + '</div>';
+    });
+    karte += '</div>';
+    var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
+    var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
+      '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" style="flex:1;min-width:0;height:40px;border:2px solid var(--fg);border-radius:4px;padding:0 10px"><button class="chip on" data-a="meinNeu">Dazu</button></div>' +
+      '<p class="muted klein" style="margin:8px 0 0">Nur du siehst diese Liste. Ein Haken lässt sich wieder entfernen.</p></div>';
+    var naechste = '<div class="card"><h3>Danach</h3>' + (me.filter(function (m) { return m.d !== erste; }).slice(0, 5).map(function (m) { return '<b>' + lang(m.d) + '</b> · ' + h(ort(m.s.ort)) + ' · ' + h(m.s.name); }).join('<br>') || '<span class="muted">Nichts geplant.</span>') + '</div>';
+    var doku = '<div class="card"><h3>Meine Dokumente</h3>' + (ich.vertrag ? '<a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a><br>' : '') + (ich.lohn ? '<a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a>' : '') + (!ich.vertrag && !ich.lohn ? '<span class="muted">Noch keine Links hinterlegt.</span>' : '') + '</div>';
+    z += '<div class="zwei">' + karte + '<div class="f">' + meins + naechste + doku + '</div></div><h2>Ganze Woche</h2>';
   }
   z += '<div class="wkopf"><button class="pfeil" data-a="wo" data-v="-1" aria-label="Vorherige Woche"' + (WO <= 0 ? ' disabled' : '') + '>‹</button><span class="titel">KW ' + kw(tg[0]) + ' · ' + kurz(tg[0]) + ' bis ' + kurz(tg[4]) + '</span><button class="pfeil" data-a="wo" data-v="1" aria-label="Nächste Woche">›</button>' +
     '<button class="chip' + (AUF ? ' on' : '') + '" data-a="auf">Aufgaben</button>' +
@@ -263,7 +287,7 @@ function zWoche() {
 }
 
 function zPark() {
-  var ohne = S.todos.filter(function (t) { return t.art === 'einmal' && !t.d; }), gepl = S.todos.filter(function (t) { return t.art === 'einmal' && t.d; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), wied = S.todos.filter(function (t) { return t.art !== 'einmal'; });
+  var alle = S.todos.filter(function (t) { return !t.own; }), ohne = alle.filter(function (t) { return t.art === 'einmal' && !t.d; }), gepl = alle.filter(function (t) { return t.art === 'einmal' && t.d; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), wied = alle.filter(function (t) { return t.art !== 'einmal'; });
   function wo(t) { return (t.ort ? h(ort(t.ort)) : 'Kein Standort') + (t.person ? ' · ' + h(t.person) : ''); }
   var z = '<div class="reihe"><button class="btn pri" data-a="todoNeu">To-do eintragen</button></div><div class="zwei"><div><h2>Parkplatz</h2><p class="muted klein">Noch ohne Tag. Mit einem Datum kommt das To-do in den Wochenplan.</p><div class="liste">' +
     (ohne.length ? ohne.map(function (t) { return '<div class="item"><span><b>' + h(t.text) + '</b><br><span class="muted klein">' + wo(t) + '</span></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" style="height:36px;border:2px solid var(--fg);border-radius:4px;padding:0 6px"><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') +
@@ -388,6 +412,8 @@ function klick(b) {
     var art = $('tA').value; S.todos.push({ id: ID++, text: $('tT').value.trim(), ort: $('tO').value, person: $('tP').value, art: art, wt: art === 'einmal' ? 0 : Number($('tW').value), d: art === 'einmal' ? $('tD').value : '' });
     zu(); toast(art === 'einmal' && !$('tD') ? 'To-do eingetragen' : art === 'einmal' ? 'To-do eingetragen' : 'Wiederkehrendes To-do eingetragen');
   }
+  else if (a === 'meinNeu') { var mt = $('mT').value.trim(); if (!mt) { toast('Bitte zuerst etwas eintippen'); return; } S.todos.push({ id: ID++, text: mt, ort: '', person: NAME, art: 'einmal', wt: 0, d: '', own: true }); }
+  else if (a === 'meinLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
   else if (a === 'todoLoe') S.todos = S.todos.filter(function (x) { return String(x.id) !== v; });
   else if (a === 'einplanen') { var dd = $('pd' + v).value; if (!dd) { toast('Bitte zuerst ein Datum wählen'); return; } S.todos.forEach(function (t) { if (String(t.id) === v) t.d = dd; }); toast('Eingeplant für ' + lang(dd)); }
   else if (a === 'zurueck') S.todos.forEach(function (t) { if (String(t.id) === v) t.d = ''; });
@@ -435,6 +461,6 @@ document.addEventListener('change', function (ev) {
   S[k][i][f] = neu; window._offen = k; merken(); zeichne();
 });
 document.addEventListener('toggle', function (ev) { if (ev.target.open && ev.target.getAttribute('data-id')) window._offen = ev.target.getAttribute('data-id'); }, true);
-document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('dlg').hidden) zu(); });
-laden(); zeichne();
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('dlg').hidden) zu(); if (ev.key === 'Enter' && ev.target.id === 'mT') klick(document.querySelector('[data-a="meinNeu"]')); });
+laden(); naechsteId(); zeichne();
 </script>
