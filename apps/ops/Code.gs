@@ -9,7 +9,13 @@
  * Rollen: Wer mit einer Mail aus TOOL › KERNTEAM angemeldet ist, sieht die Planung (eintragen, löschen, Wünsche entscheiden).
  * Alle anderen sehen die Team-Ansicht (Kalender, eigene Wünsche, Links). Die Prüfung läuft auf dem Server.
  */
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
+/* 1.2.0 (Jonas B. 03.12.2026, «Go ohne Code»): Dasselbe Script läuft in zwei Projekten.
+   «Ops Tool» (Kernteam, nur Pretty-Good-Konten) und «Ops Team» (öffentlicher Link für Mitarbeitende ohne Pretty-Good-Konto).
+   Das Projekt «Ops Team» hat zusätzlich die Datei Modus.gs mit `const OEFFENTLICH = true;`. Dort gibt es keine Planung:
+   niemand ist Kernteam, verdeckte Infos (Türcode, Passwörter) werden nicht ausgeliefert, pro Person höchstens 10 offene Wünsche. */
+const OEFF = typeof OEFFENTLICH !== 'undefined' && OEFFENTLICH === true;
+const MAX_OFFEN = 10;
 const TZ = 'Europe/Zurich';
 const SHEET_ID = '1_ZQ5Pukprq9G8uXo4D3ip6_tlwuizQVkE_ASsMgdQkk';
 const TAB = { AEND: 'ÄNDERUNGEN', BER: 'BERECHNUNG', STAMM: 'STAMMDATEN', CHECK: 'CHECK-IN', WUN: 'WÜNSCHE', LINKS: 'LINKS', INFOS: 'INFOS', TOOL: 'TOOL', LOG: 'TOOL LOG' };
@@ -29,7 +35,7 @@ const BER_START = 6;           // erste Datenzeile im Tab BERECHNUNG (Spalten H:
 const LANG_TAGE = 31;          // ab so vielen Tagen fragt das Tool nach (Tippfehler im Jahr, Befund 03.12.2026)
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index').setTitle('Ops Tool')
+  return HtmlService.createHtmlOutputFromFile('Index').setTitle(OEFF ? 'Ops Team' : 'Ops Tool')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -92,6 +98,7 @@ function config_(ss) {
   return c;
 }
 function kern_(ss) {
+  if (OEFF) return false;                                                       // öffentlicher Link: nie Planung, egal wer angemeldet ist
   const u = nutzer_();
   if (!u) return false;
   return str_(config_(ss).KERNTEAM).toLowerCase().split(/[,;\s]+/).filter(String).indexOf(u) >= 0;
@@ -168,7 +175,7 @@ function links_(ss, kern) {
 }
 function wissen_(ss, kern) {
   return zeilen_(tab_(ss, TAB.INFOS, INFO_COLS), INFO_COLS).map((r) => ({ titel: str_(r[INFO_COLS[0]]), inhalt: str_(r[INFO_COLS[1]]), verdeckt: /^(ja|x|true|wahr)$/i.test(str_(r[INFO_COLS[2]])), kern: /kern/i.test(str_(r[INFO_COLS[3]])) }))
-    .filter((i) => i.titel && i.inhalt && (kern || !i.kern));
+    .filter((i) => i.titel && i.inhalt && (kern || !i.kern) && !(OEFF && i.verdeckt));
 }
 function wunsch_(r) {
   return { id: str_(r.ID), am: istDatum_(r['Eingegangen am']) ? Utilities.formatDate(r['Eingegangen am'], TZ, 'dd.MM.yyyy HH:mm') : '', person: str_(r.Person), art: str_(r.Art),
@@ -188,7 +195,7 @@ function start(name, lg) {
   if (lg) sprache_(lg);
   const ss = ss_(), cfg = config_(ss), kern = kern_(ss), st = stamm_(ss), ae = aenderungen_(ss);
   name = st.personen.indexOf(str_(name)) >= 0 ? str_(name) : '';
-  const out = { version: VERSION, kern: kern, nutzer: nutzer_(), heute: heute_(), personen: st.personen, schichten: st.schichten,
+  const out = { version: VERSION, oeffentlich: OEFF, kern: kern, nutzer: nutzer_(), heute: heute_(), personen: st.personen, schichten: st.schichten,
     wochen: plan_(ss, st, ae, kern, cfg.WOCHEN_VORAUS), infos: infos_(ss), links: links_(ss, kern), wissen: wissen_(ss, kern), wuensche: wuensche_(ss, kern, name), arten: ARTEN };
   if (kern) {
     out.fehltage = ae.fehl; out.ersatz = ae.ers; out.pensen = pensen_(ss);
@@ -329,6 +336,7 @@ function wunschSenden(p, name, lg) {
     if (tageZwischen_(p.von, bis) + 1 > 60) fehler_(tx_('Der Wunsch dauert mehr als 60 Tage. Bitte die Daten prüfen oder direkt mit dem Kernteam besprechen.', 'The request is longer than 60 days. Please check the dates or talk to the core team directly.'));
     const sh = tab_(ss, TAB.WUN, WUN_COLS), da = zeilen_(sh, WUN_COLS).map(wunsch_);
     if (da.some((w) => w.person === p.person && w.status === 'Offen' && w.von === p.von && w.bis === bis)) fehler_(tx_('Diesen Wunsch hast du schon gesendet. Er ist noch offen.', 'You have already sent this request. It is still open.'));
+    if (da.filter((w) => w.person === p.person && w.status === 'Offen').length >= MAX_OFFEN) fehler_(tx_('Du hast schon ' + MAX_OFFEN + ' offene Wünsche. Bitte warte auf die Antwort oder melde dich direkt beim Kernteam.', 'You already have ' + MAX_OFFEN + ' open requests. Please wait for the answer or contact the core team directly.'));
     const nr = da.reduce((m, w) => Math.max(m, Number(String(w.id).replace(/\D/g, '')) || 0), 0) + 1;
     sh.appendRow(['W-' + nr, new Date(), p.person, art, zelle_(p.von), bis !== p.von ? zelle_(bis) : '', p.halb === true, p.bemerkung, 'Offen', '', '', '', nutzer_()]);
     SpreadsheetApp.flush();

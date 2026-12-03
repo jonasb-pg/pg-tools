@@ -214,4 +214,32 @@ wirft(() => c.fehltagSpeichern({ person: 'Zora', von: '2026-12-07' }, false, '')
 // Log
 const lg = tabs['TOOL LOG'].rows.slice(1).map((x) => x[2]);
 ok(lg.indexOf('Fehltag eingetragen') >= 0 && lg.indexOf('Fehltag gelöscht') >= 0 && lg.indexOf('Wunsch angenommen') >= 0 && lg.indexOf('Wunsch gesendet') >= 0, 'Log geführt (' + lg.length + ' Einträge)');
+
+/* 1.2.0 Öffentlicher Link «Ops Team»: dasselbe Script plus Modus.gs, auf demselben Sheet */
+const c2 = { console, Date: FDate, SpreadsheetApp: c.SpreadsheetApp, Utilities: c.Utilities, Session: c.Session, LockService: c.LockService };
+vm.createContext(c2);
+vm.runInContext(fs.readFileSync(__dirname + '/../apps/ops-team/Modus.gs', 'utf8') + '\n' + fs.readFileSync(__dirname + '/../apps/ops/Code.gs', 'utf8'), c2);
+ok(c.start('').oeffentlich === false, 'Kernteam-Projekt: nicht öffentlich');
+MAIL = 'chef@beispiel.ch';
+let o = c2.start('Anna');
+ok(o.oeffentlich === true && o.kern === false, 'öffentlich: auch ein Kernteam-Konto plant dort nicht');
+ok(o.fehltage === undefined && o.ersatz === undefined && o.pensen === undefined && o.sheetUrl === undefined, 'öffentlich: keine Planungsdaten, kein Sheet-Link');
+eq(o.wissen.map((i) => i.titel), ['WLAN'], 'öffentlich: verdeckte Infos (Türcode) und Kernteam-Infos werden nicht ausgeliefert');
+ok(c.start('').wissen.some((i) => i.titel === 'Türcode HQ'), 'Kernteam-Link zeigt den Türcode weiterhin');
+ok(o.wochen.length === c.start('').wochen.length && JSON.stringify(o).indexOf('Arzt') < 0, 'öffentlich: Plan sichtbar, Gründe der Fehltage nicht');
+const vorher = JSON.stringify(tabs['ÄNDERUNGEN'].rows);
+[['fehltagSpeichern', [{ person: 'Anna', von: '2026-12-10', grund: 'Frei' }, true, '', 'de']], ['ersatzSpeichern', [{ datum: '2026-12-10', schicht: 'HQ', person: 'Eva' }, true, '', 'de']],
+  ['aenderungLoeschen', ['fehl', 5, '', '', 'de']], ['wunschEntscheiden', ['W-1', 'Angenommen', '', true, '', 'de']]].forEach(([f, a]) => { assert.throws(() => c2[f](...a), /nur das Kernteam/, f); n++; });
+eq(JSON.stringify(tabs['ÄNDERUNGEN'].rows), vorher, 'öffentlich: Planung unverändert');
+MAIL = '';
+const w0 = tabs['WÜNSCHE'].rows.length;
+let r2 = c2.wunschSenden({ person: 'Eva', grund: 'Frei', von: '2026-12-21' }, 'Eva', 'de');
+ok(r2.ok && tabs['WÜNSCHE'].rows.length === w0 + 1 && r2.daten.wuensche[0].person === 'Eva' && r2.daten.kern === false, 'öffentlich: Wunsch senden geht ohne Konto');
+MAIL = 'chef@beispiel.ch'; ok(c.start('').wuensche.some((w) => w.person === 'Eva' && w.von === '2026-12-21' && w.status === 'Offen'), 'Kernteam sieht den Wunsch aus dem öffentlichen Link');
+MAIL = '';
+ok(c2.wunschZurueckziehen(r2.daten.wuensche[0].id, 'Eva', 'Eva', 'de').ok, 'öffentlich: eigenen Wunsch zurückziehen');
+assert.throws(() => c2.wunschSenden({ person: 'Niemand', grund: 'Frei', von: '2026-12-21' }, '', 'de'), /Namen wählen/, 'unbekannter Name'); n++;
+for (let i = 0; i < 10; i++) c2.wunschSenden({ person: 'Eva', grund: 'Frei', von: '2027-01-' + p2(4 + i) }, 'Eva', 'de');
+assert.throws(() => c2.wunschSenden({ person: 'Eva', grund: 'Frei', von: '2027-02-01' }, 'Eva', 'de'), /10 offene Wünsche/, 'höchstens 10 offene Wünsche pro Person'); n++;
+ok(c2.wunschSenden({ person: 'Dora', grund: 'Ferien', von: '2027-02-01', bis: '2027-02-05' }, 'Dora', 'en').meldung === 'Request sent. The core team will get back to you.', 'andere Person nicht betroffen; Englisch');
 console.log('OK ' + n + ' Prüfungen');
