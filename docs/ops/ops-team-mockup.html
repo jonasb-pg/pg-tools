@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* Layout: ein Kopf mit Rollenwahl, darunter Tabs; die Woche ist eine Tabelle (Zeilen = Schichten nach Standort, Spalten = Tage), am Handy ein Tag aufs Mal. */
-  :root { --bg: #ffffff; --fg: #0a0a0a; --pink: #ffbaf5; --green: #a7f24a; --warn: #ffe3c9; --grey: #d2d2ce; --soft: #f3f3ef; --mute: #5d5d58; --r: 4px; --rb: 24px; --h: 44px;
+  :root { --bg: #ffffff; --fg: #0a0a0a; --pink: #ffbaf5; --warn: #ffe3c9; --grey: #d2d2ce; --soft: #f3f3ef; --mute: #5d5d58; --r: 4px; --rb: 24px; --h: 44px;
     --font: Arial, Helvetica, sans-serif; color-scheme: light; }
   * { box-sizing: border-box; }
   body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.4; }
@@ -14,6 +14,9 @@
   header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-block: 10px; }
   .t { font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; }
   .t small { font-size: 12px; font-weight: 700; background: var(--pink); border-radius: var(--r); padding: 2px 6px; margin-left: 6px; letter-spacing: .06em; vertical-align: middle; }
+  .rolle .wer { font-weight: 900; }
+  .namen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .namen .btn { height: 64px; font-size: 18px; }
   .rolle { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
   @media (max-width: 480px) { .rolle .chip { padding: 5px 10px; font-size: 13px; } }
   .chip { border: 2px solid var(--fg); border-radius: var(--rb); background: var(--bg); padding: 6px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
@@ -23,7 +26,7 @@
   nav .wrap { display: flex; gap: 8px; flex-wrap: wrap; padding-block: 12px 4px; }
   nav .chip { text-transform: uppercase; letter-spacing: .05em; font-size: 15px; padding: 8px 16px; }
   .zahl { background: var(--pink); color: var(--fg); border-radius: 10px; padding: 0 7px; margin-left: 6px; font-size: 13px; }
-  main.wrap { padding-block: 12px 80px; display: flex; flex-direction: column; gap: 16px; }
+  main.wrap { padding-block: 12px 40px; display: flex; flex-direction: column; gap: 16px; }
   h2 { font-size: 20px; font-weight: 900; margin: 0; text-transform: uppercase; letter-spacing: .02em; }
   h3 { font-size: 13px; font-weight: 800; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .06em; }
   .muted { color: var(--mute); font-weight: 400; } .klein { font-size: 14px; }
@@ -52,16 +55,17 @@
   .zelle { display: block; width: 100%; min-height: 44px; text-align: left; border: 1.5px solid var(--grey); border-radius: var(--r); padding: 7px 9px; background: var(--bg); }
   button.zelle { cursor: pointer; } button.zelle:hover { border-color: var(--fg); }
   .zelle.offen { background: var(--warn); border-color: var(--fg); }
-  .zelle.mein { background: var(--green); border-color: var(--fg); }
+  .zelle.mein { background: var(--pink); border-color: var(--fg); }
   .zelle .wer { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
   .zelle .auf { font-size: 13px; font-weight: 400; margin: 3px 0 0; padding-left: 16px; }
   .zelle .fehlt { font-size: 13px; font-weight: 400; }
   .extra { font-size: 14px; font-weight: 400; display: flex; flex-direction: column; gap: 4px; padding: 2px 2px; min-height: 20px; }
+  .card.schicht .extra .sp { background: var(--bg); }
   .extra .sp { background: var(--pink); border-radius: var(--r); padding: 3px 7px; font-weight: 700; }
   .extra label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
   .extra input { width: 18px; height: 18px; accent-color: var(--fg); flex: none; margin-top: 1px; }
   .extra .zu { text-decoration: line-through; color: var(--mute); }
-  .card.schicht { background: var(--green); } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
+  .card.schicht { background: var(--pink); } .card.schicht .extra { font-size: 16px; gap: 8px; } .card.schicht .extra input { width: 22px; height: 22px; }
   .gross { font-size: 24px; font-weight: 900; line-height: 1.15; }
   body.ohneAuf .auf { display: none; }
   .vorbei { opacity: .55; }
@@ -69,7 +73,7 @@
   .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--grey); padding: 10px 0; }
   .item > span { min-width: 0; overflow-wrap: anywhere; }
   .tag2 { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--soft); border-radius: var(--r); padding: 2px 6px; font-weight: 700; }
-  .tag2.offen { background: var(--pink); } .tag2.gut { background: var(--green); }
+  .tag2.offen { background: var(--pink); } .tag2.gut { background: var(--fg); color: var(--bg); }
   .zwei { display: grid; grid-template-columns: 1fr; gap: 24px; }
   .f { display: flex; flex-direction: column; gap: 12px; }
   .lbl { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
@@ -105,14 +109,13 @@
 <header><div class="wrap">
   <span class="t"><span id="tName">Ops Tool</span><small>MOCKUP</small></span>
   <span class="rolle">
-    <button class="chip" id="rKern" data-a="rolle" data-v="kern">Kernteam</button>
-    <button class="chip" id="rTeam" data-a="rolle" data-v="team">Mitarbeitende</button>
-    <select class="chip" id="rName" aria-label="Wer bin ich"></select>
-    <button class="chip" data-a="reset" title="Beispieldaten neu laden">Zurücksetzen</button>
+    <span id="wer" class="wer"></span>
+    <button class="chip" data-a="lg" id="lg" aria-label="Sprache / Language">EN</button>
   </span>
 </div></header>
 <nav><div class="wrap" id="nav"></div></nav>
 <main class="wrap" id="main"></main>
+<div class="wrap" style="padding-block:0 24px"><button class="link muted klein" data-a="reset">Mockup neu starten</button></div>
 <div id="dlg" hidden><div class="box" id="dlgBox"></div></div>
 <div id="toast" hidden role="status"></div>
 
@@ -133,7 +136,7 @@ function lang(s) { return (TK[wt(s)] || 'WE') + ' ' + kurz(s); }
 function kw(s) { var d = dat(s); d.setDate(d.getDate() + 3 - wt(s)); var j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); }
 var HEUTE = iso(new Date()), START = montag(wt(HEUTE) > 4 ? plus(HEUTE, 7 - wt(HEUTE)) : HEUTE);
 var FEST = 'team';   /* 'kern' = Mockup Kernteam, 'team' = Mockup Ops Team */
-var S, ROLLE = FEST, NAME = 'Anna', TAB = 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100;
+var S, ROLLE = FEST, NAME = '', LG = 'de', TAB = FEST === 'team' ? 'heute' : 'woche', WO = 0, TAG = Math.min(4, wt(HEUTE) > 4 ? 0 : wt(HEUTE)), AUF = false, ID = 100;
 
 function beispiel() {
   var m = START;
@@ -168,19 +171,61 @@ function beispiel() {
     ],
     erledigt: {},
     wuensche: [{ id: 10, p: 'Ben', art: 'Ferien', von: plus(m, 14), bis: plus(m, 18), bem: 'Skiferien', status: 'Offen' }],
-    infos: [{ titel: 'Neu', inhalt: 'Brocki-Ware immer scannen.', verdeckt: false }, { titel: 'WLAN HQ', inhalt: 'Netz «Beispiel»', verdeckt: false }, { titel: 'Türcode HQ', inhalt: '0000 (Beispiel)', verdeckt: true }],
+    news: [{ id: 20, text: 'Brocki-Ware immer scannen.' }, { id: 21, text: 'Ab Montag neue Postabholung um 15:30.' }],
+    infos: [{ titel: 'WLAN HQ', inhalt: 'Netz «Beispiel»', verdeckt: false }, { titel: 'Türcode HQ', inhalt: '0000 (Beispiel)', verdeckt: true }],
     links: [{ titel: 'Handbuch Operations', url: 'https://example.org/handbuch' }, { titel: 'Heilsarmee Tool', url: 'https://example.org/heilsarmee' }],
     mail: 'jonas.b@pretty-good.ch'
   };
 }
-function laden() { try { var x = JSON.parse(localStorage.getItem('opsMock4t')); if (x && x.schichten) { S = x; return; } } catch (e) {} S = beispiel(); }
-function naechsteId() { var m = 100; [S.todos, S.abw, S.spezial, S.wuensche].forEach(function (l) { l.forEach(function (x) { if (typeof x.id === 'number') m = Math.max(m, x.id + 1); }); }); ID = m; }
-function merken() { try { localStorage.setItem('opsMock4t', JSON.stringify(S)); } catch (e) {} }
+function laden() { try { LG = localStorage.getItem('opsMockLgT') === 'en' ? 'en' : 'de'; var x = JSON.parse(localStorage.getItem('opsMock5t')); if (x && x.schichten && x.news) { S = x; return; } } catch (e) {} S = beispiel(); }
+function naechsteId() { var m = 100; [S.todos, S.abw, S.spezial, S.wuensche, S.news].forEach(function (l) { l.forEach(function (x) { if (typeof x.id === 'number') m = Math.max(m, x.id + 1); }); }); ID = m; }
+function merken() { try { localStorage.setItem('opsMock5t', JSON.stringify(S)); } catch (e) {} }
 var tt;
-function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3500); }
+function toast(t) { var e = $('toast'); e.textContent = trS(t); e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3500); }
 function kern() { return ROLLE === 'kern'; }
 function ort(id) { return (S.orte.filter(function (o) { return o.id === id; })[0] || { name: '' }).name; }
 function aktive() { return S.personen.filter(function (p) { return p.aktiv; }).map(function (p) { return p.name; }); }
+
+/* ---------- Englisch: Texte der Oberfläche. Inhalte (Schichten, Aufgaben, Infos) bleiben, wie sie eingetragen sind ---------- */
+var EN = { 'Heute': 'Today', 'Woche': 'Week', 'Wünsche': 'Requests', 'Infos': 'Info', 'Parkplatz': 'Parking lot', 'Einstellungen': 'Settings', 'Aufgaben': 'Tasks', 'Mockup neu starten': 'Restart mockup',
+  '+ Abwesenheit': '+ Absence', '+ Spezial': '+ Special', 'Spezial & To-dos': 'Special & to-dos', 'Spezial': 'Special', 'Abwesend': 'Absent', 'Offen': 'Open', 'Wer bist du?': 'Who are you?',
+  'Meine Schicht heute': 'My shift today', 'Meine nächste Schicht': 'My next shift', 'Neue Infos': 'News', 'Vom Kernteam für heute': 'From the core team for today', 'Gehört immer zur Schicht': 'Always part of this shift',
+  'Meine To-dos': 'My to-dos', 'Dazu': 'Add', 'Danach': 'Coming up', 'Meine Dokumente': 'My documents', 'Arbeitsvertrag': 'Employment contract', 'Lohnabrechnungen': 'Payslips',
+  'Nichts Zusätzliches.': 'Nothing extra.', 'Noch nichts notiert.': 'Nothing noted yet.', 'Nichts geplant.': 'Nothing planned.', 'Keine Aufgaben.': 'No tasks.', 'In den nächsten Wochen ist nichts geplant.': 'Nothing planned in the coming weeks.',
+  'Noch keine Links hinterlegt.': 'No links yet.', 'Neues To-do für mich': 'New to-do for me', 'Frei oder Ferien wünschen': 'Request a day off or holiday', 'Art': 'Type', 'Von': 'From', 'Bis (leer = 1 Tag)': 'To (empty = 1 day)',
+  'Bemerkung': 'Note', 'Wunsch senden': 'Send request', 'Meine Wünsche': 'My requests', 'Noch keine Wünsche.': 'No requests yet.', 'Zurückziehen': 'Withdraw', 'Frei': 'Day off', 'Ferien': 'Holiday',
+  'Angenommen': 'Accepted', 'Abgelehnt': 'Declined', 'Anzeigen': 'Show', 'Offene Wünsche': 'Open requests', 'Annehmen': 'Accept', 'Ablehnen': 'Decline', 'Entschieden': 'Decided', 'Keine offenen Wünsche.': 'No open requests.',
+  'To-do eintragen': 'Add to-do', 'Eingeplant': 'Scheduled', 'Wiederkehrend': 'Recurring', 'Einplanen': 'Schedule', 'Löschen': 'Delete', 'Zurück in den Parkplatz': 'Back to parking lot', 'Erledigt': 'Done',
+  'Der Parkplatz ist leer.': 'The parking lot is empty.', 'Nichts eingeplant.': 'Nothing scheduled.', 'Keine wiederkehrenden To-dos.': 'No recurring to-dos.', 'Standorte': 'Locations', 'Schichten': 'Shifts', 'Standardwoche': 'Standard week',
+  'Personen': 'People', 'Benachrichtigung': 'Notification', 'Schicht': 'Shift', '+ Standort': '+ Location', '+ Schicht': '+ Shift', 'Aktiv': 'Active', 'Kernteam': 'Core team', 'Verdeckt zeigen': 'Show hidden',
+  'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Zurück auf Standard': 'Back to standard', 'Wer arbeitet': 'Who works', 'Aufgaben an diesem Tag (eine pro Zeile)': 'Tasks on this day (one per line)', 'Ganzer Tag': 'Full day', 'Halber Tag': 'Half day',
+  'Abwesenheit eintragen': 'Add absence', 'Spezial eintragen': 'Add special', 'Grund': 'Reason', 'Krank': 'Sick', 'Militär': 'Military', 'Anderes': 'Other', 'Was': 'What', 'Datum': 'Date', 'Standort': 'Location', 'Wie oft': 'How often',
+  'Einmalig': 'One-off', 'Jede Woche': 'Every week', 'Alle 2 Wochen': 'Every 2 weeks', 'Einmal im Monat': 'Once a month', 'Wochentag': 'Weekday', 'Datum (leer = Parkplatz)': 'Date (empty = parking lot)', 'Kein Standort': 'No location',
+  'Niemand': 'Nobody', 'Bitte wählen': 'Please choose', 'Person (wenn jemand zuständig ist)': 'Person (if someone is responsible)', 'Mail bei neuem Frei- oder Ferienwunsch an': 'Email for a new day-off or holiday request to',
+  'Montag': 'Monday', 'Dienstag': 'Tuesday', 'Mittwoch': 'Wednesday', 'Donnerstag': 'Thursday', 'Freitag': 'Friday', 'Mo': 'Mon', 'Di': 'Tue', 'Mi': 'Wed', 'Do': 'Thu', 'Fr': 'Fri',
+  'Name': 'Name', 'Titel': 'Title', 'Inhalt': 'Content', 'Adresse': 'Address', 'Link Arbeitsvertrag': 'Link employment contract', 'Link Lohnabrechnungen': 'Link payslips', 'Aufgaben, mit Komma getrennt': 'Tasks, separated by commas',
+  'Bitte zuerst etwas eintippen': 'Please type something first', 'Mockup neu gestartet': 'Mockup restarted', 'Abwesenheit eingetragen': 'Absence added', 'Spezial eingetragen': 'Special added', 'To-do eingetragen': 'To-do added',
+  'Wiederkehrendes To-do eingetragen': 'Recurring to-do added', 'Standardwoche geändert': 'Standard week changed', 'Wieder wie in der Standardwoche': 'Back to the standard week', 'Abgelehnt.': 'Declined.', 'Bitte zuerst ein Datum wählen': 'Please choose a date first',
+  'Wunsch gesendet. Mail an das Kernteam (im Mockup wird nichts verschickt).': 'Request sent. Email to the core team (the mockup sends nothing).', 'Bitte eine Person wählen.': 'Please choose a person.', 'Bitte ein Datum bei «Von» eintragen.': 'Please enter a date in «From».',
+  '«Bis» liegt vor «Von».': '«To» is before «From».', 'Bitte eintragen, was speziell ist.': 'Please enter what is special.', 'Bitte ein Datum eintragen.': 'Please enter a date.', 'Bitte eintragen, was zu tun ist.': 'Please enter what needs doing.' };
+var ENR = [[/^KW (\d+)/, 'Week $1'], [/ bis /g, ' to '], [/\b(Mo|Di|Mi|Do|Fr) (?=\d\d\.)/g, function (m, t) { return EN[t] + ' '; }], [/^fehlt: /, 'missing: '], [/ · halber Tag/, ' · half day'], [/ · mit /, ' · with '],
+  [/\(alle im (.+)\)/, '(everyone at $1)'], [/^(\d+) offene Schicht(en)?: $/, function (m, n) { return n + ' open shift' + (n === '1' ? ': ' : 's: '); }], [/^Gelesen: /, 'Read: '], [/weicht von der Standardwoche ab/, 'differs from the standard week'],
+  [/^(Jede Woche|Alle 2 Wochen|Einmal im Monat) am (\S+)/, function (m, r, t) { return EN[r] + ' on ' + (EN[t] || t); }], [/^Gespeichert für /, 'Saved for '], [/^Eingeplant für /, 'Scheduled for '], [/ – (Frei|Ferien|Krank|Militär|Anderes)$/, function (m, g) { return ' – ' + EN[g]; }],
+  [/^Angenommen\. (.+) ist im Plan als abwesend eingetragen\.$/, 'Accepted. $1 is marked absent in the plan.'], [/abwesend/, 'absent'], [/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag) /, function (m, t) { return EN[t] + ' '; }]];
+function trS(t) {
+  if (LG !== 'en') return t;
+  var k = t.trim(); if (!k) return t;
+  if (EN[k] != null) return t.replace(k, EN[k]);
+  ENR.forEach(function (r) { t = t.replace(r[0], r[1]); });
+  return t;
+}
+function uebersetze(wurzel) {
+  if (LG !== 'en') return;
+  var w = document.createTreeWalker(wurzel || document.body, NodeFilter.SHOW_TEXT, null), n, l = [];
+  while ((n = w.nextNode())) if (n.parentNode.tagName !== 'SCRIPT' && n.parentNode.tagName !== 'STYLE' && n.parentNode.tagName !== 'TEXTAREA') l.push(n);
+  l.forEach(function (x) { var neu = trS(x.nodeValue); if (neu !== x.nodeValue) x.nodeValue = neu; });
+  Array.prototype.forEach.call((wurzel || document.body).querySelectorAll('[placeholder],[aria-label]'), function (e) { ['placeholder', 'aria-label'].forEach(function (a) { if (e.getAttribute(a)) e.setAttribute(a, trS(e.getAttribute(a))); }); });
+}
 
 /* ---------- Plan rechnen: Standardwoche, Änderung pro Tag, Abwesenheiten ---------- */
 function abwesend(p, d) { return S.abw.filter(function (a) { return a.p === p && a.von <= d && (a.bis || a.von) >= d; })[0]; }
@@ -201,23 +246,29 @@ function woche() { var m = plus(START, WO * 7), t = []; for (var i = 0; i < 5; i
 
 /* ---------- Zeichnen ---------- */
 function zeichne() {
-  $('rKern').hidden = $('rTeam').hidden = true; $('tName').textContent = kern() ? 'Ops Tool Kernteam' : 'Ops Team';
-  if (aktive().indexOf(NAME) < 0) NAME = aktive()[0] || '';
-  $('rName').hidden = kern();
-  $('rName').innerHTML = aktive().map(function (n) { return '<option' + (n === NAME ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('');
+  $('tName').textContent = kern() ? 'Ops Tool Kernteam' : 'Ops Team';
+  $('lg').textContent = LG === 'en' ? 'DE' : 'EN'; document.documentElement.lang = LG;
+  NAME = S.ich && aktive().indexOf(S.ich) >= 0 ? S.ich : '';
+  $('wer').textContent = kern() ? '' : NAME;
+  if (!kern() && !NAME) {                                                          // erster Start: einmal wählen, danach fest
+    $('nav').innerHTML = '';
+    $('main').innerHTML = '<h2>Wer bist du?</h2><div class="namen">' + aktive().map(function (n) { return '<button class="btn" data-a="ich" data-v="' + h(n) + '">' + h(n) + '</button>'; }).join('') + '</div>';
+    uebersetze(); return;
+  }
   document.body.classList.toggle('ohneAuf', !AUF);
   var offenW = S.wuensche.filter(function (w) { return w.status === 'Offen'; }).length;
   var tabs = kern() ? [['woche', 'Woche'], ['park', 'Parkplatz'], ['wunsch', 'Wünsche' + (offenW ? '<span class="zahl">' + offenW + '</span>' : '')], ['set', 'Einstellungen']]
-    : [['woche', 'Woche'], ['wunsch', 'Wünsche'], ['infos', 'Infos']];
-  if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = 'woche';
+    : [['heute', 'Heute'], ['woche', 'Woche'], ['wunsch', 'Wünsche'], ['infos', 'Infos']];
+  if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = tabs[0][0];
   $('nav').innerHTML = tabs.map(function (t) { return '<button class="chip' + (t[0] === TAB ? ' on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
-  $('main').innerHTML = { woche: zWoche, park: zPark, wunsch: zWunsch, set: zSet, infos: zInfos }[TAB]();
+  $('main').innerHTML = { heute: zHeute, woche: zWoche, park: zPark, wunsch: zWunsch, set: zSet, infos: zInfos }[TAB]();
+  uebersetze();
 }
 
 function extraZeile(o, tg) {
-  var z = '<tr><th class="sch">Spezial & To-dos</th>';
+  var z = '<tr><th class="sch">' + (kern() ? 'Spezial & To-dos' : 'Spezial') + '</th>';
   tg.forEach(function (d, i) {
-    var sp = S.spezial.filter(function (x) { return x.d === d && x.ort === o.id; }), td = S.todos.filter(function (t) { return !t.own && (t.ort === o.id || (!t.ort && o.id === S.orte[0].id)) && faellig(t, d); });
+    var sp = S.spezial.filter(function (x) { return x.d === d && x.ort === o.id; }), td = !kern() ? [] : S.todos.filter(function (t) { return !t.own && (t.ort === o.id || (!t.ort && o.id === S.orte[0].id)) && faellig(t, d); });
     z += '<td class="d' + (i === TAG ? ' sicht' : '') + (d < HEUTE ? ' vorbei' : '') + '"><div class="extra">' +
       sp.map(function (x) { return '<span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + (kern() ? ' <button class="link" data-a="spLoe" data-v="' + x.id + '" aria-label="Spezial löschen">×</button>' : '') + '</span>'; }).join('') +
       td.map(function (t) { var k = t.id + '|' + d, zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + k + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(t.text) + (t.person ? ' · ' + h(t.person) : '') + '</span></label>'; }).join('') +
@@ -232,30 +283,6 @@ function zWoche() {
     var off = [];
     for (var w = 0; w < 4; w++) for (var i = 0; i < 5; i++) { var d = plus(START, w * 7 + i); if (d >= HEUTE) S.schichten.forEach(function (s) { if (zelle(d, s).offen) off.push({ w: w, i: i, t: lang(d) + ' ' + s.name }); }); }
     if (off.length) z += '<div class="note"><b>' + off.length + (off.length === 1 ? ' offene Schicht: ' : ' offene Schichten: ') + '</b>' + off.slice(0, 8).map(function (o) { return '<button class="link" data-a="geh" data-w="' + o.w + '" data-i="' + o.i + '">' + h(o.t) + '</button>'; }).join(', ') + '</div>';
-  } else {
-    var me = [], erste = null;
-    for (var w2 = 0; w2 < 4; w2++) for (var j = 0; j < 5; j++) { var d2 = plus(START, w2 * 7 + j); if (d2 >= HEUTE) S.schichten.forEach(function (s) { var c = zelle(d2, s); if (c.wer.some(function (x) { return x.n === NAME; })) { if (!erste) erste = d2; me.push({ d: d2, s: s, c: c }); } }); }
-    var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
-    function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
-    // Meine Schicht: heute oder die nächste
-    var karte = '<div class="card schicht"><h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
-    if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
-    else me.filter(function (m) { return m.d === erste; }).forEach(function (m) {
-      var mit = m.c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; }), halb = (m.c.wer.filter(function (x) { return x.n === NAME; })[0] || {}).halb;
-      var kt = S.todos.filter(function (t) { return !t.own && faellig(t, m.d) && (t.person === NAME || (!t.person && t.ort === m.s.ort)); }), sp = S.spezial.filter(function (x) { return x.d === m.d && x.ort === m.s.ort; });
-      karte += '<div class="gross">' + lang(m.d) + ' · ' + h(ort(m.s.ort)) + '</div><div>' + h(m.s.name) + (halb ? ' · halber Tag' : '') + (mit.length ? ' · mit ' + h(mit.join(', ')) : '') + '</div>' +
-        sp.map(function (x) { return '<div class="extra"><span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + '</span></div>'; }).join('') +
-        '<h3 style="margin-top:14px">Vom Kernteam für heute</h3><div class="extra">' + (kt.length ? kt.map(function (t) { return hak(t.id + '|' + m.d, t.text + (t.person ? '' : ' (alle im ' + ort(m.s.ort) + ')')); }).join('') : '<span class="muted">Nichts Zusätzliches.</span>') + '</div>' +
-        '<h3 style="margin-top:14px">Gehört immer zur Schicht</h3><div class="extra">' + (m.c.auf.length ? m.c.auf.map(function (a, n) { return hak('a|' + m.d + '|' + m.s.id + '|' + n, a); }).join('') : '<span class="muted">Keine festen Aufgaben.</span>') + '</div>';
-    });
-    karte += '</div>';
-    var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
-    var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
-      '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" style="flex:1;min-width:0;height:40px;border:2px solid var(--fg);border-radius:4px;padding:0 10px"><button class="chip on" data-a="meinNeu">Dazu</button></div>' +
-      '<p class="muted klein" style="margin:8px 0 0">Nur du siehst diese Liste. Ein Haken lässt sich wieder entfernen.</p></div>';
-    var naechste = '<div class="card"><h3>Danach</h3>' + (me.filter(function (m) { return m.d !== erste; }).slice(0, 5).map(function (m) { return '<b>' + lang(m.d) + '</b> · ' + h(ort(m.s.ort)) + ' · ' + h(m.s.name); }).join('<br>') || '<span class="muted">Nichts geplant.</span>') + '</div>';
-    var doku = '<div class="card"><h3>Meine Dokumente</h3>' + (ich.vertrag ? '<a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a><br>' : '') + (ich.lohn ? '<a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a>' : '') + (!ich.vertrag && !ich.lohn ? '<span class="muted">Noch keine Links hinterlegt.</span>' : '') + '</div>';
-    z += '<div class="zwei">' + karte + '<div class="f">' + meins + naechste + doku + '</div></div><h2>Ganze Woche</h2>';
   }
   z += '<div class="wkopf"><button class="pfeil" data-a="wo" data-v="-1" aria-label="Vorherige Woche"' + (WO <= 0 ? ' disabled' : '') + '>‹</button><span class="titel">KW ' + kw(tg[0]) + ' · ' + kurz(tg[0]) + ' bis ' + kurz(tg[4]) + '</span><button class="pfeil" data-a="wo" data-v="1" aria-label="Nächste Woche">›</button>' +
     '<button class="chip' + (AUF ? ' on' : '') + '" data-a="auf">Aufgaben</button>' +
@@ -282,18 +309,44 @@ function zWoche() {
     var a = S.abw.filter(function (x) { return x.von <= d && (x.bis || x.von) >= d; });
     return '<td class="d' + (i === TAG ? ' sicht' : '') + '"><div class="extra">' + (a.length ? a.map(function (x) { return '<span>' + h(x.p) + (x.halb ? ' (½)' : '') + (kern() && x.grund ? ' – ' + h(x.grund) : '') + (kern() ? ' <button class="link" data-a="abwLoe" data-v="' + x.id + '" aria-label="Abwesenheit löschen">×</button>' : '') + '</span>'; }).join('') : '<span class="muted">–</span>') + '</div></td>';
   }).join('') + '</tr></tbody></table>';
-  if (kern()) z += '<p class="muted klein">Klick auf eine Schicht: Personen und Aufgaben für diesen Tag ändern. Die Standardwoche pflegst du unter Einstellungen.</p>';
+  return z;
+}
+
+function zHeute() {
+  var z = '';
+    var me = [], erste = null;
+    for (var w2 = 0; w2 < 4; w2++) for (var j = 0; j < 5; j++) { var d2 = plus(START, w2 * 7 + j); if (d2 >= HEUTE) S.schichten.forEach(function (s) { var c = zelle(d2, s); if (c.wer.some(function (x) { return x.n === NAME; })) { if (!erste) erste = d2; me.push({ d: d2, s: s, c: c }); } }); }
+    var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
+    function hak(k, text, extra) { var zu = !!S.erledigt[k]; return '<label><input type="checkbox" data-a="hak" data-v="' + h(k) + '"' + (zu ? ' checked' : '') + '><span' + (zu ? ' class="zu"' : '') + '>' + h(text) + '</span>' + (extra || '') + '</label>'; }
+    // Meine Schicht: heute oder die nächste
+    var karte = '<div class="card schicht">' + (S.news.length ? '<h3>Neue Infos</h3><div class="extra" style="margin-bottom:16px">' + S.news.map(function (x) { return hak('n|' + x.id + '|' + NAME, x.text); }).join('') + '</div>' : '') +
+      '<h3>' + (erste === HEUTE ? 'Meine Schicht heute' : 'Meine nächste Schicht') + '</h3>';
+    if (!erste) karte += '<span class="muted">In den nächsten Wochen ist nichts geplant.</span>';
+    else me.filter(function (m) { return m.d === erste; }).forEach(function (m) {
+      var mit = m.c.wer.filter(function (x) { return x.n !== NAME; }).map(function (x) { return x.n; }), halb = (m.c.wer.filter(function (x) { return x.n === NAME; })[0] || {}).halb;
+      var kt = S.todos.filter(function (t) { return !t.own && faellig(t, m.d) && (t.person === NAME || (!t.person && t.ort === m.s.ort)); }), sp = S.spezial.filter(function (x) { return x.d === m.d && x.ort === m.s.ort; });
+      karte += '<div class="gross">' + lang(m.d) + ' · ' + h(ort(m.s.ort)) + '</div><div>' + h(m.s.name) + (halb ? ' · halber Tag' : '') + (mit.length ? ' · mit ' + h(mit.join(', ')) : '') + '</div>' +
+        sp.map(function (x) { return '<div class="extra"><span class="sp">' + h(x.text) + (x.person ? ' · ' + h(x.person) : '') + '</span></div>'; }).join('') +
+        '<h3 style="margin-top:14px">Aufgaben</h3><div class="extra">' + (kt.length || m.c.auf.length ? kt.map(function (t) { return hak(t.id + '|' + m.d, t.text); }).join('') + m.c.auf.map(function (a, n) { return hak('a|' + m.d + '|' + m.s.id + '|' + n, a); }).join('') : '<span class="muted">Keine Aufgaben.</span>') + '</div>';
+    });
+    karte += '</div>';
+    var eig = S.todos.filter(function (t) { return t.own && t.person === NAME; });
+    var meins = '<div class="card"><h3>Meine To-dos</h3><div class="extra">' + (eig.length ? eig.map(function (t) { return hak('e|' + t.id, t.text, ' <button class="link" data-a="meinLoe" data-v="' + t.id + '" aria-label="To-do löschen">×</button>'); }).join('') : '<span class="muted">Noch nichts notiert.</span>') + '</div>' +
+      '<div class="reihe" style="margin-top:10px"><input type="text" id="mT" maxlength="80" placeholder="Neues To-do für mich" aria-label="Neues To-do für mich" style="flex:1;min-width:0;height:40px;border:2px solid var(--fg);border-radius:4px;padding:0 10px"><button class="chip on" data-a="meinNeu">Dazu</button></div>' +
+      '</div>';
+    var naechste = '<div class="card"><h3>Danach</h3>' + (me.filter(function (m) { return m.d !== erste; }).slice(0, 5).map(function (m) { return '<b>' + lang(m.d) + '</b> · ' + h(ort(m.s.ort)) + ' · ' + h(m.s.name); }).join('<br>') || '<span class="muted">Nichts geplant.</span>') + '</div>';
+    z += '<div class="zwei">' + karte + '<div class="f">' + meins + naechste + '</div></div>';
   return z;
 }
 
 function zPark() {
   var alle = S.todos.filter(function (t) { return !t.own; }), ohne = alle.filter(function (t) { return t.art === 'einmal' && !t.d; }), gepl = alle.filter(function (t) { return t.art === 'einmal' && t.d; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), wied = alle.filter(function (t) { return t.art !== 'einmal'; });
   function wo(t) { return (t.ort ? h(ort(t.ort)) : 'Kein Standort') + (t.person ? ' · ' + h(t.person) : ''); }
-  var z = '<div class="reihe"><button class="btn pri" data-a="todoNeu">To-do eintragen</button></div><div class="zwei"><div><h2>Parkplatz</h2><p class="muted klein">Noch ohne Tag. Mit einem Datum kommt das To-do in den Wochenplan.</p><div class="liste">' +
+  var z = '<div class="reihe"><button class="btn pri" data-a="todoNeu">To-do eintragen</button></div><div class="zwei"><div><h2>Parkplatz</h2><div class="liste">' +
     (ohne.length ? ohne.map(function (t) { return '<div class="item"><span><b>' + h(t.text) + '</b><br><span class="muted klein">' + wo(t) + '</span></span><span class="reihe"><input type="date" id="pd' + t.id + '" aria-label="Datum" style="height:36px;border:2px solid var(--fg);border-radius:4px;padding:0 6px"><button class="chip on" data-a="einplanen" data-v="' + t.id + '">Einplanen</button><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></span></div>'; }).join('') : '<p class="muted">Der Parkplatz ist leer.</p>') +
     '</div><h2 style="margin-top:24px">Eingeplant</h2><div class="liste">' +
     (gepl.length ? gepl.map(function (t) { var zu = S.erledigt[t.id + '|' + t.d]; return '<div class="item"><span><b>' + h(t.text) + '</b> ' + (zu ? '<span class="tag2 gut">Erledigt</span>' : '') + '<br><span class="muted klein">' + lang(t.d) + ' · ' + wo(t) + '</span></span><span class="reihe"><button class="chip" data-a="zurueck" data-v="' + t.id + '">Zurück in den Parkplatz</button></span></div>'; }).join('') : '<p class="muted">Nichts eingeplant.</p>') +
-    '</div></div><div><h2>Wiederkehrend</h2><p class="muted klein">Erscheinen von selbst am fälligen Tag im Wochenplan.</p><div class="liste">' +
+    '</div></div><div><h2>Wiederkehrend</h2><div class="liste">' +
     (wied.length ? wied.map(function (t) { return '<div class="item"><span><b>' + h(t.text) + '</b><br><span class="muted klein">' + RHY[t.art] + ' am ' + TAGE[t.wt] + ' · ' + wo(t) + '</span></span><button class="chip" data-a="todoLoe" data-v="' + t.id + '">Löschen</button></div>'; }).join('') : '<p class="muted">Keine wiederkehrenden To-dos.</p>') + '</div></div></div>';
   return z;
 }
@@ -303,7 +356,6 @@ function zWunsch() {
   if (kern()) {
     var off = S.wuensche.filter(function (w) { return w.status === 'Offen'; }), rest = S.wuensche.filter(function (w) { return w.status !== 'Offen'; });
     return '<h2>Offene Wünsche</h2><div class="liste">' + (off.length ? off.map(function (w) { return zeile(w, '<span class="reihe"><button class="chip on" data-a="wJa" data-v="' + w.id + '">Annehmen</button><button class="chip" data-a="wNein" data-v="' + w.id + '">Ablehnen</button></span>'); }).join('') : '<p class="muted">Keine offenen Wünsche.</p>') + '</div>' +
-      '<p class="muted klein">Annehmen trägt die Abwesenheit in den Plan ein. Jeder neue Wunsch löst eine Mail an ' + h(S.mail) + ' aus.</p>' +
       (rest.length ? '<h2>Entschieden</h2><div class="liste">' + rest.map(function (w) { return zeile(w, ''); }).join('') + '</div>' : '');
   }
   var meine = S.wuensche.filter(function (w) { return w.p === NAME; });
@@ -316,8 +368,10 @@ function zWunsch() {
 }
 
 function zInfos() {
+  var ich = S.personen.filter(function (p) { return p.name === NAME; })[0] || {};
   return '<div class="zwei"><div><h2>Infos</h2><div class="liste">' + S.infos.map(function (i, n) { return '<div class="item"><span><b>' + h(i.titel) + '</b><br>' + (i.verdeckt ? '<button class="link" data-a="zeig" data-v="' + n + '" id="vd' + n + '">Anzeigen</button>' : h(i.inhalt)) + '</span></div>'; }).join('') + '</div></div>' +
-    '<div><h2>Links</h2><div class="liste">' + S.links.map(function (l) { return '<div class="item"><a href="' + h(l.url) + '" target="_blank" rel="noopener">' + h(l.titel) + '</a></div>'; }).join('') + '</div></div></div>';
+    '<div><h2>Links</h2><div class="liste">' + S.links.map(function (l) { return '<div class="item"><a href="' + h(l.url) + '" target="_blank" rel="noopener">' + h(l.titel) + '</a></div>'; }).join('') + '</div>' +
+    '<h2 style="margin-top:24px">Meine Dokumente</h2><div class="liste">' + (ich.vertrag ? '<div class="item"><a href="' + h(ich.vertrag) + '" target="_blank" rel="noopener">Arbeitsvertrag</a></div>' : '') + (ich.lohn ? '<div class="item"><a href="' + h(ich.lohn) + '" target="_blank" rel="noopener">Lohnabrechnungen</a></div>' : '') + (!ich.vertrag && !ich.lohn ? '<p class="muted">Noch keine Links hinterlegt.</p>' : '') + '</div></div></div>';
 }
 
 /* ---------- Einstellungen: alles über das Tool ---------- */
@@ -328,10 +382,11 @@ function zSet() {
   var o = window._offen || 'schichten';
   function blk(id, titel, inhalt) { return '<details class="set"' + (o === id ? ' open' : '') + ' data-id="' + id + '"><summary>' + titel + '</summary><div>' + inhalt + '</div></details>'; }
   var ortOpt = function (v) { return S.orte.map(function (x) { return '<option value="' + x.id + '"' + (x.id === v ? ' selected' : '') + '>' + h(x.name) + '</option>'; }).join(''); };
-  return '<p class="muted" style="margin:0">Alles, was heute im Sheet steht, pflegst du hier. Änderungen gelten sofort.</p>' +
+  var leser = function (x) { var l = aktive().filter(function (n) { return S.erledigt['n|' + x.id + '|' + n]; }); return '<span class="muted klein">Gelesen: ' + (l.length ? h(l.join(', ')) : '–') + ' (' + l.length + '/' + aktive().length + ')</span>'; };
+  return blk('news', 'Neue Infos', S.news.map(function (x, i) { return '<div class="z">' + feld('news', i, 'text', x.text, 'text', 'Info') + leser(x) + weg('news', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="news">+ Info</button></div>') +
     blk('orte', 'Standorte', S.orte.map(function (x, i) { return '<div class="z">' + feld('orte', i, 'name', x.name, 'text', 'Name') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="orte">+ Standort</button></div>') +
     blk('schichten', 'Schichten', S.schichten.map(function (s, i) { return '<div class="z">' + feld('schichten', i, 'name', s.name, 'text', 'Name') + '<select data-k="schichten" data-i="' + i + '" data-f="ort" aria-label="Standort">' + ortOpt(s.ort) + '</select>' + feld('schichten', i, 'auf', s.auf.join(', '), 'text', 'Aufgaben, mit Komma getrennt') + weg('schichten', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="schichten">+ Schicht</button></div>') +
-    blk('std', 'Standardwoche', '<p class="muted klein" style="margin:0">Wer arbeitet normalerweise wann. Klick auf ein Feld, um Personen zu wählen.</p><div class="scroll"><table class="std"><tr><th>Schicht</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
+    blk('std', 'Standardwoche', '<div class="scroll"><table class="std"><tr><th>Schicht</th>' + TAGE.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr>' +
       S.schichten.map(function (s) { return '<tr><th>' + h(ort(s.ort)) + '<br>' + h(s.name) + '</th>' + TAGE.map(function (t, i) { var w = (S.std[s.id] && S.std[s.id][i]) || []; return '<td><button data-a="std" data-s="' + s.id + '" data-i="' + i + '">' + (w.length ? h(w.join(', ')) : '<span class="muted">–</span>') + '</button></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>') +
     blk('personen', 'Personen', S.personen.map(function (p, i) { return '<div class="z">' + feld('personen', i, 'name', p.name, 'text', 'Name') + haken('personen', i, 'aktiv', p.aktiv, 'Aktiv') + haken('personen', i, 'kern', p.kern, 'Kernteam') + feld('personen', i, 'vertrag', p.vertrag, 'url', 'Link Arbeitsvertrag') + feld('personen', i, 'lohn', p.lohn, 'url', 'Link Lohnabrechnungen') + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="personen">+ Person</button></div>') +
     blk('infos', 'Infos', S.infos.map(function (x, i) { return '<div class="z">' + feld('infos', i, 'titel', x.titel, 'text', 'Titel') + feld('infos', i, 'inhalt', x.inhalt, 'text', 'Inhalt') + haken('infos', i, 'verdeckt', x.verdeckt, 'Verdeckt zeigen') + weg('infos', i) + '</div>'; }).join('') + '<div><button class="chip on" data-a="setNeu" data-k="infos">+ Info</button></div>') +
@@ -340,7 +395,7 @@ function zSet() {
 }
 
 /* ---------- Dialoge ---------- */
-function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').hidden = false; }
+function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').hidden = false; uebersetze($('dlgBox')); }
 function zu() { $('dlg').hidden = true; $('dlgBox').innerHTML = ''; }
 function opt(l, v, leer) { return (leer != null ? '<option value="">' + leer + '</option>' : '') + l.map(function (x) { var a = typeof x === 'string' ? [x, x] : x; return '<option value="' + h(a[0]) + '"' + (a[0] === v ? ' selected' : '') + '>' + h(a[1]) + '</option>'; }).join(''); }
 function knoepfe(a, extra) { return '<div class="note" id="dF" hidden></div><div class="reihe"><button class="btn pri" data-a="' + a + '">Speichern</button>' + (extra || '') + '<button class="btn" data-a="zu">Abbrechen</button></div>'; }
@@ -367,7 +422,7 @@ function abwDlg() {
     '<label class="reihe"><input type="checkbox" id="aH" style="width:22px;height:22px;accent-color:#0a0a0a"> Halber Tag</label>' + knoepfe('abwOk') + '</div>');
 }
 function spDlg() {
-  dlg('<h2>Spezial eintragen</h2><div class="muted">Alles, was an einem Tag besonders ist: Service, Besuch, Lieferung.</div><div class="f"><div><label class="lbl" for="sT">Was</label><input type="text" id="sT" maxlength="80"></div>' +
+  dlg('<h2>Spezial eintragen</h2><div class="f"><div><label class="lbl" for="sT">Was</label><input type="text" id="sT" maxlength="80"></div>' +
     '<div class="row2"><div><label class="lbl" for="sD">Datum</label><input type="date" id="sD" value="' + woche()[TAG] + '"></div><div><label class="lbl" for="sO">Standort</label><select id="sO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; })) + '</select></div></div>' +
     '<div><label class="lbl" for="sP">Person (wenn jemand zuständig ist)</label><select id="sP">' + opt(aktive(), '', 'Niemand') + '</select></div>' + knoepfe('spOk') + '</div>');
 }
@@ -377,13 +432,14 @@ function todoDlg() {
     '<div class="row2"><div><label class="lbl" for="tO">Standort</label><select id="tO">' + opt(S.orte.map(function (o) { return [o.id, o.name]; }), '', 'Kein Standort') + '</select></div><div><label class="lbl" for="tP">Person</label><select id="tP">' + opt(aktive(), '', 'Niemand') + '</select></div></div>' + knoepfe('todoOk') + '</div>');
   tWann();
 }
-function tWann() { $('tWann').innerHTML = $('tA').value === 'einmal' ? '<label class="lbl" for="tD">Datum (leer = Parkplatz)</label><input type="date" id="tD">' : '<label class="lbl" for="tW">Wochentag</label><select id="tW">' + opt(TAGE.map(function (t, i) { return [String(i), t]; })) + '</select>'; }
+function tWann() { setTimeout(function () { uebersetze($('tWann')); }, 0); $('tWann').innerHTML = $('tA').value === 'einmal' ? '<label class="lbl" for="tD">Datum (leer = Parkplatz)</label><input type="date" id="tD">' : '<label class="lbl" for="tW">Wochentag</label><select id="tW">' + opt(TAGE.map(function (t, i) { return [String(i), t]; })) + '</select>'; }
 
 /* ---------- Aktionen ---------- */
 function klick(b) {
   var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
-  if (a === 'rolle') { ROLLE = v; TAB = 'woche'; }
-  else if (a === 'reset') { S = beispiel(); toast('Beispieldaten neu geladen'); }
+  if (a === 'ich') { S.ich = v; TAB = 'heute'; }
+  else if (a === 'lg') { LG = LG === 'en' ? 'de' : 'en'; try { localStorage.setItem('opsMockLgT', LG); } catch (e) {} }
+  else if (a === 'reset') { S = beispiel(); TAB = kern() ? 'woche' : 'heute'; toast('Mockup neu gestartet'); }
   else if (a === 'tab') TAB = v;
   else if (a === 'wo') WO = Math.max(0, WO + Number(v));
   else if (a === 'tag') TAG = Number(v);
@@ -431,6 +487,7 @@ function klick(b) {
     if (k === 'orte') S.orte.push({ id: 'o' + ID++, name: 'Neuer Standort' });
     if (k === 'schichten') { var nid = 's' + ID++; S.schichten.push({ id: nid, name: 'Neue Schicht', ort: S.orte[0].id, auf: [] }); S.std[nid] = [[], [], [], [], []]; }
     if (k === 'personen') S.personen.push({ name: 'Neue Person', aktiv: true, kern: false, vertrag: '', lohn: '' });
+    if (k === 'news') S.news.push({ id: ID++, text: 'Neue Info' });
     if (k === 'infos') S.infos.push({ titel: 'Titel', inhalt: '', verdeckt: false });
     if (k === 'links') S.links.push({ titel: 'Titel', url: 'https://' });
   }
@@ -444,7 +501,6 @@ document.addEventListener('click', function (ev) {
 });
 document.addEventListener('change', function (ev) {
   var e = ev.target;
-  if (e.id === 'rName') { NAME = e.value; zeichne(); return; }
   if (e.id === 'tA') { tWann(); return; }
   if (e.id === 'eMail') { S.mail = e.value.trim(); merken(); return; }
   if (e.getAttribute('data-a') === 'hak') { if (e.checked) S.erledigt[e.getAttribute('data-v')] = 1; else delete S.erledigt[e.getAttribute('data-v')]; merken(); zeichne(); return; }
@@ -456,7 +512,7 @@ document.addEventListener('change', function (ev) {
     Object.keys(S.plan).forEach(function (p) { S.plan[p].wer.forEach(function (x) { if (x.n === alt) x.n = neu; }); });
     [S.abw, S.wuensche].forEach(function (l) { l.forEach(function (x) { if (x.p === alt) x.p = neu; }); });
     [S.todos, S.spezial].forEach(function (l) { l.forEach(function (x) { if (x.person === alt) x.person = neu; }); });
-    if (NAME === alt) NAME = neu;
+    if (S.ich === alt) S.ich = neu;
   }
   S[k][i][f] = neu; window._offen = k; merken(); zeichne();
 });
