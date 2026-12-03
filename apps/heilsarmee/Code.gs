@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -30,6 +30,10 @@ const STUFEN_BASIS = [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 5
 const LOT_COLS = ['Lot', 'Eröffnet am', 'Eröffnet von', 'Status', 'Abgeschlossen am', 'Stücke', 'Summe OVP CHF', 'Summe Brockipreis CHF'];
 const ST_COLS = ['Pos-ID', 'Lot', 'Erfasst am', 'Erfasst von', 'Quelle', 'PG-ID', 'EAN', 'Bezeichnung', 'Menge', 'Zustand',
   'OVP CHF', 'Rabatt', 'Vorschlag CHF', 'Brockipreis CHF', 'Preis von Hand', 'Lagerort RT', 'Bemerkung'];
+/* 1.5.0 (Jonas B. 03.12.2026): eingelesene Kopien statt Suche in den Datenbanken. Tab «Reuse» = Export aus Bubble (von Hand eingelesen),
+   Tab «Retouren» = Abbild der Tabs aus dem Return Tool (Knopf «Retouren aktualisieren»). Die Oberfläche lädt beide einmal und sucht im Gerät. */
+const REUSE_COLS = ['PG-ID', 'Nr', 'Bezeichnung', 'Marke', 'Kategorie', 'Neuwert CHF', 'Wert Bubble CHF', 'Menge', 'Lagerort', 'Kanal', 'Quelle', 'Ort Sammelstelle', 'Status'];
+const RET_COLS = ['PG-ID', 'Bezeichnung', 'Menge', 'EAN', 'OVP CHF', 'Lagerort'];
 const KAT_COLS = ['Bezeichnung', 'Kategorie PG', 'Preisgruppe PG', 'Kategorie Brocki', 'Kassenkategorie Brocki', 'Quelle', 'Bestimmt am'];
 
 function doGet() {
@@ -218,6 +222,118 @@ function suche_(q, liste, verg) {
   }
   return treffer.map((x) => Object.assign({}, x, { vergeben: verg[pgNorm_(x.id)] || '' }))
     .sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0)).slice(0, 12);
+}
+
+/* ============================== Eingelesene Daten (1.5.0) ============================== */
+/** CSV-Text → Zeilen. Trennzeichen Komma oder Strichpunkt (aus der Kopfzeile), Felder in Anführungszeichen, auch mit Zeilenumbruch. */
+function csv_(text) {
+  text = String(text || '').replace(/^﻿/, '');
+  const kopf = text.split(/\r?\n/)[0] || '', tr = kopf.split(';').length > kopf.split(',').length ? ';' : ',';
+  const out = []; let z = [], f = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inQ = false; } else f += ch; continue; }
+    if (ch === '"') inQ = true;
+    else if (ch === tr) { z.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; z.push(f); f = ''; if (z.some((x) => x !== '')) out.push(z); z = []; }
+    else f += ch;
+  }
+  z.push(f); if (z.some((x) => x !== '')) out.push(z);
+  return out;
+}
+/** Spaltennamen: mein Export («PG-ID», «Beschreibung» …) und der Bubble-Export «Core Objects» von Stefan. */
+const REUSE_KOPF = { id: ['pg-id', 'core pg id - readable'], nr: ['nr', 'core pg id - nr'], bez: ['beschreibung', 'bezeichnung', 'core - desc full'], marke: ['marke', 'core - desc brand'],
+  kat: ['kategorie', 'core - category'], neuwert: ['neuwert chf', 'value - new'], wert: ['wert angenommen chf', 'wert bubble chf', 'value - assumed'], menge: ['menge', 'core - amount'],
+  ort: ['lagerort', 'core - storage location'], kanal: ['kanal', 'sales channel'], quelle: ['quelle', 'core - source'], sammel: ['ort sammelstelle'], status: ['status', 'core - 1 - status'] };
+/** Ort der Sammelstelle aus dem Namen der Quelle, wenn der Export keine Spalte «Ort Sammelstelle» hat. Unbekannt: leer. */
+function sammelOrt_(quelle) {
+  const q = str_(quelle).toLowerCase();
+  const m = [[/w[äa]di|w[äa]denswil/, 'Wädenswil'], [/muri/, 'Muri'], [/thun/, 'Thun'], [/bern/, 'Bern'], [/volketswil/, 'Volketswil'], [/riehen/, 'Riehen'], [/basel/, 'Basel'], [/z[üu]rich/, 'Zürich']];
+  for (let i = 0; i < m.length; i++) if (m[i][0].test(q)) return m[i][1];
+  return '';
+}
+/** Text gegen Formeln schützen (ein Export-Text, der mit = + oder @ beginnt, soll im Sheet Text bleiben: Leerschlag davor, beim Lesen fällt er weg). */
+const txt_ = (v) => { const s = str_(v).replace(/\s+/g, ' '); return /^[=+@]/.test(s) ? ' ' + s : s; };
+
+/** Export-Text → Zeilen für den Tab «Reuse». Verkaufte, entsorgte und Test-Stücke fallen weg. Wirft, wenn die Datei nicht passt. */
+function reuseZeilen_(text) {
+  const z = csv_(text);
+  if (z.length < 2) throw new Error('Die Datei ist leer oder kein CSV.');
+  const kopf = z[0].map((k) => str_(k).toLowerCase()), ix = {};
+  Object.keys(REUSE_KOPF).forEach((k) => { ix[k] = -1; REUSE_KOPF[k].some((n) => { const i = k === 'kanal' ? kopf.findIndex((h) => h === n || h.indexOf(n) >= 0) : kopf.indexOf(n); if (i >= 0) ix[k] = i; return i >= 0; }); });
+  if (ix.id < 0 || ix.bez < 0) throw new Error('Das ist kein Reuse-Export: Spalten «PG-ID» und «Beschreibung» fehlen.');
+  const g = (r, k) => (ix[k] < 0 ? '' : str_(r[ix[k]])), out = [], gesehen = {};
+  for (let i = 1; i < z.length; i++) {
+    const r = z[i], id = g(r, 'id');
+    if (!id || gesehen[pgNorm_(id)]) continue;
+    if (/verkauft|sold|entsorgt|dispos|\[test\]/i.test(g(r, 'status'))) continue;
+    gesehen[pgNorm_(id)] = 1;
+    const nw = zahl_(g(r, 'neuwert')), w = zahl_(g(r, 'wert')), q = g(r, 'quelle');
+    out.push([txt_(id), txt_(g(r, 'nr')), txt_(g(r, 'bez')), txt_(g(r, 'marke')), txt_(g(r, 'kat')), nw == null ? '' : nw, w == null ? '' : w, Math.max(1, Math.round(zahl_(g(r, 'menge')) || 1)),
+      txt_(g(r, 'ort')), txt_(g(r, 'kanal')), txt_(q), txt_(g(r, 'sammel')) || sammelOrt_(q), txt_(g(r, 'status'))]);
+  }
+  if (!out.length) throw new Error('Im Export steht kein Reuse-Stück.');
+  return out;
+}
+
+function stand_(k) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('HA_STAND_' + k) || 'null'); } catch (e) { return null; } }
+function standSetzen_(k, n, von) { try { PropertiesService.getScriptProperties().setProperty('HA_STAND_' + k, JSON.stringify({ am: Date.now(), n: n, von: str_(von) })); } catch (e) { /* ohne Stand */ } }
+
+/** Ersetzt den Inhalt eines Daten-Tabs (Kopfzeile bleibt). Zuerst schreiben, dann den Rest leeren: der Tab ist nie leer. */
+function tabErsetzen_(name, cols, zeilen, textSpalten) {
+  const sh = tab_(name, cols), alt = Math.max(0, sh.getLastRow() - 1);
+  textSpalten.forEach((s) => sh.getRange(2, s, Math.max(zeilen.length, 1), 1).setNumberFormat('@'));
+  sh.getRange(2, 1, zeilen.length, cols.length).setValues(zeilen);
+  if (alt > zeilen.length) sh.getRange(2 + zeilen.length, 1, alt - zeilen.length, cols.length).clearContent();
+}
+
+/**
+ * Reuse-Export einlesen (ersetzt den Tab «Reuse»). text = Inhalt der CSV-Datei. Die Tabs «Lots» und «Stücke» werden nicht berührt.
+ * Hat die neue Datei weniger als halb so viele Stücke wie bisher, braucht es eine Bestätigung (ok = true).
+ */
+function reuseEinlesen(text, von, ok) {
+  const zeilen = reuseZeilen_(text);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const alt = Math.max(0, tab_('Reuse', REUSE_COLS).getLastRow() - 1);
+    if (ok !== true && alt > 0 && zeilen.length < alt / 2) throw new Error('Bitte bestätigen: Die Datei hat nur ' + zeilen.length + ' Stücke, bisher waren es ' + alt + '. Trotzdem einlesen? [bestaetigen]');
+    tabErsetzen_('Reuse', REUSE_COLS, zeilen, [1, 2, 3, 4, 5, 9, 10, 11, 12, 13]);
+    standSetzen_('REUSE', zeilen.length, von || nutzer_());
+  } finally { lock.releaseLock(); }
+  return daten();
+}
+
+/** Abbild des Return Tools in den Tab «Retouren» schreiben (alle Tabs aus RETURN_TABS, Heilsarmee zuerst, dieselbe PG-ID einmal). Das Return Tool wird nur gelesen. */
+function retourenSchreiben_(von) {
+  const cfg = getConfig_(), haupt = str_(cfg.RETURN_TAB);
+  const tabs = [haupt].concat(String(cfg.RETURN_TABS || '').split(',').map((t) => t.trim()).filter((t) => t && t !== haupt && !/^archiv/i.test(t)));
+  const ss = SpreadsheetApp.openById(str_(cfg.RETURN_TOOL_ID)), gesehen = {}, zeilen = [];
+  tabs.forEach((t) => { (rtTab_(ss, t) || []).forEach((x) => {
+    const k = pgNorm_(x.id) || x.id; if (gesehen[k]) return; gesehen[k] = 1;
+    zeilen.push([txt_(x.id), txt_(x.bez), x.menge || 1, str_(x.ean), x.ovp == null ? '' : x.ovp, txt_(x.ort)]);
+  }); });
+  if (!zeilen.length) throw new Error('Im Return Tool wurde kein Stück gefunden. Die bisherigen Daten bleiben.');
+  tabErsetzen_('Retouren', RET_COLS, zeilen, [1, 2, 4, 6]);
+  standSetzen_('RETOUREN', zeilen.length, von || nutzer_());
+  return zeilen.length;
+}
+function retourenAktualisieren(von) {
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { retourenSchreiben_(von); } finally { lock.releaseLock(); }
+  return daten();
+}
+
+/** Beide Listen in Kurzform für die Suche im Gerät. Gibt es noch kein Abbild der Retouren, wird es einmal angelegt. */
+function daten() {
+  let rs = tab_('Retouren', RET_COLS);
+  if (rs.getLastRow() < 2) {
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try { if (rs.getLastRow() < 2) retourenSchreiben_('automatisch'); } catch (e) { /* Return Tool nicht lesbar: ohne Retouren, die Suche fragt dann den Server */ } finally { lock.releaseLock(); }
+  }
+  const ret = zeilen_(rs, RET_COLS).filter((r) => str_(r['PG-ID'])).map((r) => [str_(r['PG-ID']), str_(r['Bezeichnung']), zahl_(r['Menge']) || 1, str_(r['EAN']), zahl_(r['OVP CHF']), str_(r['Lagerort'])]);
+  const reuse = zeilen_(tab_('Reuse', REUSE_COLS), REUSE_COLS).filter((r) => str_(r['PG-ID'])).map((r) => [str_(r['PG-ID']), str_(r['Nr']), str_(r['Bezeichnung']), str_(r['Marke']), str_(r['Kategorie']),
+    zahl_(r['Neuwert CHF']), zahl_(r['Wert Bubble CHF']), zahl_(r['Menge']) || 1, str_(r['Lagerort']), str_(r['Quelle']), str_(r['Ort Sammelstelle'])]);
+  return { retouren: ret, reuse: reuse, vergeben: vergeben_(), stand: { retouren: stand_('RETOUREN'), reuse: stand_('REUSE') }, jetzt: Date.now() };
 }
 
 /* ============================== Web-App-API ============================== */

@@ -23,7 +23,7 @@ Nur Index.html geändert; die bekannten Servermeldungen übersetzt die Oberfläc
 Live seit 02.11.2026 13:36 als Bereitstellungs-Version 3 (Rückfall: Version 2).
 
 ## Offen
-- Reuse-Ablauf (Bubble, Standardpreisliste der Filiale, Foto-Erkennung).
+- Reuse: seit 1.5.0 im Tool (siehe unten). Offen bleiben Standardpreisliste der Filiale und Foto-Erkennung.
 - Etikettendruck entfällt: Preis-Gun.
 
 ## 1.2.0 (02.11.2026)
@@ -60,3 +60,21 @@ Live seit 03.11.2026 09:34 als Bereitstellungs-Version 7 (Rückfall: Version 6).
 - Jonas B.: «man sollte die Anzahl der Produkte eingeben können». Bisher gab es das Feld Menge nur bei «Von Hand»; bei Stücken aus dem Return Tool wurde dessen Anzahl fest übernommen.
 - Neu: Feld «Menge» mit Minus/Plus auf dem Stück-Screen für jedes Stück, vorbelegt mit der Anzahl aus dem Return Tool bzw. 1, Bereich 1–999. Nur Index.html; Server (stueckSpeichern, Spalte Menge, Summen, Reporting) unverändert.
 - Tests: tests/t_heilsarmee_ui.py (Menge vorbelegt, Minus/Plus, gesendet, 390 px), t_heilsarmee.js 57, t_heilsarmee_tabs.js 15.
+
+## 1.5.0 Reuse und Suche im Gerät (03.12.2026)
+Jonas B. 03.12.2026: Reuse-Stücke im selben Tool bepreisen; Exporte einlesen statt in den Datenbanken suchen; Start über EAN, Nummer oder Text.
+- **Tab «Reuse»**: Inhalt des Reuse-Exports aus Bubble. Einlesen von Hand: Startseite › «Reuse-Export einlesen» (CSV-Datei wählen). Der Tab wird ersetzt.
+  Akzeptiert werden der Export von Claude (Spalten PG-ID, Nr, Status, Beschreibung, Marke, Kategorie, Neuwert CHF, Wert angenommen CHF, Menge, Lagerort, Kanal, Quelle, Ort Sammelstelle)
+  und der Bubble-Export «Core Objects» (Core - Desc Full, Core PG ID - Readable …; der Ort der Sammelstelle kommt dann aus dem Namen der Quelle).
+  Verkaufte, entsorgte und Test-Stücke fallen weg. Eine falsche oder leere Datei wird abgelehnt; hat die Datei weniger als halb so viele Stücke wie bisher, fragt das Tool nach.
+  Ablauf (Entscheid Jonas B.): Jonas fragt Claude nach einem Export, Claude erstellt ihn über die Bubble-Sitzung in Jonas' Chrome, Jonas liest die Datei ein. Kein API-Schlüssel, kein Auslöser.
+- **Tab «Retouren»**: Abbild aller Tabs aus `RETURN_TABS` (Heilsarmee zuerst, dieselbe PG-ID einmal). Wird beim ersten Start angelegt, mit «Retouren aktualisieren» erneuert
+  und im Hintergrund aufgefrischt, wenn es älter als 12 Stunden ist. Das Return Tool wird weiterhin nur gelesen.
+- **Suche**: Die Oberfläche lädt beide Listen einmal (`daten()`) und sucht im Gerät, ohne Wartezeit. 6–14 Ziffern = EAN (exakt); 1–5 Ziffern = Nummer (Reuse-Nr oder Zahl der PG-ID);
+  PG-…/RU… = ID (Striche und Leerschläge egal); sonst Wörter in Bezeichnung, Marke und ID. Treffer tragen «Retoure» oder «Reuse», Reuse-Treffer zeigen die Sammelstelle. Höchstens 20 Treffer.
+  Kein Treffer bei EAN oder PG-ID: Der Server sucht wie bisher live im Return Tool (eben erfasste Retouren). Sind die Daten noch nicht geladen, sucht ebenfalls der Server.
+- **Reuse-Stück**: «Gebraucht» ist vorgewählt (Neu bleibt wählbar), Preisregel unverändert (75% Rabatt auf den Neuwert, auf die Preisstufe gerundet). «Wert laut Bubble» steht nur als Orientierung da.
+  Gespeichert im Tab «Stücke» wie bisher: Quelle «Reuse», PG-ID = Reuse-ID, OVP CHF = Neuwert, Bemerkung «Sammelstelle: …». Keine neue Spalte, bestehende Zeilen bleiben unberührt.
+- Titel «Brockipreis» ohne «(Preis-Gun)».
+- Stand der Listen (Anzahl, Zeitpunkt) in den Script-Eigenschaften `HA_STAND_RETOUREN` und `HA_STAND_REUSE`; Anzeige auf der Startseite.
+- Tests: t_heilsarmee.js 57, t_heilsarmee_tabs.js 15, t_heilsarmee_daten.js 33, t_heilsarmee_ui.py 64, t_heilsarmee_reuse_ui.py 37. Echter Export vom 03.12.2026: 2154 Stücke gelesen (7 ohne Neuwert).

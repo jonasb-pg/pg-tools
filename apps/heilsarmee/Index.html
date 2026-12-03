@@ -71,6 +71,12 @@
   <section class="screen active" id="screen-start">
     <button class="btn primary big" id="btnNeuesLot" onclick="neuesLot()" data-t="neuesLot">Neues Lot</button>
     <div><span class="lbl" data-t="lots">Lots</span><div id="lotListe" class="stack"></div></div>
+    <!-- 1.5.0: eingelesene Daten (Retouren-Abbild und Reuse-Export) -->
+    <div class="trenn"><span class="lbl" data-t="daten">Daten</span>
+      <div class="muted" id="standText" style="margin-bottom:8px"></div>
+      <div class="row2"><button class="btn" id="btnRetAkt" onclick="retAkt()" data-t="retAkt">Retouren aktualisieren</button><button class="btn" id="btnReuseEin" onclick="$('reuseDatei').value='';$('reuseDatei').click()" data-t="reuseEin">Reuse-Export einlesen</button></div>
+      <input type="file" id="reuseDatei" accept=".csv,text/csv" hidden onchange="if(this.files&&this.files[0])reuseEin(this.files[0])">
+    </div>
   </section>
 
   <!-- Lot: scannen -->
@@ -79,7 +85,7 @@
     <div class="muted" id="lotKopf"></div>
     <button class="btn primary big" id="btnKamera" onclick="kamera()" data-t="kamera">Strichcode scannen</button>
     <div>
-      <label class="lbl" for="q" data-t="q">Oder eintippen: EAN, PG-ID oder Name</label>
+      <label class="lbl" for="q" data-t="q">Oder eintippen: EAN, Nummer oder Name</label>
       <div class="scanreihe"><div class="field"><input id="q" type="text" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter'){event.preventDefault();suchen();}"></div><button class="btn" id="btnSuchen" onclick="suchen()" data-t="suchen">Suchen</button></div>
     </div>
     <div id="treffer" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -104,7 +110,7 @@
       <div class="row2"><button class="btn big" id="btnNeu" onclick="zustand('Neu')" data-t="z.Neu">Neu</button><button class="btn big" id="btnGebraucht" onclick="zustand('Gebraucht')" data-t="z.Gebraucht">Gebraucht</button></div>
     </div>
     <div id="preisBox" class="card" style="display:none">
-      <span class="lbl" data-t="preisGun">Brockipreis (Preis-Gun)</span>
+      <span class="lbl" data-t="preisGun">Brockipreis</span>
       <div class="preis" id="preisGross">–</div>
       <div class="muted" id="preisInfo"></div>
       <div id="stufenWahl" style="display:none"><div class="stufen4" id="stufen4"></div>
@@ -139,7 +145,7 @@ const T = {
   stuecke: ['{0} Stücke', '{0} items'], eroeffnet: ['{0} eröffnet', '{0} opened'],
   abgeschlossenInfo: ['{0} ist abgeschlossen. Reporting im Sheet, Tab «{0}».', '{0} is closed. Report in the sheet, tab «{0}».'],
   'st.Offen': ['Offen', 'Open'], 'st.Abgeschlossen': ['Abgeschlossen', 'Closed'],
-  q: ['Oder eintippen: EAN, PG-ID oder Name', 'Or type: EAN, PG-ID or name'], suchen: ['Suchen', 'Search'], sucht: ['Suche …', 'Searching …'],
+  q: ['Oder eintippen: EAN, Nummer oder Name', 'Or type: EAN, number or name'], suchen: ['Suchen', 'Search'], sucht: ['Suche …', 'Searching …'],
   nichts: ['Nichts gefunden für «{0}».', 'Nothing found for «{0}».'], schonIn: ['schon in {0}', 'already in {0}'],
   vonHandLink: ['Nicht gefunden? Von Hand erfassen', 'Not found? Enter by hand'], vonHand: ['Von Hand erfassen', 'Enter by hand'],
   imLot: ['Im Lot', 'In this lot'], leer: ['Noch leer.', 'Still empty.'], loeschen: ['Löschen', 'Delete'],
@@ -150,8 +156,9 @@ const T = {
   bez: ['Bezeichnung', 'Description'], ovp: ['OVP / Neupreis CHF', 'Original price CHF'], menge: ['Menge', 'Quantity'], mengeN: ['Menge {0}', 'Quantity {0}'],
   zustand: ['Zustand', 'Condition'], 'z.Neu': ['Neu', 'New'], 'z.Gebraucht': ['Gebraucht', 'Used'],
   schonErfasst: ['Schon erfasst in {0}.', 'Already recorded in {0}.'],
-  preisGun: ['Brockipreis (Preis-Gun)', 'Shop price (price gun)'], andererPreis: ['Anderer Preis CHF', 'Other price CHF'],
+  preisGun: ['Brockipreis', 'Shop price'], andererPreis: ['Anderer Preis CHF', 'Other price CHF'],
   vonHandVorschlag: ['Von Hand (Vorschlag {0})', 'By hand (suggested {0})'], prozentVon: ['{0}% Rabatt auf OVP CHF {1}, gerundet', '{0}% discount on original price CHF {1}, rounded'],
+  prozentNeuwert: ['{0}% Rabatt auf Neuwert CHF {1}, gerundet', '{0}% discount on new value CHF {1}, rounded'],
   ovpNichtDa: ['Neupreis nicht verfügbar', 'Original price not available'],
   ovpNA: ['OVP NA: Verkaufspreis wählen', 'Original price NA: choose the sale price'], weitereStufen: ['Weitere Preise …', 'More prices …'],
   ovpFehlt: ['OVP fehlt: Preis von Hand eingeben', 'Original price missing: enter the price by hand'],
@@ -161,6 +168,13 @@ const T = {
   fertigPruefen: ['{0} Kategorien bitte im Tab prüfen (steht «Prüfen»).', 'Please check {0} categories in the tab (marked «Prüfen»).'],
   listeOeffnen: ['Inventarliste öffnen', 'Open inventory list'], zuLots: ['Zu den Lots', 'Back to lots'],
   warten: ['Bitte warten …', 'Please wait …'],
+  daten: ['Daten', 'Data'], datenLaden: ['Daten werden geladen …', 'Loading data …'], nie: ['noch nie', 'never'],
+  standRet: ['Retouren: {0} Stücke, Stand {1}', 'Returns: {0} items, as of {1}'], standReuse: ['Reuse: {0} Stücke, Stand {1}', 'Reuse: {0} items, as of {1}'],
+  retAkt: ['Retouren aktualisieren', 'Update returns'], reuseEin: ['Reuse-Export einlesen', 'Import Reuse export'],
+  retFertig: ['Retouren aktualisiert: {0} Stücke', 'Returns updated: {0} items'], reuseFertig: ['Reuse eingelesen: {0} Stücke', 'Reuse imported: {0} items'],
+  mehrTreffer: ['{0} Treffer, die ersten {1} werden gezeigt. Genauer suchen.', '{0} hits, showing the first {1}. Narrow the search.'],
+  neuwert: ['Neuwert', 'New value'], wertBubble: ['Wert laut Bubble', 'Value in Bubble'], sammelstelle: ['Sammelstelle', 'Collection point'], lagerort: ['Lagerort', 'Storage'],
+  nichtsAkt: ['Neu erfasst? «Retouren aktualisieren» auf der Startseite.', 'Just recorded? Use «Update returns» on the start page.'],
   kamera: ['Strichcode scannen', 'Scan barcode'], kamAus: ['Schliessen', 'Close'], kamHinweis: ['Strichcode in den Rahmen halten', 'Hold the barcode inside the frame'],
   kamFoto: ['Live-Kamera nicht erlaubt: Foto-Kamera öffnet', 'Live camera not allowed: photo camera opens'], kamNichts: ['Kein Strichcode erkannt. Näher und scharf nochmals.', 'No barcode found. Try again closer and in focus.'],
   kamLader: ['Der Strichcode-Leser liess sich nicht laden. Bitte Internet prüfen.', 'The barcode reader could not be loaded. Please check the internet connection.'], startFehler: ['Start fehlgeschlagen: {0}', 'Start failed: {0}']
@@ -174,6 +188,9 @@ const SRV_EN = [
   [/^Preis fehlt: OVP eingeben oder Brockipreis von Hand\.$/, 'Price missing: enter the original price or a shop price by hand.'],
   [/^Lot (.+) gibt es nicht\.$/, 'Lot $1 does not exist.'], [/^Lot (.+) ist abgeschlossen\.$/, 'Lot $1 is closed.'],
   [/^Bitte bestätigen: (.+) steht schon in (.+) \((.+)\)\. Trotzdem nochmals erfassen\? \[doppelt\]$/, 'Please confirm: $1 is already in $2 ($3). Record it again anyway? [doppelt]'],
+  [/^Die Datei ist leer oder kein CSV\.$/, 'The file is empty or not a CSV.'], [/^Das ist kein Reuse-Export: Spalten «PG-ID» und «Beschreibung» fehlen\.$/, 'This is not a Reuse export: columns «PG-ID» and «Beschreibung» are missing.'],
+  [/^Im Export steht kein Reuse-Stück\.$/, 'The export contains no Reuse item.'], [/^Im Return Tool wurde kein Stück gefunden\. Die bisherigen Daten bleiben\.$/, 'No item found in the Return Tool. The existing data stays.'],
+  [/^Bitte bestätigen: Die Datei hat nur (\d+) Stücke, bisher waren es (\d+)\. Trotzdem einlesen\? \[bestaetigen\]$/, 'Please confirm: The file has only $1 items, before there were $2. Import anyway? [bestaetigen]'],
   [/^(.+) nicht gefunden\.$/, '$1 not found.'], [/^Lot (.+) hat noch keine Stücke\.$/, 'Lot $1 has no items yet.'], [/^Lot (.+) hat keine Stücke\.$/, 'Lot $1 has no items.']
 ];
 function srv(m) { m = String(m || ''); if (L !== 'en') return m; for (const [re, en] of SRV_EN) if (re.test(m)) return m.replace(re, en); return m; }
@@ -187,7 +204,8 @@ function setLang(l) {
   L = l === 'en' ? 'en' : 'de'; LS.set('lang', L); texte();
   /* Sichtbares neu zeichnen, ohne Eingaben zu verlieren */
   if (screen === 'start') zeichneLots();
-  if (screen === 'lot' && lot) { ladeStuecke(window._st); if (window._t && $('treffer').innerHTML) zeichneTreffer(window._t); }
+  zeichneStand();
+  if (screen === 'lot' && lot) { ladeStuecke(window._st); if (window._t && $('treffer').innerHTML) zeichneTreffer(window._t, window._tn); }
   if (screen === 'stueck' && st) { kopfStueck(); if (st.ovpNA) stufenZeichnen(); rechne(); }
 }
 let boot = { rabattNeu: .5, rabattGebraucht: .75, stufen: [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59], lots: [] };
@@ -260,34 +278,110 @@ function ladeStuecke(liste) {
 }
 function loeschen(pos) {
   if (!confirm(t('loeschenFrage', pos))) return;
-  call('stueckLoeschen', pos).then((r) => { ladeStuecke(r.stuecke); toast(t('geloescht', pos)); }).catch((e) => toast(srv(e.message), 6000));
+  call('stueckLoeschen', pos).then((r) => { if (D) Object.keys(D.verg).forEach((k) => { if (String(D.verg[k]).indexOf(pos + ' (') === 0) delete D.verg[k]; }); ladeStuecke(r.stuecke); toast(t('geloescht', pos)); }).catch((e) => toast(srv(e.message), 6000));
+}
+
+/* ---------- Daten im Gerät (1.5.0, Jonas B. 03.12.2026) ----------
+   Retouren (Abbild des Return Tools) und Reuse (Export aus Bubble) werden einmal geladen, die Suche läuft danach im Gerät.
+   Solange die Daten nicht da sind, sucht der Server wie bisher. */
+let D = null;
+const pgNorm = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/[–—\s]/g, '-').replace(/-+/g, '-');
+const idKey = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const eanNorm = (v) => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
+function datenSetzen(d) {
+  if (!d || !d.retouren) return;
+  const ret = d.retouren.map((a) => ({ art: 'Retoure', id: a[0], bez: a[1], menge: a[2] || 1, ean: a[3], ovp: a[4], ort: a[5] }));
+  const reu = (d.reuse || []).map((a) => ({ art: 'Reuse', id: a[0], nr: a[1], bez: a[3] && a[2].toLowerCase().indexOf(a[3].toLowerCase()) < 0 ? a[3] + ' ' + a[2] : a[2], kat: a[4], ovp: a[5], wert: a[6], menge: a[7] || 1, ort: a[8], quelle: a[9], sammel: a[10], ean: '' }));
+  const alle = ret.concat(reu);
+  alle.forEach((x) => { x._k = idKey(x.id); x._z = (x._k.match(/(\d+)$/) || [])[1] || ''; x._e = eanNorm(x.ean); x._t = (x.bez + ' ' + x.id).toLowerCase(); });
+  D = { alle: alle, verg: d.vergeben || {}, stand: d.stand || {}, nRet: ret.length, nReuse: reu.length, diff: Date.now() - (d.jetzt || Date.now()) };
+  zeichneStand();
+}
+function zeit(ms) { if (!ms) return t('nie'); const d = new Date(ms), z = (n) => (n < 10 ? '0' : '') + n; return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '. ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+function zeichneStand() {
+  if (!$('standText')) return;
+  if (!D) { $('standText').textContent = t('datenLaden'); return; }
+  const a = D.stand.retouren, b = D.stand.reuse;
+  $('standText').innerHTML = esc(t('standRet', D.nRet, zeit(a && a.am))) + '<br>' + esc(t('standReuse', D.nReuse, zeit(b && b.am)));
+}
+function datenLaden() {
+  call('daten').then((d) => {
+    datenSetzen(d);
+    const a = d.stand && d.stand.retouren;                                         // Abbild älter als 12 Stunden: im Hintergrund auffrischen
+    if (d.retouren.length && (!a || (d.jetzt || Date.now()) - a.am > 12 * 3600 * 1000)) call('retourenAktualisieren', name()).then(datenSetzen).catch(() => {});
+  }).catch(() => { if ($('standText')) $('standText').textContent = ''; });
+}
+function retAkt() {
+  busy(true);
+  call('retourenAktualisieren', name()).then((d) => { busy(false); datenSetzen(d); toast(t('retFertig', D.nRet), 4000); }).catch((e) => { busy(false); toast(srv(e.message), 8000); });
+}
+function reuseEin(datei, text, ok) {
+  const senden = (txt) => {
+    busy(true);
+    call('reuseEinlesen', txt, name(), ok === true).then((d) => { busy(false); datenSetzen(d); toast(t('reuseFertig', D.nReuse), 4000); }).catch((e) => {
+      busy(false); const m = srv(e.message || '');
+      if (/\[bestaetigen\]$/.test(m)) { if (confirm(m.replace(/\s*\[bestaetigen\]$/, '').replace(/^(Bitte bestätigen|Please confirm): /, ''))) reuseEin(null, txt, true); return; }
+      toast(m, 8000);
+    });
+  };
+  if (text != null) { senden(text); return; }
+  const fr = new FileReader();
+  fr.onload = () => senden(String(fr.result || '')); fr.onerror = () => toast(srv('Die Datei ist leer oder kein CSV.'), 6000);
+  fr.readAsText(datei, 'utf-8');
+}
+/** Suche im Gerät: EAN (6–14 Ziffern, exakt), Nummer (1–5 Ziffern: Reuse-Nr oder Zahl der PG-ID), ID (PG-…, RU…), sonst Wörter in Bezeichnung, Marke und ID. Freie zuerst. */
+const MAX_TREFFER = 20;
+function sucheLokal(q) {
+  q = String(q || '').trim(); if (!q || !D) return { treffer: [], total: 0 };
+  const z = q.replace(/\s/g, ''), k = idKey(q); let tr;
+  if (/^\d{6,14}$/.test(z)) { const e = eanNorm(z); tr = D.alle.filter((x) => (e && x._e === e) || x._z === z); }
+  else if (/^\d{1,5}$/.test(z)) tr = D.alle.filter((x) => x._z === z || (x.nr && String(x.nr) === z));
+  else if (/^(PG|RU)[A-Z]*\d+$/.test(k)) tr = D.alle.filter((x) => x._k === k);
+  else { const w = q.toLowerCase().split(/\s+/).filter(Boolean); tr = D.alle.filter((x) => w.every((y) => x._t.indexOf(y) >= 0)); }
+  tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
+  return { treffer: tr.slice(0, MAX_TREFFER), total: tr.length };
 }
 
 /* ---------- Suche ---------- */
 function suchen() {
   const q = $('q').value.trim();
   if (!q) return;
-  $('treffer').innerHTML = '<div class="muted">' + t('sucht') + '</div>'; window._t = null;
-  call('suche', q).then((r) => {
+  window._t = null;
+  const zeigen = (r, lokal) => {
     const tr = r.treffer || [];
-    if (!tr.length) { $('treffer').innerHTML = '<div class="note">' + esc(t('nichts', q)) + '</div>'; return; }
+    if (!tr.length) { $('treffer').innerHTML = '<div class="note">' + esc(t('nichts', q)) + (lokal ? '<br>' + esc(t('nichtsAkt')) : '') + '</div>'; return; }
     const frei = tr.filter((x) => !x.vergeben);
     if (frei.length === 1 && /^\d{6,14}$/.test(q.replace(/\s/g, ''))) { waehle(frei[0]); return; }   // Scan mit eindeutigem freiem Treffer: direkt weiter
-    zeichneTreffer(tr);
-  }).catch((e) => { $('treffer').innerHTML = '<div class="note">' + esc(srv(e.message)) + '</div>'; });
+    zeichneTreffer(tr, r.total);
+  };
+  const server = () => {
+    $('treffer').innerHTML = '<div class="muted">' + t('sucht') + '</div>';
+    call('suche', q).then((r) => zeigen(r, false)).catch((e) => { $('treffer').innerHTML = '<div class="note">' + esc(srv(e.message)) + '</div>'; });
+  };
+  if (!D) { server(); return; }
+  const r = sucheLokal(q);
+  /* Kein Treffer bei EAN oder PG-ID: live im Return Tool nachsehen (eben erst erfasste Retouren stehen noch nicht im Abbild) */
+  if (!r.treffer.length && (/^\d{6,14}$/.test(q.replace(/\s/g, '')) || /^PG\d+$/.test(idKey(q)))) { server(); return; }
+  zeigen(r, true);
 }
-function zeichneTreffer(tr) {
-  window._t = tr;
-  $('treffer').innerHTML = tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + '<br><span class="muted">' + esc(x.id) + ' · ' + (L === 'en' ? 'Orig. ' : 'OVP ') + 'CHF ' + chf(x.ovp) +
-    (x.menge > 1 ? ' · ' + x.menge + '×' : '') + (x.vergeben ? ' · ' + esc(t('schonIn', String(x.vergeben).replace(/\s*\(.*\)$/, ''))) : '') + '</span></span></button>').join('');
+function zeichneTreffer(tr, total) {
+  window._t = tr; window._tn = total || tr.length;
+  $('treffer').innerHTML = tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + ' <span class="tag">' + (x.art === 'Reuse' ? 'Reuse' : (L === 'en' ? 'Return' : 'Retoure')) + '</span><br><span class="muted">' + esc(x.id) + ' · ' +
+    (x.art === 'Reuse' ? esc(t('neuwert')) + ' ' : (L === 'en' ? 'Orig. ' : 'OVP ')) + 'CHF ' + chf(x.ovp) +
+    (x.menge > 1 ? ' · ' + x.menge + '×' : '') + (x.art === 'Reuse' && (x.sammel || x.quelle) ? ' · ' + esc(x.sammel || x.quelle) : '') +
+    (x.vergeben ? ' · ' + esc(t('schonIn', String(x.vergeben).replace(/\s*\(.*\)$/, ''))) : '') + '</span></span></button>').join('') +
+    (window._tn > tr.length ? '<div class="muted">' + esc(t('mehrTreffer', window._tn, tr.length)) + '</div>' : '');
 }
 
 /* ---------- Stück ---------- */
 function waehle(x) {
-  st = { quelle: 'Retoure', pgid: x.id, ean: x.ean, bez: x.bez, menge: x.menge || 1, ovp: x.ovp, ort: x.ort, vergeben: x.vergeben, zustand: '' };
+  const reuse = x.art === 'Reuse';
+  st = { quelle: reuse ? 'Reuse' : 'Retoure', pgid: x.id, ean: x.ean || '', bez: x.bez, menge: x.menge || 1, ovp: x.ovp, ort: x.ort, vergeben: x.vergeben, zustand: '',
+    kat: x.kat || '', wert: x.wert, sammel: reuse ? [x.quelle, x.sammel].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') : '' };
   $('handFelder').style.display = 'none'; $('hMenge').value = String(st.menge);
   kopfStueck();
   startStueck();
+  if (reuse) zustand('Gebraucht');                                                // Reuse ist gebraucht: vorgewählt, Neu bleibt wählbar
 }
 function vonHand() {
   st = { quelle: 'Von Hand', pgid: '', ean: /^\d{6,14}$/.test($('q').value.trim()) ? $('q').value.trim() : '', bez: '', menge: 1, ovp: null, ort: '', zustand: '' };
@@ -299,6 +393,13 @@ function vonHand() {
 }
 function kopfStueck() {
   if (st.quelle === 'Von Hand') { $('stueckKopf').innerHTML = '<b>' + t('vonHand') + '</b>' + (st.ean ? '<br><span class="muted">EAN ' + esc(st.ean) + '</span>' : ''); return; }
+  if (st.quelle === 'Reuse') {
+    $('stueckKopf').innerHTML = '<b>' + esc(st.bez) + '</b> <span class="tag">Reuse</span><br><span class="muted">' + esc(st.pgid) + (st.kat ? ' · ' + esc(st.kat) : '') +
+      '<br>' + esc(t('neuwert')) + ' CHF ' + chf(st.ovp) + (st.wert ? ' · ' + esc(t('wertBubble')) + ' CHF ' + chf(st.wert) : '') + (st.menge > 1 ? ' · ' + t('mengeN', st.menge) : '') +
+      (st.sammel ? '<br>' + esc(t('sammelstelle')) + ': ' + esc(st.sammel) : '') + (st.ort ? '<br>' + esc(t('lagerort')) + ': ' + esc(st.ort) : '') + '</span>' +
+      (st.vergeben ? '<div class="note" style="margin-top:8px">' + esc(t('schonErfasst', st.vergeben)) + '</div>' : '');
+    return;
+  }
   $('stueckKopf').innerHTML = '<b>' + esc(st.bez) + '</b><br><span class="muted">' + esc(st.pgid) + (st.ean ? ' · ' + esc(st.ean) : '') + '<br>' + (L === 'en' ? 'Orig. price' : 'OVP') + ' CHF ' + chf(st.ovp) + (st.menge > 1 ? ' · ' + t('mengeN', st.menge) : '') + '</span>' +
     (st.vergeben ? '<div class="note" style="margin-top:8px">' + esc(t('schonErfasst', st.vergeben)) + '</div>' : '');
 }
@@ -351,7 +452,7 @@ function rechne() {
   const v = vorschlag(ovp, p), hand = num($('preisHand').value);
   st.vorschlag = v; st.preis = hand || v;
   $('preisGross').textContent = st.preis ? chf(st.preis) : '–';
-  $('preisInfo').textContent = hand ? t('vonHandVorschlag', chf(v)) : (v ? t('prozentVon', Math.round(p * 100), chf(ovp)) : t('ovpFehlt'));
+  $('preisInfo').textContent = hand ? t('vonHandVorschlag', chf(v)) : (v ? t(st.quelle === 'Reuse' ? 'prozentNeuwert' : 'prozentVon', Math.round(p * 100), chf(ovp)) : t('ovpFehlt'));
   $('btnUebernehmen').disabled = !st.preis;
   const nb = nachbarn(st.preis);
   $('btnTiefer').textContent = nb[0] ? '‹ ' + chf(nb[0]) : '–'; $('btnTiefer').disabled = !nb[0];
@@ -377,10 +478,12 @@ function uebernehmen(ok) {
     if (!st.bez) { toast(t('bezFehlt')); $('hBez').focus(); return; }
   }
   const hand = st.ovpNA ? st.wahl : num($('preisHand').value);
-  const p = { lot: lot, pgid: st.pgid, ean: st.ean, bez: st.bez, menge: st.menge, zustand: st.zustand, ovp: st.ovp, preis: hand, quelle: st.quelle, ort: st.ort, von: name(), ok: ok === true };
+  const p = { lot: lot, pgid: st.pgid, ean: st.ean, bez: st.bez, menge: st.menge, zustand: st.zustand, ovp: st.ovp, preis: hand, quelle: st.quelle, ort: st.ort, von: name(), ok: ok === true,
+    bemerkung: st.quelle === 'Reuse' && st.sammel ? 'Sammelstelle: ' + st.sammel : '' };
   $('btnUebernehmen').disabled = true;
   call('stueckSpeichern', p).then((r) => {
     toast(r.pos + ' · CHF ' + chf(r.preis));
+    if (D && p.pgid) D.verg[pgNorm(p.pgid)] = r.pos + ' (' + lot + ')';
     $('q').value = ''; $('treffer').innerHTML = '';
     zeige('lot'); ladeStuecke(r.stuecke);
   }).catch((e) => {
@@ -496,7 +599,7 @@ function fotoLesen(datei) {
 window.addEventListener('load', () => {
   texte();
   busy(true);
-  call('getBootstrap').then((b) => { boot = Object.assign(boot, b || {}); busy(false); zeichneLots(); if (!name()) nameFragen(); })
+  call('getBootstrap').then((b) => { boot = Object.assign(boot, b || {}); busy(false); zeichneLots(); zeichneStand(); datenLaden(); if (!name()) nameFragen(); })
     .catch((e) => { busy(false); toast(t('startFehler', srv(e.message)), 8000); });
 });
 </script>
