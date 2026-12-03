@@ -99,3 +99,9 @@ Jonas B. 03.12.2026: «Adminbereich, in dem ich ankreuzen kann ob Nur Reuse, Nur
 ## 1.6.1 Adminbereich für alle (03.12.2026)
 Jonas B. 03.12.2026: «Alle müssen Adminsachen machen können.» Config `ADMINS` steht neu auf «Alle» (Standard im Code und im Sheet): jede Person sieht den Adminbereich.
 Wer später einschränken will, trägt statt «Alle» Mail-Adressen ein. Im Script-Projekt gespeichert 17:40 (Code.gs 35581 / 699945535, Editor = Repo). Live weiterhin Version 9.
+
+## Live 03.12.2026 17:40: Bereitstellungs-Version 10 «1.6.1 Reuse, Suche im Geraet, Adminbereich» (Go Jonas B. «Live», 17:39)
+Enthält 1.5.0, 1.6.0 und 1.6.1. Rückfall: Version 9 (1.4.1) über Bereitstellungen verwalten. Vor dem Bereitstellen Editor = Repo geprüft
+(Code.gs 35581 / 699945535, Index.html 49477 / 3729845884). Tool-Übersicht Zeile «Heilsarmee Tool» nachgeführt (Version, Test-Adresse).
+Tab «Reuse»: 2'153 Stücke (Export 03.12.2026, von Jonas eingelesen). Tab «Retouren»: rund 8'550 Stücke.
+Noch nicht am echten Sheet geprüft durch Claude: Klick-Ablauf der Oberfläche (Namensabfrage blockiert die Fernsteuerung); Jonas hat den Test-Link geprüft («Passt»).
