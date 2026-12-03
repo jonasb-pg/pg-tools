@@ -1,6 +1,6 @@
 # Ops Tool 2: Architektur
 
-Stand 03.12.2026, Version 2.0.0. Kernteam-Tool eingespielt und bereitgestellt (Version 2, 03.12.2026 21:15). Ops Team eingespielt, Bereitstellung wartet auf «Zugriff gewähren» durch Jonas.
+Stand 03.12.2026, Version 2.0.0. Kernteam-Tool eingespielt und bereitgestellt (Version 2, 03.12.2026 21:15). Ops Team eingespielt und bereitgestellt (Version 1, 03.12.2026 21:41). Personen und Standardwoche am 03.12.2026 aus dem alten Sheet OPS PLANUNG übernommen.
 
 - Projekt «Ops Tool»: Script-ID `1gMnUdX46IAmRzn6-VeDny485LGr0Y9Kn9mqUmfxJKGaTSa5vOwrlBJi8`
 - Projekt «Ops Team»: Script-ID `1UyP8NIkqNYmux6Ay4IFa8MQtWWbkemHptg-tYaCu08UyhVpJ2r4pIQ5B`
