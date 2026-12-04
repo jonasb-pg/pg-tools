@@ -105,3 +105,14 @@ Enthält 1.5.0, 1.6.0 und 1.6.1. Rückfall: Version 9 (1.4.1) über Bereitstellu
 (Code.gs 35581 / 699945535, Index.html 49477 / 3729845884). Tool-Übersicht Zeile «Heilsarmee Tool» nachgeführt (Version, Test-Adresse).
 Tab «Reuse»: 2'153 Stücke (Export 03.12.2026, von Jonas eingelesen). Tab «Retouren»: rund 8'550 Stücke.
 Noch nicht am echten Sheet geprüft durch Claude: Klick-Ablauf der Oberfläche (Namensabfrage blockiert die Fernsteuerung); Jonas hat den Test-Link geprüft («Passt»).
+
+## 1.7.0 Lot mit eigenem Namen und eigener Zahl (04.12.2026, noch nicht eingespielt)
+Jonas B. 04.12.2026: «Ich muss beim Tool manuell eine Palette erstellen können. Also selber Name und Zahl geben.»
+- Adminbereich › Lots: unter «Neues Lot» die Zeile «Eigener Name, z. B. Palette» mit Feld Name, Feld Zahl und Knopf «Erstellen». Lot-ID = Name-Zahl (z. B. Palette-3).
+  Danach verhält sich das Lot wie jedes andere: Stücke Palette-3/1 …, abschliessen, Inventarliste als Tab «Palette-3».
+- Server `lotVonHand(name, zahl, von)`, nur Admins. Name: höchstens 30 Zeichen, nur Buchstaben, Ziffern, Leerschlag, Punkt, Binde- und Unterstrich. Zahl: 1 bis 99999.
+  Abgelehnt wird: Lot gibt es schon (Gross-/Kleinschreibung egal), ein Tab mit diesem Namen besteht schon (er würde beim Abschluss überschrieben),
+  das Sheet liest den Namen als Datum oder Zahl (z. B. «Dez-4»; die Zeile wird zurückgenommen).
+- `neuesLot` zählt nur noch Lots mit der Vorsilbe (BRO-): eigene Lots wie Palette-500 verschieben die BRO-Zählung nicht. «BRO» mit eigener Zahl 50 → das nächste automatische Lot ist BRO-51.
+- Tests: t_heilsarmee.js 88, t_heilsarmee_daten.js 56, t_heilsarmee_tabs.js 15, t_heilsarmee_ui.py, t_heilsarmee_reuse_ui.py (alle bestanden). Bild: ha_eigenes_lot.png.
+- Stand 04.12.2026 12:50: nur im Arbeitsstand von Claude, nicht im Repo gepusht, nicht im Apps-Script-Projekt. Live läuft Version 10 (1.6.1). Einspielen erst nach Go von Jonas.

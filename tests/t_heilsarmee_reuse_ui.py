@@ -23,6 +23,8 @@ const API = {
     if (!ok && txt.indexOf('KLEIN') >= 0) throw new Error('Bitte bestätigen: Die Datei hat nur 1 Stücke, bisher waren es 33. Trotzdem einlesen? [bestaetigen]');
     REUSE = [['RU1','1','Aus der Datei','','',20,5,1,'','Wädi','Wädenswil']]; return daten(); },
   neuesLot: () => { LOTS.unshift({lot:'BRO-2',status:'Offen',eroeffnet:'',stuecke:0,summe:0}); return {lot:'BRO-2',lots:LOTS}; },
+  lotVonHand: (n, z, von) => { window.EIGEN = [n, z, von]; const id = n + '-' + Number(z); if (LOTS.some(x => x.lot.toLowerCase() === id.toLowerCase())) throw new Error('Lot ' + id + ' gibt es schon.');
+    LOTS.unshift({lot:id,status:'Offen',eroeffnet:'04.12.2026 12:40',stuecke:0,summe:0}); return {lot:id,lots:LOTS}; },
   lotStuecke: () => STUECKE,
   suche: (q) => ({treffer: q === '7600000000001' ? [{id:'PG-555',bez:'Nur live gefunden',menge:1,ean:q,ovp:30,ort:'',vergeben:''}] : []}),
   stueckSpeichern: (p) => { SAVES.push(p); const pos = p.lot + '/' + (STUECKE.length + 1); STUECKE.unshift({pos, bez:p.bez, menge:p.menge, zustand:p.zustand, ovp:p.ovp, preis:p.preis || 14.9}); return {pos, preis: STUECKE[0].preis, stuecke: STUECKE}; },
@@ -137,6 +139,22 @@ with sync_playwright() as p:
     if BILD: pg.screenshot(path=os.path.join(BILD, 'ha_admin.png'), full_page=True)
     pg.click('#aNeuesLot'); pg.wait_for_function("document.getElementById('aLots').innerText.indexOf('BRO-2') >= 0")
     check('Admin: Neues Lot bleibt im Adminbereich', pg.is_visible('#screen-admin') and pg.locator('#aLots .x').count() == 2)
+    # 1.7.0 Lot mit eigenem Namen und eigener Zahl
+    check('Eigenes Lot: Felder Name, Zahl und Knopf passen auf 390 px', pg.is_visible('#eName') and pg.is_visible('#eZahl') and pg.eval_on_selector('#btnEigenesLot', 'e => e.getBoundingClientRect().right') <= 390
+          and pg.eval_on_selector('#eName', 'e => e.getBoundingClientRect().width') >= 110)
+    pg.click('#btnEigenesLot'); check('ohne Name: Hinweis, kein Aufruf', 'Namen' in pg.inner_text('#toast') and 'lotVonHand' not in pg.evaluate('RUFE'))
+    pg.fill('#eName', 'Palette'); pg.click('#btnEigenesLot'); check('ohne Zahl: Hinweis, kein Aufruf', 'Zahl' in pg.inner_text('#toast') and 'lotVonHand' not in pg.evaluate('RUFE'))
+    pg.fill('#eZahl', '3'); pg.keyboard.press('Enter'); pg.wait_for_function("boot.lots.some(x => x.lot === 'Palette-3')")
+    check('Eigenes Lot erstellt: Name, Zahl und Person gesendet', pg.evaluate('EIGEN') == ['Palette', '3', 'Tester'])
+    check('steht im Adminbereich in der Liste, Felder geleert', 'Palette-3' in pg.inner_text('#aLots') and pg.input_value('#eName') == '' and pg.input_value('#eZahl') == '')
+    if BILD: pg.screenshot(path=os.path.join(BILD, 'ha_eigenes_lot.png'), full_page=True)
+    pg.fill('#eName', 'palette'); pg.fill('#eZahl', '3'); pg.click('#btnEigenesLot'); pg.wait_for_function("document.getElementById('toast').textContent.indexOf('gibt es schon') >= 0")
+    check('doppelt: Meldung vom Server, Eingabe bleibt', pg.input_value('#eName') == 'palette')
+    pg.fill('#eName', ''); pg.fill('#eZahl', '')
+    pg.click('#lgEN'); check('Englisch: Titel und Platzhalter', 'OWN NAME' in pg.inner_text('#screen-admin').upper() and pg.get_attribute('#eZahl', 'placeholder') == 'No.'); pg.click('#lgDE')
+    pg.click('#btnZurueck'); check('Startseite zeigt das eigene Lot', 'Palette-3' in pg.inner_text('#lotListe'))
+    pg.click('#lotListe >> text=Palette-3'); check('eigenes Lot lässt sich öffnen', pg.is_visible('#screen-lot') and pg.inner_text('#titel').upper() == 'PALETTE-3')
+    pg.click('#btnZurueck'); pg.click('#chipAdmin')
     pg.click('#btnZurueck'); pg.click('#lotListe >> text=BRO-1')
     n1 = pg.evaluate("RUFE.filter(x => x === 'suche').length")
     pg.fill('#q', 'testmarke'); pg.click('#btnSuchen')

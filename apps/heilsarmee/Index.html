@@ -34,6 +34,7 @@
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .row3 > * { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
   @media (max-width: 420px) { .row3 { grid-template-columns: 1fr; } }
   /* Von Hand ohne OVP (Jonas B. 03.11.2026): grosse Knöpfe für die unteren 4 Stufen, darunter alle weiteren Stufen */
+  .eigenReihe { display: grid; grid-template-columns: 1fr 84px auto; gap: 8px; } .eigenReihe > * { min-width: 0; } .eigenReihe .btn { width: auto; padding: 8px 12px; font-size: 14px; } .eigenReihe #eZahl { text-align: center; }
   .mengeReihe { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; } .mengeReihe > * { min-width: 0; } .mengeReihe input { text-align: center; }
   .stufen4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
   #stufeMehr { width: 100%; height: var(--h); border: 2px solid var(--b); border-radius: var(--r); background: #fff; font: inherit; font-size: 18px; padding: 0 12px; margin-top: 8px; }
@@ -127,6 +128,10 @@
     </div>
     <div class="trenn"><span class="lbl" data-t="lots">Lots</span>
       <button class="btn primary" id="aNeuesLot" onclick="neuesLot()" data-t="neuesLot" style="margin-bottom:8px">Neues Lot</button>
+      <!-- 1.7.0 (Jonas B. 04.12.2026): Lot mit eigenem Namen und eigener Zahl, z. B. Palette-3 -->
+      <div style="margin-bottom:12px"><span class="lbl" data-t="eigenesLot">Eigener Name, z. B. Palette</span>
+        <div class="eigenReihe"><div class="field"><input id="eName" type="text" autocomplete="off" maxlength="30" aria-label="Name" onkeydown="if(event.key==='Enter'){event.preventDefault();$('eZahl').focus();}"></div><div class="field"><input id="eZahl" type="text" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Zahl" onkeydown="if(event.key==='Enter'){event.preventDefault();eigenesLot();}"></div><button class="btn" id="btnEigenesLot" onclick="eigenesLot()" data-t="erstellen">Erstellen</button></div>
+      </div>
       <div id="aLots" class="stack"></div>
     </div>
     <div class="trenn"><span class="lbl" data-t="daten">Daten</span>
@@ -160,7 +165,8 @@ const LS = { get: (k, d) => { try { const v = localStorage.getItem('ha.' + k); r
 let L = LS.get('lang', 'de') === 'en' ? 'en' : 'de';
 const T = {
   zurueck: ['Zurück', 'Back'], name: ['Name', 'Name'], deinName: ['Dein Name', 'Your name'],
-  neuesLot: ['Neues Lot', 'New lot'], lots: ['Lots', 'Lots'], keineLots: ['Noch keine Lots.', 'No lots yet.'],
+  neuesLot: ['Neues Lot', 'New lot'], eigenesLot: ['Eigener Name, z. B. Palette', 'Own name, e.g. Pallet'], erstellen: ['Erstellen', 'Create'], phName: ['Name', 'Name'], phZahl: ['Zahl', 'No.'],
+  nameFehlt: ['Bitte einen Namen eingeben.', 'Please enter a name.'], zahlFehlt: ['Bitte eine Zahl eingeben (1 bis 99999).', 'Please enter a number (1 to 99999).'], lots: ['Lots', 'Lots'], keineLots: ['Noch keine Lots.', 'No lots yet.'],
   stuecke: ['{0} Stücke', '{0} items'], eroeffnet: ['{0} eröffnet', '{0} opened'],
   abgeschlossenInfo: ['{0} ist abgeschlossen. Reporting im Sheet, Tab «{0}».', '{0} is closed. Report in the sheet, tab «{0}».'],
   'st.Offen': ['Offen', 'Open'], 'st.Abgeschlossen': ['Abgeschlossen', 'Closed'],
@@ -210,7 +216,10 @@ const SRV_EN = [
   [/^Kopfzeile im Tab «(.+)» nicht gefunden \(Spalten ID und Barcode\)\.$/, 'Header row not found in tab «$1» (columns ID and Barcode).'],
   [/^Kein Lot offen\.$/, 'No lot open.'], [/^Nur für Admins\.$/, 'Admins only.'], [/^Bitte Neu oder Gebraucht wählen\.$/, 'Please choose New or Used.'], [/^Bezeichnung fehlt\.$/, 'Description missing.'],
   [/^Preis fehlt: OVP eingeben oder Brockipreis von Hand\.$/, 'Price missing: enter the original price or a shop price by hand.'],
-  [/^Lot (.+) gibt es nicht\.$/, 'Lot $1 does not exist.'], [/^Lot (.+) ist abgeschlossen\.$/, 'Lot $1 is closed.'],
+  [/^Lot (.+) gibt es nicht\.$/, 'Lot $1 does not exist.'], [/^Lot (.+) gibt es schon\.$/, 'Lot $1 already exists.'], [/^Name fehlt\.$/, 'Name missing.'], [/^Name zu lang \(höchstens 30 Zeichen\)\.$/, 'Name too long (30 characters at most).'],
+  [/^Name: nur Buchstaben, Ziffern, Leerschlag, Punkt und Bindestrich\.$/, 'Name: letters, digits, space, dot and hyphen only.'], [/^Zahl fehlt \(1 bis 99999\)\.$/, 'Number missing (1 to 99999).'],
+  [/^Dieser Name geht nicht: Das Sheet liest «(.+)» als Datum oder Zahl\. Bitte anderen Namen\.$/, 'This name does not work: the sheet reads «$1» as a date or number. Please use another name.'],
+  [/^Im Sheet gibt es schon einen Tab «(.+)»\. Bitte andere Zahl oder anderen Namen\.$/, 'The sheet already has a tab «$1». Please use another number or name.'], [/^Lot (.+) ist abgeschlossen\.$/, 'Lot $1 is closed.'],
   [/^Bitte bestätigen: (.+) steht schon in (.+) \((.+)\)\. Trotzdem nochmals erfassen\? \[doppelt\]$/, 'Please confirm: $1 is already in $2 ($3). Record it again anyway? [doppelt]'],
   [/^Die Datei ist leer oder kein CSV\.$/, 'The file is empty or not a CSV.'], [/^Das ist kein Reuse-Export: Spalten «PG-ID» und «Beschreibung» fehlen\.$/, 'This is not a Reuse export: columns «PG-ID» and «Beschreibung» are missing.'],
   [/^Im Export steht kein Reuse-Stück\.$/, 'The export contains no Reuse item.'], [/^Im Return Tool wurde kein Stück gefunden\. Die bisherigen Daten bleiben\.$/, 'No item found in the Return Tool. The existing data stays.'],
@@ -223,6 +232,7 @@ function texte() {
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   $('lgDE').classList.toggle('on', L === 'de'); $('lgEN').classList.toggle('on', L === 'en');
   $('chipName').textContent = name() || t('name');
+  $('eName').placeholder = t('phName'); $('eZahl').placeholder = t('phZahl');
 }
 function setLang(l) {
   L = l === 'en' ? 'en' : 'de'; LS.set('lang', L); texte();
@@ -304,6 +314,14 @@ function zeichneLots() {
 function neuesLot() {
   busy(true);
   call('neuesLot', name()).then((r) => { busy(false); boot.lots = r.lots; toast(t('eroeffnet', r.lot)); if (screen === 'admin') zeichneAdmin(); else oeffneLot(r.lot); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
+}
+/* 1.7.0: Lot mit eigenem Namen und eigener Zahl (z. B. Palette-3). Bleibt im Adminbereich, das Lot steht danach in der Liste. */
+function eigenesLot() {
+  const n = $('eName').value.trim(), z = $('eZahl').value.trim();
+  if (!n) { toast(t('nameFehlt'), 4000); $('eName').focus(); return; }
+  if (!/^\d{1,5}$/.test(z) || Number(z) < 1) { toast(t('zahlFehlt'), 4000); $('eZahl').focus(); return; }
+  busy(true);
+  call('lotVonHand', n, z, name()).then((r) => { busy(false); boot.lots = r.lots; $('eName').value = ''; $('eZahl').value = ''; toast(t('eroeffnet', r.lot)); zeichneAdmin(); zeichneLots(); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
 }
 function oeffneLot(id) {
   lot = id; const info = (boot.lots || []).filter((x) => x.lot === id)[0] || { status: 'Offen' };

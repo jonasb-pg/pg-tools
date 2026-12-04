@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.6.1';
+const VERSION = '1.7.0';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -395,10 +395,37 @@ function neuesLot(von) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const cfg = getConfig_(), sh = tab_('Lots', LOT_COLS), pre = str_(cfg.LOT_PREFIX) || 'BRO-';
-    let max = 0;
-    zeilen_(sh, LOT_COLS).forEach((l) => { const m = str_(l['Lot']).match(/(\d+)$/); if (m) max = Math.max(max, Number(m[1])); });
+    let max = 0;                                                            // nur Lots mit der Vorsilbe zählen: eigene Namen (Palette-500) verschieben die Zählung nicht
+    zeilen_(sh, LOT_COLS).forEach((l) => { const id = str_(l['Lot']); if (id.toLowerCase().indexOf(pre.toLowerCase()) !== 0) return; const k = id.slice(pre.length); if (/^\d+$/.test(k)) max = Math.max(max, Number(k)); });
     const lot = pre + (max + 1);
     sh.appendRow([lot, new Date(), str_(von) || nutzer_(), 'Offen', '', 0, 0, 0]);
+    return { lot: lot, lots: lots_() };
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Lot mit eigenem Namen und eigener Zahl (1.7.0, Jonas B. 04.12.2026: «manuell eine Palette erstellen, selber Name und Zahl geben»).
+ * ID = Name-Zahl, z. B. Palette-3. Sonst wie jedes Lot (Stücke BRO-Art: Palette-3/1 …, Abschluss, Inventarliste als Tab).
+ */
+function lotVonHand(name, zahl, von) {
+  nurAdmin_();
+  name = str_(name).replace(/\s+/g, ' ').replace(/[\s\-–—]+$/, '');
+  if (!name) throw new Error('Name fehlt.');
+  if (name.length > 30) throw new Error('Name zu lang (höchstens 30 Zeichen).');
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9 _.\-]+$/.test(name)) throw new Error('Name: nur Buchstaben, Ziffern, Leerschlag, Punkt und Bindestrich.');
+  const z = str_(zahl);
+  if (!/^\d{1,5}$/.test(z) || Number(z) < 1) throw new Error('Zahl fehlt (1 bis 99999).');
+  const lot = name + '-' + Number(z), klein = lot.toLowerCase();
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = tab_('Lots', LOT_COLS);
+    if (zeilen_(sh, LOT_COLS).some((l) => str_(l['Lot']).toLowerCase() === klein)) throw new Error('Lot ' + lot + ' gibt es schon.');
+    // Die Inventarliste wird ein Tab mit dem Namen des Lots: kein bestehender Tab darf so heissen (er würde beim Abschluss überschrieben)
+    if (SpreadsheetApp.getActive().getSheets().some((x) => str_(x.getName()).toLowerCase() === klein)) throw new Error('Im Sheet gibt es schon einen Tab «' + lot + '». Bitte andere Zahl oder anderen Namen.');
+    sh.appendRow([lot, new Date(), str_(von) || nutzer_(), 'Offen', '', 0, 0, 0]);
+    // Liest das Sheet den Namen als Datum oder Zahl (z. B. «Dez-4»), würden die Stücke das Lot nicht mehr finden: Zeile zurücknehmen
+    const r = sh.getLastRow(), v = sh.getRange(r, 1, 1, 1).getValues()[0][0];
+    if (v !== lot) { sh.deleteRow(r); throw new Error('Dieser Name geht nicht: Das Sheet liest «' + lot + '» als Datum oder Zahl. Bitte anderen Namen.'); }
     return { lot: lot, lots: lots_() };
   } finally { lock.releaseLock(); }
 }

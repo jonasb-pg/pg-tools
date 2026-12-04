@@ -40,7 +40,7 @@ eq(c.suche_('', L, {}), [], 'leer');
 // Schein-Sheets für Speichern und Reporting
 function blatt(name) {
   const rows = [], fmt = {};
-  const s = { name: name, rows: rows, getLastRow: () => rows.length, getSheetId: () => 7,
+  const s = { name: name, rows: rows, getName: () => name, getLastRow: () => rows.length, getSheetId: () => 7,
     appendRow: (r) => { rows.push(r.slice()); },
     deleteRow: (z) => { rows.splice(z - 1, 1); },
     clear: () => { rows.length = 0; },
@@ -103,4 +103,31 @@ eq(blaetter['BRO-1'].rows[5][8], 'Prüfen', 'unbekannte Kategorie: Prüfen');
 eq(blaetter['BRO-1'].rows[6][0], 'Total', 'Summenzeile');
 eq(blaetter['Kategorien'].rows.length, 2, 'Regel-Treffer gemerkt (Kopf + 1)');
 assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', bez: 'x', zustand: 'Neu', preis: 2.9 }), /abgeschlossen/, 'Lot zu'); n++;
+
+// 1.7.0 Lot mit eigenem Namen und eigener Zahl (Jonas B. 04.12.2026)
+const vorher = c.getBootstrap().lots.map((x) => x.lot);
+const e1 = c.lotVonHand('  Palette ', '3', 'Tina'); eq(e1.lot, 'Palette-3', 'eigenes Lot: Name-Zahl'); eq(e1.lots[0].lot, 'Palette-3', 'steht zuoberst in der Liste'); eq(e1.lots[0].status, 'Offen', 'ist offen');
+eq(c.lotVonHand('Palette-', '007', 'Tina').lot, 'Palette-7', 'Strich am Ende und führende Nullen fallen weg');
+eq(c.lotVonHand('Reuse Wädenswil', 12, 'Tina').lot, 'Reuse Wädenswil-12', 'Leerschlag, Umlaut, Zahl als Zahl');
+assert.throws(() => c.lotVonHand('palette', '3'), /gibt es schon/, 'doppelt (Gross-/Kleinschreibung egal)'); n++;
+assert.throws(() => c.lotVonHand('', '3'), /Name fehlt/, 'ohne Name'); n++;
+assert.throws(() => c.lotVonHand('Palette', ''), /Zahl fehlt/, 'ohne Zahl'); n++;
+['0', '-1', '1.5', 'abc', '123456'].forEach((z) => { assert.throws(() => c.lotVonHand('Palette', z), /Zahl fehlt/, 'Zahl ' + z); n++; });
+["Pal'ette", 'Pal/ette', 'Pal<b>', 'A:B', 'A*'].forEach((x) => { assert.throws(() => c.lotVonHand(x, '1'), /nur Buchstaben/, 'Zeichen ' + x); n++; });
+assert.throws(() => c.lotVonHand('x'.repeat(31), '1'), /zu lang/, 'zu lang'); n++;
+blaetter['Auswertung-1'] = blatt('Auswertung-1');
+assert.throws(() => c.lotVonHand('auswertung', '1'), /schon einen Tab/, 'bestehender Tab wird nicht zum Lot'); n++;
+eq(c.getBootstrap().lots.length, vorher.length + 3, 'nach den Fehlern nur die drei gültigen Lots mehr');
+const nextBro = c.neuesLot('Tina').lot; ok(/^BRO-\d+$/.test(nextBro) && Number(nextBro.slice(4)) === Math.max(0, ...vorher.filter((x) => /^BRO-\d+$/.test(x)).map((x) => Number(x.slice(4)))) + 1, 'BRO-Zählung bleibt unberührt von eigenen Lots (' + nextBro + ')');
+eq(c.lotVonHand('BRO', '50', 'Tina').lot, 'BRO-50', 'BRO mit eigener Zahl'); eq(c.neuesLot('Tina').lot, 'BRO-51', 'danach zählt BRO ab 51 weiter');
+const se = c.stueckSpeichern({ lot: 'Palette-3', bez: 'Tasse', zustand: 'Gebraucht', ovp: 20, von: 'Tina' }); eq([se.pos, se.preis], ['Palette-3/1', 4.9], 'Stück im eigenen Lot');
+eq(c.stueckSpeichern({ lot: 'Palette-3', bez: 'Teller', zustand: 'Neu', ovp: 39, von: 'Tina' }).pos, 'Palette-3/2', 'zweites Stück');
+const ab = c.lotAbschliessen('Palette-3'); ok(blaetter['Palette-3'] && ab.tab === 'Palette-3', 'Abschluss legt den Tab Palette-3 an'); eq(ab.lots.filter((x) => x.lot === 'Palette-3')[0].status, 'Abgeschlossen', 'abgeschlossen');
+// Sheet liest den Namen als Datum: Zeile wird zurückgenommen
+const lotsBlatt = blaetter['Lots'], echt = lotsBlatt.appendRow, nVor = lotsBlatt.rows.length;
+lotsBlatt.appendRow = (r) => { const z = r.slice(); if (z[0] === 'Dez-4') z[0] = new Date(2026, 11, 4); echt(z); };
+assert.throws(() => c.lotVonHand('Dez', '4'), /als Datum oder Zahl/, 'Datum-Name abgelehnt'); n++; eq(lotsBlatt.rows.length, nVor, 'Zeile zurückgenommen');
+lotsBlatt.appendRow = echt;
+MAIL = 'fremd@pretty-good.ch'; blaetter['Config'].rows.filter((r) => r[0] === 'ADMINS')[0][1] = 'jonas.b@pretty-good.ch';
+assert.throws(() => c.lotVonHand('Palette', '9'), /Nur für Admins/, 'eingeschränkt: nur Admins'); n++;
 console.log('Alle ' + n + ' Tests bestanden');
