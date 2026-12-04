@@ -120,3 +120,10 @@ Jonas B. 04.12.2026: «Ich muss beim Tool manuell eine Palette erstellen können
   Die Live-Adresse liefert die neue Oberfläche (eigenesLot, lotVonHand im Quelltext). Tool-Übersicht (TOOL LINKS, Tab Tools) nachgeführt; «Zugänge und Logins» unverändert richtig.
   Nicht am echten Sheet geprüft: ein eigenes Lot wirklich anlegen (hätte ein Test-Lot in den Daten hinterlassen).
 - Achtung Projekt-ID: Heilsarmee Tool = 10CtOgvU…, Analyse Tool = 1UahLr-E… (so steht es in TOOL LINKS; in einer Chat-Zusammenfassung vom 12.11.2026 waren die beiden vertauscht).
+
+## 1.7.1 Lagerort aus Bubble sichtbar (04.12.2026, noch nicht eingespielt)
+Jonas B. 04.12.2026: «Pal aus dem Reuse Bubble Export sollte im Tool angezeigt werden.» Gemeint ist der Lagerort aus Bubble (Werte wie PAL 14, ZRH 2, BASEL 1, IKEA, Analyse).
+- Reuse-Treffer in der Suche und der Stück-Screen zeigen den Lagerort als schwarze Marke neben «Reuse». Die Zeile «Lagerort: …» auf dem Stück-Screen bleibt.
+- Nur Index.html (plus VERSION). Daten unverändert: Der Lagerort steht schon im Tab «Reuse» (Spalte Lagerort) und kam bisher nur auf dem Stück-Screen als Textzeile.
+- Die Suche findet weiterhin nicht nach Lagerort (kein «PAL 14» als Suchwort).
+- Tests: t_heilsarmee_reuse_ui.py (Marke im Treffer und auf dem Stück-Screen), übrige unverändert bestanden.

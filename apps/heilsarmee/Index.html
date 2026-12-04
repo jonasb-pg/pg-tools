@@ -52,6 +52,7 @@
   .btn.list.vergeben { border-color: var(--grey); color: #777; }
   .link { background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 8px 0; text-align: left; }
   .tag { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--grey); border-radius: var(--r); padding: 2px 6px; }
+  .tag.ort { background: var(--b); color: #fff; text-transform: none; }   /* 1.7.1: Lagerort aus Bubble (z. B. PAL 14) */
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--b); color: #fff; border-radius: var(--rb); padding: 10px 20px; display: none; max-width: 90vw; z-index: 9; }
   .lang { display: inline-flex; border: 2px solid var(--b); border-radius: var(--rb); overflow: hidden; vertical-align: middle; }
   .lang button { border: 0; background: #fff; padding: 4px 10px; font-size: 14px; cursor: pointer; }
@@ -433,7 +434,7 @@ function suchen() {
 }
 function zeichneTreffer(tr, total) {
   window._t = tr; window._tn = total || tr.length;
-  $('treffer').innerHTML = tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + ' <span class="tag">' + (x.art === 'Reuse' ? 'Reuse' : (L === 'en' ? 'Return' : 'Retoure')) + '</span><br><span class="muted">' + esc(x.id) + ' · ' +
+  $('treffer').innerHTML = tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + ' <span class="tag">' + (x.art === 'Reuse' ? 'Reuse' : (L === 'en' ? 'Return' : 'Retoure')) + '</span>' + (x.art === 'Reuse' && x.ort ? ' <span class="tag ort">' + esc(x.ort) + '</span>' : '') + '<br><span class="muted">' + esc(x.id) + ' · ' +
     (x.art === 'Reuse' ? esc(t('neuwert')) + ' ' : (L === 'en' ? 'Orig. ' : 'OVP ')) + 'CHF ' + chf(x.ovp) +
     (x.menge > 1 ? ' · ' + x.menge + '×' : '') + (x.art === 'Reuse' && (x.sammel || x.quelle) ? ' · ' + esc(x.sammel || x.quelle) : '') +
     (x.vergeben ? ' · ' + esc(t('schonIn', String(x.vergeben).replace(/\s*\(.*\)$/, ''))) : '') + '</span></span></button>').join('') +
@@ -461,7 +462,7 @@ function vonHand() {
 function kopfStueck() {
   if (st.quelle === 'Von Hand') { $('stueckKopf').innerHTML = '<b>' + t('vonHand') + '</b>' + (st.ean ? '<br><span class="muted">EAN ' + esc(st.ean) + '</span>' : ''); return; }
   if (st.quelle === 'Reuse') {
-    $('stueckKopf').innerHTML = '<b>' + esc(st.bez) + '</b> <span class="tag">Reuse</span><br><span class="muted">' + esc(st.pgid) + (st.kat ? ' · ' + esc(st.kat) : '') +
+    $('stueckKopf').innerHTML = '<b>' + esc(st.bez) + '</b> <span class="tag">Reuse</span>' + (st.ort ? ' <span class="tag ort">' + esc(st.ort) + '</span>' : '') + '<br><span class="muted">' + esc(st.pgid) + (st.kat ? ' · ' + esc(st.kat) : '') +
       '<br>' + esc(t('neuwert')) + ' CHF ' + chf(st.ovp) + (st.wert ? ' · ' + esc(t('wertBubble')) + ' CHF ' + chf(st.wert) : '') + (st.menge > 1 ? ' · ' + t('mengeN', st.menge) : '') +
       (st.sammel ? '<br>' + esc(t('sammelstelle')) + ': ' + esc(st.sammel) : '') + (st.ort ? '<br>' + esc(t('lagerort')) + ': ' + esc(st.ort) : '') + '</span>' +
       (st.vergeben ? '<div class="note" style="margin-top:8px">' + esc(t('schonErfasst', st.vergeben)) + '</div>' : '');
