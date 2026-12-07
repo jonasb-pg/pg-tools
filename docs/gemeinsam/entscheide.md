@@ -216,3 +216,12 @@ Eine Zeile pro Entscheid von Jonas. Neueste unten. Ersetzt ein Entscheid einen f
 - Neu oder Gebraucht wählt die Person: Neu 50%, Gebraucht 75% vom OVP, nächste Preisstufe.
 - Kategorien (PG und Kassenkategorien Heilsarmee) erst beim Reporting, nicht beim Inventarisieren.
 - Return Tool bleibt unverändert (nur lesen). Etiketten mit der Preis-Gun.
+
+## 07.12.2026 · Einheitliche Begriffe Analyse Tool und Ricardo Tool (Jonas B.)
+- Entscheid 10:33/10:37: Begriffe in beiden Tools wie auf Ricardo. Regale bleiben unverändert.
+- Analyse 2026-12-07.3 (Version 27): «Grade» heisst «Zustand» und zeigt nur noch den Ricardo-Wert (Neu und originalverpackt, Neu (gemäss Beschreibung), Gebraucht); «Befund» heisst «Mängel»; Einstellungen «Zustand …» und «Startpreis Neu/Gebraucht % vom Neupreis»; Fotoarten «2 Jede Seite», «3 Marke», «4 Mängel» (alte Namen werden weiter erkannt). `einrichten` hat Kopfzeilen und Werte umgestellt.
+- Ricardo 2026-12-07.3 (Version 47): Status «Am Verkaufen» (früher «Gelistet»), «Nicht verkauft» (früher «Unverkauft»); Spalten «Start» (früher «Gelistet am»), «Geprüft» (früher «Getestet»), «Ende» (früher «Agent Ende»), «Beschreibung»; Spalte «Kategorie» entfernt. Nachtlauf: Stücke per Scan (PG-ID oder EAN) auswählen.
+- Matchmaker 2026-12-07.1: «Nicht verkauft» gilt als frei.
+- Geplante Aufgabe «Workflow · Ricardo-Abgleich» auf die neuen Spalten (P Ricardo-Link, S Start, AK Frühere Links) und Status umgestellt, mit Kopfzeilen-Prüfung vor dem Schreiben.
+- Prozessdokus im Drive (Ordner «Prozesse») auf 2026-12-07.3 nachgeführt, Entwürfe vom 25.10.2026 in den Papierkorb (Entscheid Jonas).
+

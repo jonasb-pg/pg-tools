@@ -27,11 +27,11 @@ Quelle der Wahrheit ist das Sheet. `einrichten()` legt fehlende Zeilen aus `NEUE
 | Hausregeln | siehe [Hausregeln](#hausregeln) | Was beim Prüfen gilt. Die KI hält sich beim Erstellen der Prüfschritte daran. In normaler Sprache änderbar. |
 | Test-WLAN Name | TEST WLAN | Das Tool zeigt Name und Passwort bei Geräten an, die zum Prüfen ein WLAN brauchen. |
 | Test-WLAN Passwort | [im Sheet, nicht im Repo] | Bitte selbst eintragen. |
-| Startpreis A/B % vom Neupreis | 50 | Vorschlag für den Ricardo-Startpreis bei Grade A und B. Ohne Neupreis gilt der VP. In der Analyse überschreibbar, im Admin (Betrieb) änderbar. |
-| Startpreis C % vom Neupreis | 35 | Wie oben, für Grade C. |
-| Grade A | Neu und originalverpackt: Unbenutzt, in der vollständigen Originalverpackung (versiegelt oder geöffnet). | Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel entspricht dem Ricardo-Zustand (Entscheid Jonas 17.10.2026). |
-| Grade B | Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, aber ohne Originalverpackung oder mit einer Abweichung, die im Befund steht. | Wie Grade A. Neu seit 17.10.2026. |
-| Grade C | Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren im Befund beschreiben. | Wie Grade A. Neu seit 17.10.2026. |
+| Startpreis Neu % vom Neupreis | 50 | Vorschlag für den Ricardo-Startpreis bei Zustand «Neu und originalverpackt» und «Neu (gemäss Beschreibung)» (bis 07.12.2026: «Startpreis A/B % vom Neupreis»). Ohne Neupreis gilt der VP. In der Analyse überschreibbar, im Admin (Betrieb) änderbar. |
+| Startpreis Gebraucht % vom Neupreis | 35 | Wie oben, für Zustand «Gebraucht» (bis 07.12.2026: «Startpreis C % vom Neupreis»). |
+| Zustand Neu und originalverpackt | Neu und originalverpackt: Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar. | Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel ist der Zustand wie bei Ricardo. Bis 07.12.2026: «Grade A». |
+| Zustand Neu (gemäss Beschreibung) | Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen unter «Mängel». | Wie «Zustand Neu und originalverpackt». Bis 07.12.2026: «Grade B». |
+| Zustand Gebraucht | Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren unter «Mängel» beschreiben. | Wie «Zustand Neu und originalverpackt». Bis 07.12.2026: «Grade C». |
 | Handbuch-Sheet ID | 1GqaJ3mFsVuwJmXVPBo0k-t78Rn5qsEf9ZKMHHR-9IYc | Das Sheet «HANDBÜCHER» mit allen gelesenen Handbüchern, eine Zeile pro Modell. Es bleibt bestehen, auch wenn das Analyse Tool ersetzt wird. |
 | Handbuch-Guthaben | 0 | Kostenbremse: So viele Handbücher darf das Tool noch suchen und lesen (rund USD 0.05 bis 0.10 pro Handbuch). Jedes zieht eins ab, bei 0 macht es keines mehr. |
 | KI-Modell Handbuch | claude-haiku-5-5 | Mit diesem Modell liest das Tool die Handbücher. Haiku reicht dafür (Test vom 14.10.2026: gleiche Qualität wie Sonnet zu einem Zwanzigstel des Preises). |

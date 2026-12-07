@@ -12,7 +12,7 @@ Quelle: Chat «Ricardo Tool» (08.–10.10.2026, https://claude.ai/chat/ea5f8271
 | Tabs | Listings (32 Spalten), Verkäufe, Retouren, Versand, Einstellungen, Post-Adressen, Wochenübersicht, Log, Doku |
 | Stand | ca. 40 Listings (30 Gelistet, 10 RC), Verkäufe noch leer (CSV-Import nie produktiv) |
 | Ablauf | suchen → Zustand, Mängel, Versand → Text erstellen → kopieren, Kontrollliste → Link speichern (Gelistet) → Verkaufsbericht-CSV → Post-Adressen, Etikette ZD220, gepackt → Zahlung prüfen, «Bezahlt und versendet» → Unverkauft / Retoure |
-| Stati Listing | In Arbeit → Bereit → Gelistet → Verkauft → Versendet; Abgebrochen, Unverkauft, Storniert, Retourniert, Retour abgeschlossen |
+| Stati Listing | In Arbeit → Bereit → Am Verkaufen → Verkauft → Versendet; Abgebrochen, Nicht verkauft, Storniert, Retourniert, Retour abgeschlossen (bis 07.12.2026: «Gelistet», «Unverkauft») |
 | Bündel | eine Zeile mit Bündel-IDs und Bündel-Inhalt; nur aus Stücken mit Inventar |
 
 ## Lücken zum Soll

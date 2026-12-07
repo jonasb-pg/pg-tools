@@ -24,7 +24,7 @@ Nur in einem Browser-Tab arbeiten (ein zweites Tab zeigt eine Warnung).
 
 | Nr. | Schritt | Inhalt | Entfällt wenn |
 |---|---|---|---|
-| 1 | Produkt | Marke und Modell stimmen. Bei falschem Modell neu recherchieren. Ein belegter Rückruf wird zuerst geklärt. Originalversiegelt: direkt zum Entscheid, Grade A. Danach prüft der Matchmaker im Hintergrund alle offenen Suchaufträge | nie |
+| 1 | Produkt | Marke und Modell stimmen. Bei falschem Modell neu recherchieren. Ein belegter Rückruf wird zuerst geklärt. Originalversiegelt: direkt zum Entscheid, Zustand «Neu und originalverpackt». Danach prüft der Matchmaker im Hintergrund alle offenen Suchaufträge | nie |
 | 2 | Handbuch | Nur wenn kein passendes Handbuch da ist: ManualsLib-Link, PDF hochladen, Lesen im Hintergrund | ohne Strom oder Handbuch schon da |
 | 3 | Hygiene | Körpernahe Produkte: benutzt = entsorgen | nicht körpernah |
 | 4 | Sicherheit | Allgemeine Punkte plus bis zu vier für dieses Produkt (Handbuch «Sichtprüfung», sonst Recherche) | keine Punkte |
@@ -32,8 +32,8 @@ Nur in einem Browser-Tab arbeiten (ein zweites Tab zeigt eine Warnung).
 | 6 | Kontosperre | Gerät mit keinem Konto verbunden. Gesperrt = entsorgen | ohne Konto |
 | 7 | Funktion | «Achte auf», dann Funktionen nach Stufe: OK, Nicht OK, Nicht prüfbar | nie |
 | 8 | Zurücksetzen | Testkonto entfernen, Werkseinstellungen. Firmware: Version ablesen, aktualisieren nur wenn nötig, max. 10 Minuten | nichts davon nötig |
-| 9 | Zustand | Mängel und Hinweise aufschreiben, dann Grade A, B oder C | nie |
-| 10 | Entscheid | Urteil, Befund, Verkaufsinfo, Ausgang | nie |
+| 9 | Zustand | Mängel und Hinweise aufschreiben, dann Zustand wählen: Neu und originalverpackt (nur versiegelt), Neu (gemäss Beschreibung) oder Gebraucht | nie |
+| 10 | Entscheid | Urteil, Mängel, Verkaufsinfo, Ausgang | nie |
 
 ## Ausgänge
 
@@ -41,7 +41,7 @@ Nur in einem Browser-Tab arbeiten (ein zweites Tab zeigt eine Warnung).
 |---|---|
 | Nicht reusable | entsorgen |
 | Suchauftrag passt | nur «Regal Matchmaker» (Pflicht). Klappt es nicht: PG-ID scannen, «Matchmaker hat nicht geklappt», neuer Entscheid ohne neue Analyse |
-| Sonst | «Auf Ricardo» (Vorschlag ab VP CHF 50: Fotos per QR-Code, Titel und Beschrieb, Versand) oder «Regal Analysiert» |
+| Sonst | «Auf Ricardo» (Vorschlag ab VP CHF 50: Fotos per QR-Code, Titel und Beschreibung, Versand) oder «Regal Analysiert» |
 | Defekt, Reparatur lohnt, geht nicht sofort | «Später reparieren»: Regal «Reparatur», Teil in die Bestellliste, später «Fortsetzen» |
 
 ## Stufen (Tab «Stufen»), nur interne Prüftiefe, automatisch nach VP

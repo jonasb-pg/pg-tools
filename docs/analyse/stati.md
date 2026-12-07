@@ -108,11 +108,11 @@ Geplante Ricardo-Regale (Ricardo Tool): `Ricardo Online` (gelistet), `Ricardo Un
 
 Funktionsarten: `Kern`, `Beworben`, `Weitere`. Stufe wird automatisch nach VP gesetzt.
 
-## Grade und Ricardo-Zustand
+## Zustand (früher Grade)
 
-Seit `2026-10-17.3` entspricht das Grade dem Ricardo-Zustand (Entscheid Jonas 17.10.2026). Ältere Zeilen in «Analysen» und «Ricardo» behalten ihre alte Bedeutung (A unbenutzt, B leichte Spuren, C deutliche Spuren).
+Seit `2026-12-07.3` zeigen Tool und Sheet nur noch den Ricardo-Zustand; die Spalte «Grade» heisst «Zustand», «Befund» heisst «Mängel» (Entscheid Jonas 07.12.2026). Intern rechnet der Code weiter mit A, B, C (`ZUSTAND_TEXT`, `gradeAus_` liest alte und neue Werte). Seit `2026-10-17.3` entspricht das Grade dem Ricardo-Zustand (Entscheid Jonas 17.10.2026). Ältere Zeilen in «Analysen» und «Ricardo» behalten ihre alte Bedeutung (A unbenutzt, B leichte Spuren, C deutliche Spuren).
 
-| Fall | Grade | Ricardo-Zustand | Satz im Käufertext |
+| Fall | intern | Zustand | Satz im Käufertext |
 |---|---|---|---|
 | originalversiegelt | A | Neu und originalverpackt | Das Produkt ist neu und originalverpackt, die Verpackung ist noch versiegelt. |
 | unbenutzt, vollständige Originalverpackung (auch geöffnet) | A | Neu und originalverpackt | Das Produkt ist neu und unbenutzt, in der Originalverpackung. |
@@ -120,7 +120,7 @@ Seit `2026-10-17.3` entspricht das Grade dem Ricardo-Zustand (Entscheid Jonas 17
 | mit Gebrauchsspuren | C | Gebraucht | Das Produkt ist gebraucht. |
 | defekt | – | (nicht verkauft) |
 
-Käufertext (Verkaufsinfo und Ricardo) seit `2026-10-17.6`, Vorlage Jonas 17.10.2026. Ricardo-Beschrieb, Absätze durch eine Leerzeile getrennt:
+Käufertext (Verkaufsinfo und Ricardo) seit `2026-10-17.6`, Vorlage Jonas 17.10.2026. Ricardo-Beschreibung, Absätze durch eine Leerzeile getrennt:
 
 1. Einleitung (KI)
 2. Stichpunkte (KI, ohne Lieferumfang)
