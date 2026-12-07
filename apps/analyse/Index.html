@@ -503,7 +503,7 @@
   /* Oberfläche zum Analyse Tool. Spricht mit dem Server nur über api(sprache, name, argumente) und urteilt selbst nicht: Welche Schritte ein Produkt hat, was noch fehlt und ob es reusable ist, sagt der Server. */
   /* Version der Oberfläche. Geht beim Abschluss mit (N6, 24.10.2026). Ein gespeicherter Lauf aus einer anderen Version wird NICHT mehr verworfen:
      Der Server vergleicht beim Abschluss die Namen der Schritte (d.bezug) und lässt geänderte Schritte neu bestätigen. */
-  var VERSION = '2026-11-17.4';
+  var VERSION = '2026-12-07.1';
   var TAB_ID = Math.random().toString(36).slice(2, 10);   // M5: dieses Browser-Tab (zweites Tab erkennen, Speicher zusammenführen)
   var L = 'de', S = null, K = '', ANSICHT = 'scan';
   var AN = null;                                    // laufende Analyse, steht auch im Speicher des Browsers (at-lauf)
@@ -575,7 +575,7 @@
     's.ident': ['Produkt', 'Product'], 's.hygiene': ['Hygiene', 'Hygiene'], 's.sicher': ['Sicherheit', 'Safety'], 's.voll': ['Vollständigkeit', 'Completeness'], 's.sperre': ['Kontosperre', 'Account lock'],
     's.funktion': ['Funktion', 'Function'], 's.reset': ['Zurücksetzen', 'Reset'], 's.zustand': ['Zustand', 'Condition'], 's.entscheid': ['Entscheid', 'Decision'],
     'zurueck': ['Zurück', 'Back'], 'infos': ['Infos zum Produkt', 'Product info'], 'kopie.produkt': ['Produkt kopieren', 'Copy product'], 'raus': ['Aus anderem Grund nicht reusable', 'Not reusable for another reason'],
-    'raus.frage': ['Warum ist das Produkt nicht reusable?', 'Why is the product not reusable?'], 'raus.platz': ['z.B. riecht stark nach Rauch', 'e.g. smells strongly of smoke'], 'raus.knopf': ['Nicht reusable', 'Not reusable'],
+    'raus.frage': ['Warum ist das Produkt nicht reusable?', 'Why is the product not reusable?'], 'raus.platz': ['Ergänzung, z.B. riecht stark nach Rauch', 'Detail, e.g. smells strongly of smoke'], 'raus.knopf': ['Nicht reusable', 'Not reusable'],
     're.keine': ['Für dieses Produkt gibt es noch keine Recherche.', 'There is no research for this product yet.'], 're.jetzt': ['Jetzt recherchieren', 'Research now'],
     're.ohne': ['Ohne Recherche prüfen', 'Check without research'], 're.ohne.hilfe': ['Ohne Recherche: kurzer Ablauf (Produkt, Vollständigkeit, Funktion, Zustand, Entscheid), ohne Produktwissen vom Tool. Für Produkte, bei denen eine Recherche nichts bringt.', 'Without research: short flow (product, completeness, function, condition, decision) with no product knowledge from the tool. For products where research adds nothing.'],
     're.ohne.link': ['Ohne Recherche weiter (kurzer Ablauf)', 'Continue without research (short flow)'], 're.ohne.aktiv': ['Kurzer Ablauf ohne Recherche.', 'Short flow without research.'],
@@ -584,7 +584,7 @@
     'id.frage': ['Ist es genau dieses Produkt?', 'Is it exactly this product?'], 'id.marke': ['Marke', 'Brand'], 'id.modell': ['Modell', 'Model'], 'id.nr': ['Herstellernr.', 'Manufacturer no.'],
     'id.ja': ['Ja, stimmt', 'Yes, correct'], 'id.versiegelt': ['Ja, originalversiegelt', 'Yes, factory sealed'],
     'id.neuovp': ['Ja, neu und unbenutzt (Verpackung offen)', 'Yes, new and unused (box opened)'],
-    'id.neuovp.hilfe': ['Neu und unbenutzt, auch wenn die Verpackung geöffnet ist: Hygiene und Zurücksetzen entfallen, Grade A ist vorgewählt.', 'New and unused, even if the box is opened: hygiene and reset are skipped, grade A is preselected.'],
+    'id.neuovp.hilfe': ['Neu und unbenutzt, auch wenn die Verpackung geöffnet ist: Hygiene und Zurücksetzen entfallen, Grade B ist vorgewählt (A nur versiegelt).', 'New and unused, even if the box is opened: hygiene and reset are skipped, grade B is preselected (A only sealed).'],
     'id.vp': ['Verkaufspreis (VP) CHF, Vorschlag 50% vom OVP, anpassbar', 'Sales price (VP) CHF, suggested 50% of RRP, editable'], 'id.ovp': ['Neupreis (OVP) CHF', 'New price (RRP) CHF'],
     'id.preisfehlt': ['Für dieses Stück fehlt der Preis. Bitte hier eintragen.', 'The price is missing for this item. Please enter it here.'],
     'id.vpfehlt': ['Bitte zuerst den Neupreis (OVP) eintragen.', 'Please enter the new price (RRP) first.'],
@@ -593,7 +593,7 @@
     'en.befund.tool': ['Text vom Tool wiederherstellen', 'Restore the tool text'], 'abbrechen': ['Abbrechen', 'Cancel'],
     'en.befund.auto': ['Vom Tool: {0}', 'From the tool: {0}'], 'en.befund.ok': ['Übernehmen', 'Apply'],
     'en.befund.ric': ['Befund geändert: Den Ricardo-Text bei Bedarf mit «Neu schreiben» anpassen.', 'Finding changed: update the Ricardo text with «Rewrite» if needed.'],
-    'ri.empfohlen': ['Vorschlag', 'Suggested'], 'mm.empfehlung': ['Empfehlung: Regal Matchmaker', 'Recommended: shelf “Matchmaker”'], 'mm.anders': ['Oder anders entscheiden:', 'Or decide differently:'],
+    'ri.empfohlen': ['Vorschlag', 'Suggested'], 'mm.empfehlung': ['Matchmaker oder Ricardo wählen', 'Choose Matchmaker or Ricardo'], 'mm.anders': ['Oder anders entscheiden:', 'Or decide differently:'],
     'fo.titel': ['Fotos', 'Photos'], 'fo.gross': ['In voller Grösse öffnen', 'Open full size'], 'fo.drive': ['Datei in Drive', 'File in Drive'], 'fo.zu': ['Schliessen', 'Close'], 'fo.keinBild': ['Das Bild lässt sich hier nicht anzeigen. Öffne die Datei in Drive.', 'The image cannot be shown here. Open the file in Drive.'], 'fo.text': ['Fotos kannst du schon jetzt machen oder hochladen. Sie stehen später im Ricardo-Teil bereit.', 'You can take or upload photos now. They will be ready in the Ricardo part later.'],
     'fs.galerie': ['Aus Galerie', 'From gallery'], 'id.nein': ['Nein, anderes Modell', 'No, different model'],
     'id.welches': ['Welches Modell ist es?', 'Which model is it?'], 'id.platz': ['Modell, wie es auf dem Gerät steht', 'Model as written on the device'], 'id.neu': ['Neu recherchieren', 'Research again'], 'id.doch': ['Doch richtig', 'It is correct after all'],
@@ -662,7 +662,7 @@
     'mv.titel': ['Matchmaker', 'Matchmaker'], 'mv.zurueck': ['Doch nicht Matchmaker', 'Not Matchmaker after all'], 'mv.n4': ['4 · Preis und Zustand', '4 · Price and condition'], 'mv.preis': ['Preis CHF', 'Price CHF'],
     'mv.zustand': ['Zustand', 'Condition'], 'mv.vonVp': ['VP aus dem Return Tool', 'selling price from the Return Tool'], 'mv.fPreis': ['Preis', 'price'],
     'mv.zettel': ['Zum Schluss: Zettel mit {0} aufs Produkt, ins Regal «Matchmaker».', 'Finally: note with {0} on the product, shelf “Matchmaker”.'], 'ri.fehlt': ['Es fehlt noch: {0}', 'Still missing: {0}'],
-    'ri.fVersand': ['Versandklasse', 'shipping class'], 'ri.fTitel': ['Titel', 'title'], 'ri.fBeschrieb': ['Artikelbeschrieb', 'description'], 'ri.fPreis': ['Startpreis', 'starting price'],
+    'ri.fVersand': ['Versandklasse', 'shipping class'], 'ri.fTitel': ['Titel', 'title'], 'ri.fBeschrieb': ['Artikelbeschrieb', 'description'], 'ri.fPreis': ['Startpreis', 'starting price'], 'ri.fMin': ['Startpreis mindestens CHF {0} (sonst anderer Kanal)', 'starting price at least CHF {0} (otherwise another channel)'],
     'fs.titel': ['Fotos für Ricardo', 'Photos for Ricardo'], 'fs.empf': ['empfohlen', 'recommended'], 'fs.foto': ['Foto', 'Photo'], 'fs.laedt': ['{0} wird hochgeladen … Du kannst weiter fotografieren.', '{0} uploading … You can keep taking photos.'], 'fs.keinbild': ['Dieses Bild lässt sich nicht lesen. Bitte als JPG aufnehmen.', 'This image cannot be read. Please take it as JPG.'], 'fs.da': ['{0} da', '{0} done'], 'fs.fehlt': ['fehlt', 'missing'],
     'fs.haupt': ['Ganzes Produkt von vorne', 'Whole product from the front'], 'fs.weitere': ['Hinten, Seite, Zubehör', 'Back, side, accessories'], 'fs.typ': ['Typenschild gut lesbar', 'Type plate readable'], 'fs.mangel': ['Jeden sichtbaren Mangel einzeln', 'Each visible defect'],
     'fs.weg': ['Foto löschen', 'Delete photo'], 'fs.hinweis': ['Die Fotos erscheinen sofort am Analyseplatz.', 'The photos appear at the analysis desk right away.'], 'fertig.weg': ['Produkt entsorgen.', 'Dispose of the product.'],
@@ -1382,7 +1382,8 @@
     return '<div class="leiste">' + (AN.i > 0 || AN.gate || AN.s.ko ? '<button class="link" data-a="zurueck">' + tx('zurueck') + '</button>' : '')
       + (nurZurueck ? '' : '<button class="link" data-a="infosAuf">' + tx('infos') + '</button><button class="link" data-a="fotosAuf">' + tx('fo.titel') + '</button><button class="link" data-a="produktKopieren">' + tx('kopie.produkt') + '</button>'
         + '<button class="link rechts" data-a="raus">' + tx('raus') + '</button>') + '</div>'
-      + (LAUF.raus && !nurZurueck ? '<label for="raus-grund">' + tx('raus.frage') + '</label><input type="text" id="raus-grund" data-enter="rausOk" placeholder="' + tx('raus.platz') + '" autocomplete="off">'
+      + (LAUF.raus && !nurZurueck ? '<label for="raus-art">' + tx('raus.frage') + '</label><select id="raus-art"><option value=""></option>' + RAUS_ARTEN.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select>'
+          + '<input type="text" id="raus-grund" data-enter="rausOk" placeholder="' + tx('raus.platz') + '" autocomplete="off">'
         + '<div class="knoepfe">' + taste('rausOk', 'raus.knopf', 'schwarz') + '</div>' : '');
   }
   function karte(k, innen) { return '<div class="karte">' + kopf(k) + innen + leiste() + '</div>'; }
@@ -1499,7 +1500,7 @@
     zustand: function () {
       var s = AN.s, z = AN.d.zustand;
       return karte('zustand', fragt('zu.frage') + '<textarea id="maengel" data-e="maengel" placeholder="' + tx('zu.platz') + '">' + esc(s.maengel) + '</textarea><div id="befund-auto">' + befundAuto() + '</div>'
-        + '<h3 class="gruppe" id="grade-label">' + tx('zu.grade') + '</h3><div class="grade" role="group" aria-labelledby="grade-label">' + z.grade.map(function (g) {
+        + '<h3 class="gruppe" id="grade-label">' + tx('zu.grade') + '</h3><div class="grade" role="group" aria-labelledby="grade-label">' + z.grade.filter(function (g) { return g[0] !== 'A' || s.versiegelt; }).map(function (g) {     /* 07.12.2026: A nur versiegelt */
           return '<button data-a="grade" data-v="' + esc(g[0]) + '" class="' + (s.grade === g[0] ? 'an' : '') + '" aria-pressed="' + (s.grade === g[0]) + '"><b>' + esc(g[0]) + '</b><strong>' + esc(w(g[1])) + '</strong><span>' + esc(w(g[2])) + '</span></button>'; }).join('') + '</div>'
         + '<div class="knoepfe">' + taste('weiter', 'fu.weiter', 'pink', s.grade ? '' : ' disabled') + '</div>');
     },
@@ -1561,7 +1562,7 @@
     if (x.fehler) return { sperrt: false, html: '<div class="meldung warn">' + tx('mm.fehler', x.fehler) + '<div class="knoepfe">' + taste('mmNochmal', 'mm.nochmal') + '</div></div>' };
     /* Entscheid Jonas 19.10.2026: Ein Treffer ist die klare Empfehlung (Matchmaker zuerst, pink); Ricardo oder Regal bleiben wählbar. */
     if (x.passt && x.passt.length && AN.s.kanal === 'matchmaker') return { sperrt: false, empfehlung: true, html: '<div class="meldung ok"><h3>' + tx('mm.titel') + '</h3>' + auftrag(x.passt[0]) + '</div>' };
-    if (x.passt && x.passt.length) return { sperrt: false, empfehlung: true, html: '<div class="meldung ok"><h3>' + tx('mm.titel') + '</h3>' + auftrag(x.passt[0]) + '<p><strong>' + tx('mm.empfehlung') + '</strong></p></div><div class="knoepfe">' + taste('kanal', 'mm.knopf', 'pink', ' data-v="matchmaker"') + '</div><p class="frage">' + tx('mm.anders') + '</p>' };
+    if (x.passt && x.passt.length) return { sperrt: false, empfehlung: true, html: '<div class="meldung ok"><h3>' + tx('mm.titel') + '</h3>' + auftrag(x.passt[0]) + '<p><strong>' + tx('mm.empfehlung') + '</strong></p></div><div class="knoepfe">' + taste('kanal', 'mm.knopf', '', ' data-v="matchmaker"') + '</div>' };     // 07.12.2026 (Jonas): Matchmaker und Ricardo gleichwertig zur Wahl
     return { sperrt: false, html: x.aehnlich && x.aehnlich.length ? '<div class="meldung"><h3>' + tx('mm.aehnlich') + '</h3>' + x.aehnlich.map(auftrag).join('') + '</div>' : '' };
   }
   /* Wiedereinstieg aus dem Regal «Matchmaker»: Stand der Analyse zurück, direkt zum Entscheid. Der alte Auftrag zählt nicht mehr, die anderen werden neu geprüft. */
@@ -1666,7 +1667,7 @@
     ruf('preisSetzen', [id, vp, ovp || '', !!AN.d.ohne], function (d) { if (!AN || AN.d.produkt.id !== id) return; AN.d = d; sichern(); danach(); });
   }
   function identJa() { mitPreis(function () { AN.s.neuOvp = false; weiter(); }); }
-  function neuOvp() { mitPreis(function () { var s = AN.s; s.neuOvp = true; s.unbenutzt = true; if (!s.grade) s.grade = 'A'; weiter(); }); }
+  function neuOvp() { mitPreis(function () { var s = AN.s; s.neuOvp = true; s.unbenutzt = true; if (!s.grade || s.grade === 'A') s.grade = 'B'; weiter(); }); }
   /* Ohne weitere Prüfung nicht reusable: Der Ablauf springt zum Entscheid, die Schritte dazwischen entfallen. */
   function ko(art, text, mehr) {
     var k = { schritt: schritt() || '', art: art, text: text || '' };
@@ -1713,7 +1714,14 @@
     kopiereText([d.produkt.bezeichnung, [i.marke, i.modell].filter(String).join(' '), i.herstellernr ? t('id.nr') + ' ' + i.herstellernr : '', d.produkt.link].filter(String).join('\n'), el);
   }
   function raus() { LAUF.raus = !LAUF.raus; zeichneSchritt(); if (LAUF.raus) $('raus-grund').focus(); }
-  function rausOk() { var g = $('raus-grund').value.trim(); if (g) ko('frei', g); else $('raus-grund').focus(); }
+  /* 07.12.2026: Grund als feste Auswahl, Freitext nur als Ergänzung (sonst keine Auswertung möglich) */
+  var RAUS_ARTEN = ['Defekt', 'Unvollständig', 'Beschädigt', 'Stark verschmutzt', 'Funktion nicht prüfbar', 'Anderer Grund'];
+  function rausOk() {
+    var a = $('raus-art').value, g = $('raus-grund').value.trim();
+    if (!a) { $('raus-art').focus(); return; }
+    if (a === 'Anderer Grund' && !g) { $('raus-grund').focus(); return; }
+    ko('frei', a === 'Anderer Grund' ? g : a + (g ? ': ' + g : ''));
+  }
   function rueckrufFrei() { AN.s.rueckrufFrei = true; stand(); }
   function versiegelt() { mitPreis(function () { AN.s.versiegelt = true; AN.s.neuOvp = false; AN.s.ab = 0; AN.i = AN.d.ablauf.length - 1; mmStart(); stand(); }); }
   function setze(feld) { AN.s[feld] = true; weiter(); }
@@ -1850,6 +1858,7 @@
     if (!s.ricBeschrieb.trim()) f.push(t('ri.fBeschrieb'));
     if (!s.ricVersand) f.push(t('ri.fVersand'));
     if (!(Number(s.ricPreis) > 0)) f.push(t(mmKanal() ? 'mv.fPreis' : 'ri.fPreis'));
+    else if (!mmKanal() && AN.d.ricardo && AN.d.ricardo.minPreis && Number(s.ricPreis) < AN.d.ricardo.minPreis) f.push(t('ri.fMin', AN.d.ricardo.minPreis));     // 07.12.2026: Mindeststartpreis
     return f;
   }
   function ricardoTeil(r) {

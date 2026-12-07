@@ -155,7 +155,7 @@ const basis = () => ({
   P(st, 'PG-100')['Analyse-Status'] = 'Erledigt';
   st.ANALYSEN = [{ 'Analyse-Nr': 'A-000007', 'PG-ID': 'PG-100', 'Kürzel': 'AB', 'Ende': '20.10.2026 10:00:00' }];
   c.neu(); c.spiegeln_(c.einst_());
-  assert.ok(st.LOG.some(l => /wieder.*PG-100/.test(l)), 'N5: im Log');
+  assert.ok(!st.LOG.some(l => /wieder.*PG-100/.test(l)), 'N5: seit 05.12.2026 nicht mehr im Log (nur Admin)');
   assert.deepStrictEqual(JSON.parse(PROPS.ABGLEICH_INFO).wieder, ['PG-100'], 'N5: im Admin');
   assert.strictEqual(P(st, 'PG-100')['Analyse-Status'], 'Erledigt', 'N5: nicht still wieder geöffnet');
   let u = c.uebernehmen('PG-100');

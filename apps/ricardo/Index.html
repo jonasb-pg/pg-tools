@@ -273,6 +273,7 @@
     <div class="nav">
       <button id="nav-cockpit" onclick="zeigeCockpit()"><span data-t="nav.cockpit"></span></button>
       <button id="nav-listing" class="flow" onclick="ablaufStarten('schicht1')"><span>▸ <span data-t="nav.listing"></span></span><span class="zahl" id="z-listing" hidden></span></button>
+<button id="nav-agent" class="flow" onclick="zeige('agent')"><span>☾ <span data-t="nav.agent"></span></span><span class="zahl" id="z-agent" hidden></span></button>
       <div class="sektion gross" style="margin-top:8px" data-t="nav.sektion2"></div>
       <button id="nav-todos" onclick="zeigeTodos()"><span data-t="nav.todos"></span><span class="zahl" id="z-todos" hidden></span></button>
       <button id="nav-zahlen" onclick="zeigeZahlen()"><span data-t="nav.zahlen"></span></button>
@@ -458,7 +459,19 @@
         </div>
       </section>
 
-      <!-- ===================== ÜBERSICHT ===================== -->
+      <!-- ===================== NACHTLAUF (Agent, 05.12.2026) ===================== -->
+<section id="s-agent" hidden>
+<div class="karte"><h2 data-t="ag.entwuerfe"></h2><p class="still" data-t="ag.entwuerfe.text"></p><div id="ag-entwuerfe"></div></div>
+<div class="karte" id="ag-fehler-karte" hidden><h2 data-t="ag.fehler"></h2><div id="ag-fehler"></div></div>
+<div class="karte"><h2 data-t="ag.eingeplant"></h2><div id="ag-geplant"></div></div>
+<div class="karte">
+<div class="kopf"><h2 data-t="ag.titel"></h2><button onclick="ladeAgent()" data-t="aktualisieren"></button></div>
+<p class="still" data-t="ag.text"></p>
+<div id="ag-auswahl"></div>
+</div>
+</section>
+
+<!-- ===================== ÜBERSICHT ===================== -->
       <section id="s-ueber" hidden>
         <div class="karte" id="u-karte">
           <div class="kopf"><h2 data-t="u.titel"></h2><button onclick="ladeUebersicht()" data-t="aktualisieren"></button></div>
@@ -959,13 +972,14 @@
   function zeige(was) {
     if (was !== 'ablauf') listingVerlassen();
     ANSICHT = was;
-    ['cockpit', 'listen', 'aufgaben', 'verkauf', 'ueber', 'retour', 'admin'].forEach(function (x) { $('s-' + x).hidden = was !== x; $('nav-' + x).className = was === x ? 'an' : ''; });
+    ['cockpit', 'listen', 'aufgaben', 'verkauf', 'ueber', 'retour', 'admin', 'agent'].forEach(function (x) { $('s-' + x).hidden = was !== x; $('nav-' + x).className = was === x ? 'an' : ''; });
     $('s-ablauf').hidden = was !== 'ablauf';
     $('nav-listing').className = 'flow' + (was === 'ablauf' && FA === 'schicht1' ? ' an' : ''); $('nav-zahlen').className = was === 'admin' && ADM_GRUPPE === 'reporting' ? 'an' : ''; $('nav-einst').className = was === 'admin' && ADM_GRUPPE !== 'reporting' ? 'an' : '';
     if (was !== 'cockpit') { $('nav-todos').className = ''; if (typeof cpZu === 'function') cpZu(); }
     ['taeglich', 'schicht1', 'schicht2', 'schicht3'].forEach(function (x) { $('nav-f-' + x).className = 'flow' + (was === 'ablauf' && FA === x ? ' an' : ''); });
     $('top-sub').textContent = was === 'ablauf' ? t('f.' + FA) : t('nav.' + was);
     if (was === 'ablauf') return;
+  if (was === 'agent') { ladeAgent(); return; }
     if (was === 'cockpit') { if (CP) { zeichneCockpit(); ladeCockpit(true); } else ladeCockpit(); return; }
     if (was === 'listen' && !ANA.length) ladeAnalyse();
     if (was === 'aufgaben') ladeAufgaben(false); else if (was === 'ueber') ladeUebersicht(); else if (was === 'verkauf') ladeVerkaeufe(); else if (was === 'retour') ladeRetouren(); else if (was === 'admin') ladeAdmin(); else $('q').focus();
@@ -2563,6 +2577,8 @@
     $('cp-tun').innerHTML = alleTun.length ? tunChips : '<span class="still">' + esc(t('c.tun.leer')) + '</span>';
     $('cp-chips').innerHTML = CP_STUFEN.map(function (s) { return '<button class="chip' + (s === CPS && !CPQ ? ' an' : '') + '" onclick="cpStufe(\'' + s + '\')">' + esc(t('c.s.' + s)) + ' <span class="zahl">' + cpZahl(s) + '</span></button>'; }).join('');
     $('cp-sub').textContent = '';   // Feedback Jonas 31.10.2026: keine Beschreibungstexte unter den Chips («verwirren nur»)
+    /* 07.12.2026: Rückstau sichtbar (nur Zahlen, kein Erklärtext) */
+    if (!todos && !CPQ && CPS === 'bereit' && CP.rueckstau && CP.rueckstau.anzahl) $('cp-sub').textContent = t('c.rueckstau', CP.rueckstau.anzahl, CP.rueckstau.aeltestes || '–');
     var l = CPQ ? CPQ.zeilen : todos ? (CPT ? tunZeilen(alle, CPT) : alleTun) : cpZeilen(CPS), kopf = CPQ ? ['c.th.stueck', 'c.th.titel', '', '', '', ''] : todos ? ['c.th.stueck', 'c.th.titel', 'c.th.stufe', 'c.th.tun'] : CP_KOPF[CPS];
     if (CPQ) $('cp-sub').innerHTML = esc(t('c.treffer', l.length)) + ' <button class="klein-knopf" onclick="cpSucheZu()">' + esc(t('c.such.zu')) + '</button>';
     $('cp-liste').innerHTML = l.length ? '<div class="tabelle"><table><tr>' + kopf.map(function (x) { return '<th>' + (x ? esc(t(x)) : '') + '</th>'; }).join('') + '<th></th></tr>'
@@ -2678,7 +2694,8 @@
         (art === 'storniert' ? '<p class="still">' + t('c.p.storniert', '', esc(cpRegal('unpaid'))) + '</p>' : '')
         + jetzt(t('c.p.entscheid'), '<p class="still">' + t('c.p.entscheid.p', esc(o.ort || cpRegal(art === 'storniert' ? 'unpaid' : 'online'))) + '</p>'
           + (o.link && art !== 'storniert' ? hilfe(t('g.l.reakt.r')) : '')
-          + '<div class="f-wahl">' + (CP.entscheide || []).map(function (e) { return '<button' + akt('cpEntscheid', o.id, e) + '>' + esc(t('f.e.' + e)) + '</button>'; }).join('') + '</div>'
+          + (o.text && art !== 'storniert' ? '<p><strong>' + esc(t('c.p.empfehlung')) + ':</strong> ' + esc(o.text) + '</p>' : '')
+          + '<div class="f-wahl">' + (CP.entscheide || []).map(function (e) { return '<button' + (o.empfehlung === e && art !== 'storniert' ? ' class="haupt-knopf"' : '') + akt('cpEntscheid', o.id, e) + '>' + esc(t('f.e.' + e)) + '</button>'; }).join('') + '</div>'
           + '<p class="still">' + t('f.s2.nicht.physisch') + '</p>')
         + block(t('c.p.links'), '<div class="knoepfe">' + lnk(o.link, t('g.angebot.oeffnen')) + (o.kopieren ? lnk(o.kopieren, t('c.p.kopieren')) : '') + '</div>', true) + adminBlock(o.id));
       return;
@@ -2845,7 +2862,81 @@
   function zeigeZahlen() { ADM_GRUPPE = 'reporting'; zeige('admin'); admTab('kennzahlen'); }
   function zeigeEinst() { ADM_GRUPPE = 'einst'; zeige('admin'); admTab('einstellungen'); }
 
-  /* ---------- Start ---------- */
+  /* ======================================================================
+   NACHTLAUF (05.12.2026, Entscheid Jonas): Stücke auswählen und für die Nacht einplanen. Der Ricardo-Agent erstellt nachts Entwürfe
+   auf Ricardo (veröffentlicht nie). Morgens: Entwurf prüfen, veröffentlichen, Link speichern.
+   ====================================================================== */
+Object.assign(T, {
+  'nav.agent': ['Nachtlauf', 'Night run'],
+  'ag.titel': ['Für die Nacht auswählen', 'Select for tonight'],
+  'ag.text': ['Stücke auswählen und einplanen. In der Nacht erstellt der Agent auf Ricardo je einen Entwurf. Veröffentlicht wird morgens von Hand.', 'Select items and schedule them. During the night the agent creates a draft on Ricardo for each. Publishing is done by hand in the morning.'],
+  'ag.eingeplant': ['Eingeplant für die Nacht', 'Scheduled for tonight'],
+  'ag.entwuerfe': ['Entwürfe prüfen und veröffentlichen', 'Check and publish drafts'],
+  'ag.entwuerfe.text': ['Entwurf auf Ricardo öffnen und prüfen, Ende wie in der Spalte «Ende» setzen, Reaktivierung aus, veröffentlichen. Danach «Link speichern» und das Stück ins Regal «Ricardo Online» stellen.', 'Open and check the draft on Ricardo, set the end as in column «End», reactivation off, publish. Then «Save link» and put the item on the shelf «Ricardo Online».'],
+  'ag.fehler': ['Nicht geklappt', 'Failed'],
+  'ag.alle': ['Alle passenden auswählen', 'Select all eligible'],
+  'ag.start': ['Für die Nacht einplanen ({0})', 'Schedule for tonight ({0})'],
+  'ag.leer': ['Keine Stücke aus der Analyse offen.', 'No items from the analysis open.'],
+  'ag.keine': ['Nichts.', 'Nothing.'],
+  'ag.raus': ['Entfernen', 'Remove'],
+  'ag.oeffnen': ['Entwurf öffnen', 'Open draft'],
+  'ag.listing': ['Link speichern', 'Save link'],
+  'ag.lauf': ['Plane ein: {0} von {1}', 'Scheduling: {0} of {1}'],
+  'ag.fertig': ['{0} eingeplant, {1} nicht möglich.', '{0} scheduled, {1} not possible.'],
+  'th.grund': ['Hinweis', 'Note'], 'th.am': ['Eingeplant am', 'Scheduled on'], 'th.ende': ['Ende', 'End'],
+  'ag.ende': ['Auktionsende für diesen Lauf', 'Auction end for this run'], 'ag.befund': ['Bildprüfung: {0}', 'Image check: {0}'],
+  'c.rueckstau': ['Rückstau: {0} Stücke bereit, nicht gelistet · ältestes vom {1}', 'Backlog: {0} items ready, not listed · oldest from {1}'],
+  'c.p.empfehlung': ['Empfehlung', 'Suggestion']
+});
+var AG = null, AG_WAHL = {};
+function ladeAgent() { ruf('agentDaten', [], function (d) { AG = d; zeichneAgent(); }); }
+function agWahl(el) { AG_WAHL[el.getAttribute('data-id')] = el.checked; zeichneAgentKnopf(); }
+function agAnzahl() { var n = 0; for (var k in AG_WAHL) if (AG_WAHL[k]) n++; return n; }
+function zeichneAgentKnopf() { var b = $('ag-start'); if (!b) return; var n = agAnzahl(); b.textContent = t('ag.start', n); b.disabled = !n; }
+function zeichneAgent() {
+  if (!AG) return;
+  marke($('z-agent'), AG.entwuerfe.length);
+  var chf = function (p) { return p ? 'CHF ' + Number(p).toFixed(2) : ''; };
+  var z = '';
+  AG.kandidaten.forEach(function (a) {
+    var ok = !a.grund;
+    if (!ok) delete AG_WAHL[a.id];
+    z += '<tr><td><input type="checkbox" data-id="' + esc(a.id) + '" onchange="agWahl(this)"' + (ok ? '' : ' disabled') + (AG_WAHL[a.id] ? ' checked' : '') + '></td><td class="mono">' + esc(a.id) + '</td><td>' + esc(a.titel) + '</td><td>' + esc(zu(a.zustand)) + '</td><td>' + chf(a.preis) + '</td><td>' + (a.fotos === '' || a.fotos === undefined ? '–' : esc(a.fotos)) + '</td><td>' + esc([a.grund, a.warn].filter(Boolean).join(' · ')) + '</td></tr>';
+  });
+  var endeAlt = $('ag-ende') ? $('ag-ende').value : '';
+  $('ag-auswahl').innerHTML = AG.kandidaten.length ? '<div class="reihe" style="margin:12px 0;gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="display:flex;flex-direction:column;gap:4px"><span class="still">' + t('ag.ende') + '</span><input type="datetime-local" id="ag-ende" value="' + esc(endeAlt || (AG.ende ? AG.ende.iso : '')) + '"></label><button' + akt('agAlle') + '>' + t('ag.alle') + '</button><button class="haupt-knopf" id="ag-start"' + akt('agStart') + '></button></div>' + tab(['', 'th.id', 'th.produkt', 'th.zustand', 'th.preis', 'th.fotos', 'th.grund'], z) : '<p class="still" style="margin-top:12px">' + t('ag.leer') + '</p>';
+  zeichneAgentKnopf();
+  var zg = '';
+  AG.eingeplant.forEach(function (a) { zg += '<tr><td class="mono">' + esc(a.id) + '</td><td>' + esc(a.titel) + '</td><td>' + chf(a.preis) + '</td><td class="mono">' + esc(a.ende) + '</td><td>' + esc(a.hinweis) + '</td><td><button' + akt('agRaus', a.id) + '>' + t('ag.raus') + '</button></td></tr>'; });
+  $('ag-geplant').innerHTML = AG.eingeplant.length ? tab(['th.id', 'th.produkt', 'th.preis', 'th.ende', 'th.grund', ''], zg) : '<p class="still">' + t('ag.keine') + '</p>';
+  var ze = '';
+  AG.entwuerfe.forEach(function (a) { ze += '<tr><td class="mono">' + esc(a.id) + '</td><td>' + esc(a.titel) + '</td><td class="mono">' + esc(a.ende) + '</td><td>' + esc(a.hinweis) + '</td><td>' + (/^https:\/\/www\.ricardo\.ch\//.test(a.link) ? '<button' + akt('agOeffnen', a.link) + '>' + t('ag.oeffnen') + '</button> ' : '') + '<button class="haupt-knopf"' + akt('agListing', a.id) + '>' + t('ag.listing') + '</button></td></tr>'; });
+  $('ag-entwuerfe').innerHTML = AG.entwuerfe.length ? tab(['th.id', 'th.produkt', 'th.ende', 'th.grund', ''], ze) : '<p class="still">' + t('ag.keine') + '</p>';
+  var zf = '';
+  AG.fehler.forEach(function (a) { zf += '<tr><td class="mono">' + esc(a.id) + '</td><td>' + esc(a.titel) + '</td><td>' + esc(a.hinweis) + '</td><td><button' + akt('agRaus', a.id) + '>' + t('ag.raus') + '</button></td></tr>'; });
+  $('ag-fehler-karte').hidden = !AG.fehler.length;
+  $('ag-fehler').innerHTML = zf ? tab(['th.id', 'th.produkt', 'th.grund', ''], zf) : '';
+}
+Object.assign(AKTIONEN, {
+  agAlle: function () { AG.kandidaten.forEach(function (a) { if (!a.grund) AG_WAHL[a.id] = true; }); zeichneAgent(); },
+  agStart: function () {
+    var ids = Object.keys(AG_WAHL).filter(function (k) { return AG_WAHL[k]; });
+    if (!ids.length) return;
+    var gut = 0, nicht = [], ende = $('ag-ende') ? $('ag-ende').value : '';
+    var weiter = function (i) {
+      if (i >= ids.length) { AG_WAHL = {}; melde(t('ag.fertig', gut, nicht.length) + (nicht.length ? ' ' + nicht.join(' · ') : ''), nicht.length ? 'stop' : 'ok'); ladeAgent(); return; }
+      melde(t('ag.lauf', i + 1, ids.length), 'ok');
+      ruf('agentEinplanen', [ids[i], ende], function (r) { if (r && r.ok) gut++; else nicht.push(ids[i] + ': ' + ((r && r.grund) || '')); weiter(i + 1); },
+        function (m) { nicht.push(ids[i] + ': ' + ohneKuerzel(m)); weiter(i + 1); return true; });
+    };
+    weiter(0);
+  },
+  agRaus: function (id) { ruf('agentEntfernen', [id], function (d) { AG = d; zeichneAgent(); melde(t('c.gespeichert'), 'ok'); }); },
+  agOeffnen: function (url) { oeffneLink(url); },
+  agListing: function (id) { start(id); }
+});
+
+/* ---------- Start ---------- */
   try { var gemerkt = localStorage.getItem('rt-lang'); if (gemerkt === 'en' || gemerkt === 'de') L = gemerkt; } catch (e) { /* Vorgabe aus der Adresse gilt */ }
   texte();
   /* Ohne Startdaten bleibt das Tool gesperrt und zeigt den Grund */

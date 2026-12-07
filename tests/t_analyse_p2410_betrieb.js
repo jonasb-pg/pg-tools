@@ -46,7 +46,7 @@ function neu(extra) {
 {
   const { c, PROPS } = neu();
   const LOG = [];
-  c.einst_ = () => ({ 'Automatischer Import': 'Ja', 'Handbuch-Guthaben': 0 }); c.log_ = (a, i, d) => LOG.push(a + ' ' + d); c.zeit_ = () => '24.10.2026 10:00:00';
+  c.einst_ = () => ({ 'Automatischer Import': 'Ja', 'Handbücher pro Monat': 0 }); c.log_ = (a, i, d) => LOG.push(a + ' ' + d); c.zeit_ = () => '24.10.2026 10:00:00';
   c.gesperrt_ = f => f(); c.vergiss_ = () => {}; c.startPaket_ = () => ({});
   c.abholen_ = () => ({}); c.starten_ = () => ({}); c.mmNachRicardo_ = () => ({}); c.mmGeholt_ = () => ({}); c.vorwaermen_ = () => ({});
   c.Session = { getEffectiveUser: () => ({ getEmail: () => 'jonas@x' }) };
@@ -73,7 +73,7 @@ function neu(extra) {
   for (let i = 0; i < 6; i++) c.abgleichen({ triggerUid: '1' });
   assert.strictEqual(laeufe, 2, 'Z11: nachts 2 von 6 Läufen');
   c.abgleichen(true); assert.strictEqual(laeufe, 3, 'Z11: Knopf läuft immer');
-  c.einst_ = () => ({ 'Automatischer Import': 'Ja', 'Handbuch-Guthaben': 5 }); laeufe = 0;
+  c.einst_ = () => ({ 'Automatischer Import': 'Ja', 'Handbücher pro Monat': 5 }); laeufe = 0;
   for (let i = 0; i < 3; i++) c.abgleichen({ triggerUid: '1' });
   assert.strictEqual(laeufe, 3, 'Z11: mit Handbuch-Guthaben jede Runde');
 }
