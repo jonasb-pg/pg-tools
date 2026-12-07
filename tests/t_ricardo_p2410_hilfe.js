@@ -42,8 +42,8 @@ const MM_KOPF = ['PG-ID', 'Analyse-Nr', 'Bezeichnung', 'EAN', 'Suchauftrag', 'Ti
 const ana = (id, name, am) => [id, 'A-' + id.slice(3), name, '', name + ' Titel', 'Text.', 'Gebraucht', 'C', 90, 200, '0-2kg / PostPac B-Post', 9, '', 3, 'JB', am || new Date(2026, 9, 20)];
 const mm = (id, name, status, auftrag, am) => [id, 'A-' + id.slice(3), name, '', auftrag || 'Auftrag ' + name, name, 'Text', 'Gebraucht', 'C', 80, 400, '0-2kg / PostPac B-Post', 9, '', 3, 'JB', am || new Date(2026, 9, 20), status];
 /* Ein vollständiges Listing (Status «Bereit»), damit markiereGelistet geht */
-const KOMPLETT = { 'Startpreis CHF': 30, 'Zustand': 'Gebraucht', 'Mängel': 'Kratzer', 'Mängel Text': 'Kratzer.', 'Getestet': 'ja', 'Gewicht bis kg': 2,
-  'Versandklasse': 'PostPac B-Post bis 2 kg', 'Titel': 'Philips Toaster', 'Beschrieb': 'Zustand: Gebraucht\nMängel: Kratzer.', 'Bezeichnung': 'Philips Toaster', 'Quelle Tab': 'Online' };
+const KOMPLETT = { 'Startpreis CHF': 30, 'Zustand': 'Gebraucht', 'Mängel': 'Kratzer', 'Mängel Text': 'Kratzer.', 'Geprüft': 'ja', 'Gewicht bis kg': 2,
+  'Versandklasse': 'PostPac B-Post bis 2 kg', 'Titel': 'Philips Toaster', 'Beschreibung': 'Zustand: Gebraucht\nMängel: Kratzer.', 'Bezeichnung': 'Philips Toaster', 'Quelle Tab': 'Online' };
 const CSV_KOPF = 'Order ID;Article ID;ArticleTitle;ReferenceNumber;EndDate;Selling Price;ShippingCost;BuyerNick;BuyerFirstName;BuyerLastName;BuyerAddress;BuyerZipCode;BuyerCity;DeliveryDescription;ShippingStatus\n';
 
 /* opt: { rt: {Tab: blatt}, ana: [Zeilen], mm: [Zeilen], einst: {Name: Wert} } */
@@ -51,7 +51,7 @@ function sandbox(opt) {
   opt = opt || {};
   const S = { logs: [], flush: 0, mails: [], fetch: [], gesperrt: 0, sperrenMax: 0 };
   const einst = Object.assign({ 'Return Tool ID': 'RT', 'Analyse Tool ID': 'AT', 'Such-Tabs': 'Online', 'Hinweis-Tabs': 'Stationär, Analyse, Berner Brocki, Caritas, Heilsarmee, Scanner',
-    'Laufzeit Tage': '6', 'Versandsatz': 'Versand per Post.', 'Schlusssatz': '30 Tage Garantie.', 'Provision %': '12', 'Preisvorschlag bis Stunden nach Auktionsende': '24' }, opt.einst || {});
+    'Laufzeit Tage': '6', 'Versandsatz': 'Versand per Post.', 'Schlusssatz': '30 Tage Garantie.', 'Provision %': '12', 'Preisvorschlag bis Stunden nach Ende': '24' }, opt.einst || {});
   S.E = blatt('Einstellungen', [['Einstellung', 'Wert']].concat(Object.keys(einst).map(k => [k, einst[k]])));
   S.V = blatt('Versand', [['Klasse', 'bis kg', 'Preis', 'Sperrgut'], ['PostPac B-Post bis 2 kg', 2, 9, 'nein']]);
   S.LOG = { getName: () => 'Log', appendRow: r => S.logs.push(r) };

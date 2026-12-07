@@ -7,13 +7,13 @@ var row = function (id, st, link, b) { const r = L_COLS.map(function () { return
 var L1 = 'https://www.ricardo.ch/de/a/t-1111111111/', L2 = 'https://www.ricardo.ch/de/a/t-2222222222/';
 var zu = function (rows, art) { return verkaufZuordnen_(listingKarte_(rows), rows, '', art); };
 `, c);
-let z = vm.runInContext("zu([row('PG-50', 'Unverkauft', L1), row('PG-60', 'Gelistet', L2, 'PG-50')], '1111111111')", c);
+let z = vm.runInContext("zu([row('PG-50', 'Nicht verkauft', L1), row('PG-60', 'Am Verkaufen', L2, 'PG-50')], '1111111111')", c);
 assert.ok(z && z.sicher === false && z.i === 1 && /früheres Angebot/.test(z.warnung), 'Teil im laufenden Bündel: alter Verkauf nicht sicher, Hinweis beim Bündel');
-z = vm.runInContext("zu([row('PG-50', 'Gelistet', L1)], '1111111111')", c);
+z = vm.runInContext("zu([row('PG-50', 'Am Verkaufen', L1)], '1111111111')", c);
 assert.ok(z.sicher === true && z.i === 0, 'normaler Verkauf bleibt sicher');
-z = vm.runInContext("zu([row('PG-50', 'Unverkauft', L1), row('PG-60', 'Unverkauft', L2, 'PG-50')], '1111111111')", c);
+z = vm.runInContext("zu([row('PG-50', 'Nicht verkauft', L1), row('PG-60', 'Nicht verkauft', L2, 'PG-50')], '1111111111')", c);
 assert.ok(z.sicher === true, 'Bündel auch frei: kein Konflikt');
-z = vm.runInContext("zu([row('PG-60', 'Gelistet', L2, 'PG-50')], '2222222222')", c);
+z = vm.runInContext("zu([row('PG-60', 'Am Verkaufen', L2, 'PG-50')], '2222222222')", c);
 assert.ok(z.sicher === true && z.i === 0, 'Verkauf des Bündels selbst bleibt sicher');
 /* Archiv nicht lesbar: vorpruefen_ meldet archivFehler */
 vm.runInContext(`findeAnalyse_ = function () { return null; }; findeQuelle_ = function () { return { tab: 'Online', id: 'PG-50' }; };

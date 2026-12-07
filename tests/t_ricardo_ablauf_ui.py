@@ -17,11 +17,11 @@ BANK = {'sicher': [{'nr': '50000002', 'pgId': 'PG-002', 'titel': 'Neu: Kamera', 
 OFFEN = [dict(nr='50000002', pgId='PG-002', titel='Neu: Kamera', am='16.10.2026', total='91.00', preis='82.00', status='Zu packen', name='Testa Beispiel', kaeufer='nick02', ort='3000 Bern', lagerort='Ricardo Unpaid', klasse='Paket B-Post', meldet='', bezahlt='17.10.2026', ricardoGemeldet='', sendung='', artikel='1300000002', link='x', ohneAdresse=False),
          dict(nr='50000003', pgId='PG-003', titel='Neu: Tasche', am='16.10.2026', total='40.00', preis='31.00', status='Zu packen', name='nick03', kaeufer='nick03', ort='', lagerort='', klasse='Paket B-Post', meldet='', bezahlt='', ricardoGemeldet='', sendung='', artikel='', link='x', ohneAdresse=True)]
 SCHICHT2 = {'art': 'schicht2', 'links': LINKS, 'verkaeufe': {'offen': OFFEN, 'zuPacken': 2}, 'letzterImport': '19.10.2026', 'postBereit': True, 'entscheide': ['Neu listen', 'Anderer Kanal', 'Entsorgung'],
-            'unverkauft': [{'id': 'PG-010', 'status': 'Unverkauft', 'name': 'Bügeleisen', 'ort': 'R1', 'link': 'https://www.ricardo.ch/de/a/neu-x-1300000010/', 'artikel': '1300000010', 'kopieren': 'https://www.ricardo.ch/de/list/?prefill=1300000010'}],
+            'unverkauft': [{'id': 'PG-010', 'status': 'Nicht verkauft', 'name': 'Bügeleisen', 'ort': 'R1', 'link': 'https://www.ricardo.ch/de/a/neu-x-1300000010/', 'artikel': '1300000010', 'kopieren': 'https://www.ricardo.ch/de/list/?prefill=1300000010'}],
             'ohneMail': [{'id': 'PG-011', 'name': 'Schläger', 'link': 'https://www.ricardo.ch/de/a/neu-y-1300000011/', 'ende': '18.10.2026'}], 'regale': {}}
 SCHICHT3 = {'art': 'schicht3', 'links': LINKS, 'versand': [dict(OFFEN[0], status='Bereit zum Versand', sendung='99.60.123456.12345678')], 'warten': [dict(OFFEN[1], status='Wartet auf Zahlung', nr='50000009'), dict(OFFEN[1], status='Wartet auf Zahlung', nr='50000010'), dict(OFFEN[1], status='Wartet auf Zahlung', nr='50000011')], 'regale': {}}
 SCHICHT1 = {'art': 'schicht1', 'links': LINKS, 'bereit': [{'id': 'PG-010', 'status': 'Bereit', 'name': 'Bügeleisen', 'ort': 'R1', 'regal': 'Ricardo Offline', 'wieder': True}, {'id': 'PG-020', 'status': 'In Arbeit', 'name': 'Wasserkocher', 'ort': 'R2', 'regal': 'Ricardo Offline', 'wieder': False}], 'analyse': 1, 'aktiv': 30, 'schwelle': 90, 'laufzeit': 6, 'regale': {},
-            'entscheide': ['Neu listen', 'Anderer Kanal', 'Entsorgung'], 'unverkauft': [{'id': 'PG-012', 'status': 'Unverkauft', 'name': 'Lampe', 'ort': 'R2', 'link': 'https://www.ricardo.ch/de/a/neu-x-1300000012/', 'artikel': '1300000012', 'kopieren': ''}],
+            'entscheide': ['Neu listen', 'Anderer Kanal', 'Entsorgung'], 'unverkauft': [{'id': 'PG-012', 'status': 'Nicht verkauft', 'name': 'Lampe', 'ort': 'R2', 'link': 'https://www.ricardo.ch/de/a/neu-x-1300000012/', 'artikel': '1300000012', 'kopieren': ''}],
             'ohneMail': [{'id': 'PG-011', 'name': 'Schläger', 'ort': 'R3', 'link': 'https://www.ricardo.ch/de/a/neu-y-1300000011/', 'ende': '18.10.2026'}]}
 R = {'id': 'PG-100', 'status': 'In Arbeit', 'ean': '076', 'bezeichnung': 'Toaster X', 'neupreis': 80, 'startpreis': '40.00', 'lagerort': 'H3', 'zustand': 'Gebraucht', 'maengel': '',
      'frei': False, 'gewicht': 2, 'sperrgut': False, 'klasse': 'PostPac B-Post bis 2 kg', 'versand': '9.00', 'titel': 'Toaster X 2 Schlitze', 'beschrieb': 'Zustand: Gebraucht.',
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     s.click('#f-leiste button:has-text("Zur Liste")'); s.wait_for_timeout(300)
     s.click('#f-schritte .f-eintrag:has-text("Toaster X") button'); s.wait_for_timeout(300)
     s.click('#f-leiste button:has-text("Zur Liste")'); s.wait_for_timeout(300)
-    ok(not [x for x in A() if x[0] in ('listingVerwerfen', 'setzeStatus')], 'Listing verlassen ohne «Gelistet»: bleibt offen, nichts verworfen (21.10.2026)')
+    ok(not [x for x in A() if x[0] in ('listingVerwerfen', 'setzeStatus')], 'Listing verlassen ohne «Am Verkaufen»: bleibt offen, nichts verworfen (21.10.2026)')
     # ---------- Packen ----------
     s.click('#nav-f-schicht2'); s.wait_for_timeout(300)
     t = s.text_content('#f-schritte')

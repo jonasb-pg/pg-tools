@@ -59,7 +59,7 @@ ok(r.klasse === 'PostPac B-Post bis 2 kg' && r.versand === '9.00' && r.fotoOrdne
 ok(c("analyseListe()").map(a => a.id).join() === 'PG-200', 'gelistetes Stück fällt aus der Liste');
 r = c("speichereDetails('PG-100', { zustand: 'Defekt', getestet: false, maengel: 'x' })");
 ok(r.zustand === 'Gebraucht' && r.getestet && !r.maengel, 'Zustand und Prüfung gesperrt');
-r = c("speichereDetails('PG-100', { titel: 'Toaster X neu', beschrieb: " + JSON.stringify(zeile('PG-100')['Beschrieb']) + " })");
+r = c("speichereDetails('PG-100', { titel: 'Toaster X neu', beschrieb: " + JSON.stringify(zeile('PG-100')['Beschreibung']) + " })");
 ok(/^geändert von test@pretty-good.ch am /.test(r.geaendert) && r.status === 'Bereit', 'Vermerk «geändert»: ' + r.geaendert);
 r = c("erstelleText('PG-100')");
 ok(r.titel === 'Toaster X 2 Schlitze' && !r.geaendert && r.textQuelle === 'Analyse', 'Text aus der Analyse wiederhergestellt');
@@ -88,7 +88,7 @@ ok(r.startpreis === '15.00' && Number(r.neupreis) === 30, 'RC-Hauptstück zurüc
 r = c("starteListing('PG-200', false, ['rt'])");
 ok(r.sperrgut && r.klasse === 'Sperrgut B-Post bis 30 kg' && r.zustand === 'Neu und originalverpackt' && r.regal === 'Ricardo Offline', 'Sperrgut aus der Analyse, Regal Offline');
 r = c("markiereGelistet('PG-200', 'https://www.ricardo.ch/de/a/mixer-1234567890/')");
-ok(r.status === 'Gelistet' && r.regal === 'Ricardo Online', 'gelistet = Regal Ricardo Online');
+ok(r.status === 'Am Verkaufen' && r.regal === 'Ricardo Online', 'gelistet = Regal Ricardo Online ' + JSON.stringify(r).slice(0,300));
 const u = c('uebersicht()');
 ok(u.liste.find(x => x.id === 'PG-200').regal === 'Ricardo Online', 'Übersicht zeigt Regal');
 const v = c("analyseVersand_('10-30kg / PostPac B-Post')"), v2 = c("analyseVersand_('PostPac B-Post bis 10 kg')");

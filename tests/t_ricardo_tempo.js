@@ -18,7 +18,7 @@ const code = fs.readFileSync(__dirname + '/../apps/ricardo/Code.gs', 'utf8');
 vm.runInContext(code, c);
 const L_COLS = vm.runInContext('L_COLS', c), V_COLS = vm.runInContext('V_COLS', c), R_COLS = vm.runInContext('R_COLS', c);
 const zeile = (cols, o) => cols.map(k => o[k] ?? '');
-const L = [L_COLS.slice(), zeile(L_COLS, { 'PG-ID': 'PG-1', 'Status': 'Gelistet', 'Bezeichnung': 'Toaster' }), zeile(L_COLS, { 'PG-ID': 'PG-2', 'Status': 'In Arbeit', 'Bezeichnung': 'Föhn', 'Angelegt am': new Date(Date.now() - 5 * 3600000) })];
+const L = [L_COLS.slice(), zeile(L_COLS, { 'PG-ID': 'PG-1', 'Status': 'Am Verkaufen', 'Bezeichnung': 'Toaster' }), zeile(L_COLS, { 'PG-ID': 'PG-2', 'Status': 'In Arbeit', 'Bezeichnung': 'Föhn', 'Angelegt am': new Date(Date.now() - 5 * 3600000) })];
 const V = [V_COLS.slice(), zeile(V_COLS, { 'Verkauf-Nr': '1', 'PG-ID': 'PG-9', 'Status': 'Zu packen' }), zeile(V_COLS, { 'Verkauf-Nr': '2', 'PG-ID': 'PG-8', 'Status': 'Bereit zum Versand' })];
 const R = [R_COLS.slice(), zeile(R_COLS, { 'Retoure-Nr': 'R-1', 'Status': 'Offen' })];
 const E = [['Einstellung', 'Wert'], ['Laufzeit Tage', '6'], ['Regal Online', 'Ricardo Online']];
@@ -44,7 +44,7 @@ run("alleListings_(); listingsIndex_(); zaehleAktive_(); uebersicht(); findeZeil
 ok(lesen.Listings === 1, 'Listings fünfmal gebraucht, einmal gelesen (' + lesen.Listings + ')');
 /* 2. Kopien: Änderungen an Zeilen bleiben lokal */
 run("alleListings_()[0]['Status'] = 'X'");
-ok(run("alleListings_()[0]['Status']") === 'Gelistet', 'Änderung am Ergebnis ändert den Speicher nicht');
+ok(run("alleListings_()[0]['Status']") === 'Am Verkaufen', 'Änderung am Ergebnis ändert den Speicher nicht');
 /* 3. Schreiben in einer Sperre: danach frisch */
 run("(function () { const l = sperre_(1000); try { const sh = SpreadsheetApp.getActive().getSheetByName('Listings'); const z = findeZeile_(sh, 'PG-1'); const rec = zeileZuRec_(sh, z); rec['Status'] = 'Verkauft'; schreibe_(sh, z, rec, true); } finally { l.releaseLock(); } })()");
 ok(run("alleListings_()[0]['Status']") === 'Verkauft' && gesperrt === 0, 'nach der Sperre: der geschriebene Stand, Sperre frei');

@@ -32,7 +32,7 @@ function sandbox() {
   const S = {};
   S.E = blatt('Einstellungen', [['Einstellung', 'Wert'], ['Return Tool ID', 'RT'], ['Analyse Tool ID', 'AT'], ['Such-Tabs', 'Online'],
     ['Hinweis-Tabs', 'Stationär, Analyse, Berner Brocki, Caritas, Heilsarmee, Scanner'], ['Laufzeit Tage', '6'], ['Versandsatz', 'Versand per Post.'], ['Schlusssatz', '30 Tage Garantie.'],
-    ['Provision %', '12'], ['Preisvorschlag bis Stunden nach Auktionsende', '24']]);
+    ['Provision %', '12'], ['Preisvorschlag bis Stunden nach Ende', '24']]);
   S.V = blatt('Versand', [['Klasse', 'bis kg', 'Preis', 'Sperrgut'], ['PostPac B-Post bis 2 kg', 2, 9, 'nein']]);
   S.LOG = blatt('Log', [['Zeit']]);
   S.RT = {

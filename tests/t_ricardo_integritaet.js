@@ -32,7 +32,7 @@ function sandbox() {
   const S = {};
   S.E = blatt('Einstellungen', [['Einstellung', 'Wert'], ['Return Tool ID', 'RT'], ['Analyse Tool ID', 'AT'], ['Such-Tabs', 'Online'],
     ['Hinweis-Tabs', 'Stationär, Analyse, Berner Brocki, Caritas, Heilsarmee, Scanner'], ['Laufzeit Tage', '6'], ['Versandsatz', 'Versand per Post.'], ['Schlusssatz', '30 Tage Garantie.'],
-    ['Provision %', '12'], ['Preisvorschlag bis Stunden nach Auktionsende', '24']]);
+    ['Provision %', '12'], ['Preisvorschlag bis Stunden nach Ende', '24']]);
   S.V = blatt('Versand', [['Klasse', 'bis kg', 'Preis', 'Sperrgut'], ['PostPac B-Post bis 2 kg', 2, 9, 'nein']]);
   S.LOG = blatt('Log', [['Zeit']]);
   S.RT = {
@@ -129,8 +129,8 @@ ok(S.c("starteListing('PG-100')").id === 'PG-100', 'Review 2: fehlender Hinweis-
 
 /* ---------- S3, S4: eigene Listings, vergebene Stücke ---------- */
 S = sandbox();
-S.listing({ 'PG-ID': 'RC-0003', 'Status': 'Abgebrochen', 'Bezeichnung': 'Vase blau', 'Startpreis CHF': 15, 'Quelle Tab': 'Frei' });   // 24.10.2026 (Prüfung 7): «Unverkauft» ohne Entscheid startet nicht neu, darum hier «Abgebrochen»
-S.listing({ 'PG-ID': 'PG-300', 'Status': 'Unverkauft', 'Bezeichnung': 'Stihl GTA 26', 'Entscheid unverkauft': 'Anderer Kanal' });
+S.listing({ 'PG-ID': 'RC-0003', 'Status': 'Abgebrochen', 'Bezeichnung': 'Vase blau', 'Startpreis CHF': 15, 'Quelle Tab': 'Frei' });   // 24.10.2026 (Prüfung 7): «Nicht verkauft» ohne Entscheid startet nicht neu, darum hier «Abgebrochen»
+S.listing({ 'PG-ID': 'PG-300', 'Status': 'Nicht verkauft', 'Bezeichnung': 'Stihl GTA 26', 'Entscheid unverkauft': 'Anderer Kanal' });
 S.listing({ 'PG-ID': 'PG-301', 'Status': 'Retour abgeschlossen', 'Bezeichnung': 'Bosch Akkuschrauber', 'Entscheid unverkauft': 'Entsorgung' });
 S.listing({ 'PG-ID': 'AN-0001', 'Status': 'Versendet', 'Bezeichnung': 'Altes Stück' });
 r = S.c("suche('rc-3')");
@@ -143,7 +143,7 @@ let l = S.c("starteListing('RC-0003')");
 ok(l.id === 'RC-0003' && l.status === 'In Arbeit' && S.L.d.filter(z => z[0] === 'RC-0003').length === 2, 'S3: Weg zu neuAusRc_ (neue Zeile)');
 ok(!S.c('analyseListe()').some(x => x.id === 'PG-300' || x.id === 'PG-301'), 'S4: «Anderer Kanal»/«Entsorgung» nicht mehr in «Aus der Analyse»');
 r = S.c("suche('Stihl')");
-ok(r.treffer.length === 1 && r.treffer[0].status === 'Unverkauft' && r.treffer[0].entscheid === 'Anderer Kanal', 'S4: Suche zeigt Status und Entscheid (nicht listbar)');
+ok(r.treffer.length === 1 && r.treffer[0].status === 'Nicht verkauft' && r.treffer[0].entscheid === 'Anderer Kanal', 'S4: Suche zeigt Status und Entscheid (nicht listbar)');
 wirft(() => S.c("starteListing('PG-300')"), /vergeben \(Entscheid «Anderer Kanal»\)/, 'S4: Listen gesperrt (Anderer Kanal)');
 wirft(() => S.c("starteListing('PG-301')"), /vergeben \(Entscheid «Entsorgung»\)/, 'S4: Listen gesperrt (Entsorgung nach Retoure)');
 
@@ -184,7 +184,7 @@ ok(S.c("starteListing('RC-0002')").id === 'RC-0002', 'S2: bestehendes RC-Listing
 /* ---------- S5, M3: Neu listen behält den alten Link, Zuordnung über die Artikel-Nr ---------- */
 S = sandbox();
 S.listing({ 'PG-ID': 'PG-100', 'Status': 'Bereit', 'Bezeichnung': 'Philips Toaster', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/toaster-1111111111/', 'Entscheid unverkauft': 'Neu listen',
-  'Startpreis CHF': 30, 'Zustand': 'Gebraucht', 'Mängel': 'Kratzer', 'Mängel Text': 'Kratzer.', 'Getestet': 'ja', 'Gewicht bis kg': 2, 'Versandklasse': 'PostPac B-Post bis 2 kg', 'Titel': 'Philips Toaster', 'Beschrieb': 'Zustand: Gebraucht\nMängel: Kratzer.' });
+  'Startpreis CHF': 30, 'Zustand': 'Gebraucht', 'Mängel': 'Kratzer', 'Mängel Text': 'Kratzer.', 'Geprüft': 'ja', 'Gewicht bis kg': 2, 'Versandklasse': 'PostPac B-Post bis 2 kg', 'Titel': 'Philips Toaster', 'Beschreibung': 'Zustand: Gebraucht\nMängel: Kratzer.' });
 l = S.c("markiereGelistet('PG-100', 'https://www.ricardo.ch/de/a/toaster-2222222222/')");
 z = S.zeile('PG-100');
 ok(z['Ricardo-Link'].indexOf('2222222222') > 0 && z['Frühere Links'].indexOf('1111111111') > 0, 'S5: alter Link in «Frühere Links»');
@@ -196,12 +196,12 @@ S.c('mailWirkung_')(mail({ id: 'm1', artikel: '1111111111', verkauf: '9001' }), 
 kt.schreiben();
 z = S.zeile('PG-100');
 let vz = S.VK.d[1], pe = S.PE.d;
-ok(z['Status'] === 'Gelistet' && vz[S.vcol('PG-ID')] === 'PG-100', 'S5: Verkauf des alten Angebots (Referenz passt): kein Statuswechsel, PG-ID eingetragen');
+ok(z['Status'] === 'Am Verkaufen' && vz[S.vcol('PG-ID')] === 'PG-100', 'S5: Verkauf des alten Angebots (Referenz passt): kein Statuswechsel, PG-ID eingetragen');
 ok(pe.length === 2 && pe[1][0] === 'W-9001' && pe[1][S.icol('Art')] === 'Hinweis' && /früheres Angebot/.test(pe[1][S.icol('Text')]), 'S5: Hinweis unter «Zu erledigen»');
 S.neu(); kt = S.c('karten_')(sv, sl, si);
 S.c('mailWirkung_')(mail({ id: 'm2', artikel: '3333333333', verkauf: '9002' }), kt, []);
 kt.schreiben();
-ok(S.zeile('PG-100')['Status'] === 'Gelistet' && /passt, die Artikel-Nr 3333333333 aber nicht/.test(S.PE.d[2][S.icol('Text')]), 'S5: Referenz und Artikel-Nr widersprechen sich: Warnung, kein Statuswechsel');
+ok(S.zeile('PG-100')['Status'] === 'Am Verkaufen' && /passt, die Artikel-Nr 3333333333 aber nicht/.test(S.PE.d[2][S.icol('Text')]), 'S5: Referenz und Artikel-Nr widersprechen sich: Warnung, kein Statuswechsel');
 S.neu(); kt = S.c('karten_')(sv, sl, si);
 S.c('mailWirkung_')(mail({ id: 'm3', artikel: '2222222222', verkauf: '9003', referenz: '' }), kt, []);
 kt.schreiben();
@@ -217,17 +217,17 @@ S.neu();
 const ta = S.c("ablauf('taeglich')");
 ok(ta.doppelt.length === 1 && ta.doppelt[0].pgId === 'PG-100' && ta.doppelt[0].verkaeufe.length === 4, 'M3: «Täglich» zeigt das Stück mit mehreren Verkäufen');
 /* S5: Preisvorschlag ohne bekanntes Angebot */
-ok(/^Prüfen/.test(S.c('empfehlung_')(null, new Date())) && /^Prüfen/.test(S.c('empfehlung_')(S.L.d[1].map((x, i) => i === 1 ? 'Gelistet' : (i === S.c("col_('Gelistet am')") - 1 ? '' : x)), new Date())), 'S5: Preisvorschlag ohne Angebot oder Auktionsende: «Prüfen»');
+ok(/^Prüfen/.test(S.c('empfehlung_')(null, new Date())) && /^Prüfen/.test(S.c('empfehlung_')(S.L.d[1].map((x, i) => i === 1 ? 'Am Verkaufen' : (i === S.c("col_('Start')") - 1 ? '' : x)), new Date())), 'S5: Preisvorschlag ohne Angebot oder Ende: «Prüfen»');
 
-/* ---------- M4: «Unverkauft» von Hand ---------- */
+/* ---------- M4: «Nicht verkauft» von Hand ---------- */
 S = sandbox();
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Bezeichnung': 'Philips Toaster', 'Titel': 'Philips Toaster HD2581', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-4444444444/' });
-S.listing({ 'PG-ID': 'PG-101', 'Status': 'Gelistet', 'Bezeichnung': 'Kabel', 'Titel': 'Kabel USB-C 2 m', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-5555555555/' });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Bezeichnung': 'Philips Toaster', 'Titel': 'Philips Toaster HD2581', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-4444444444/' });
+S.listing({ 'PG-ID': 'PG-101', 'Status': 'Am Verkaufen', 'Bezeichnung': 'Kabel', 'Titel': 'Kabel USB-C 2 m', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-5555555555/' });
 S.verkauf({ 'Verkauf-Nr': '7001', 'Artikel-Nr': '6666666666', 'PG-ID': '', 'Titel': 'Neu: Philips Toaster HD2581', 'Status': 'Zu packen' });
-wirft(() => S.c("setzeStatus('PG-100', 'Unverkauft', true)"), /gesperrt: Verkauf 7001 .* könnte zu PG-100 gehören/, 'M4: passender unzugeordneter Verkauf sperrt, auch mit Bestätigung');
-wirft(() => S.c("setzeStatus('PG-101', 'Unverkauft')"), /Bitte bestätigen: 1 Verkäufe/, 'M4: anderer unzugeordneter Verkauf: Bestätigung nötig');
-S.c("setzeStatus('PG-101', 'Unverkauft', true)");
-ok(S.zeile('PG-101')['Status'] === 'Unverkauft', 'M4: mit Bestätigung geht es');
+wirft(() => S.c("setzeStatus('PG-100', 'Nicht verkauft', true)"), /gesperrt: Verkauf 7001 .* könnte zu PG-100 gehören/, 'M4: passender unzugeordneter Verkauf sperrt, auch mit Bestätigung');
+wirft(() => S.c("setzeStatus('PG-101', 'Nicht verkauft')"), /Bitte bestätigen: 1 Verkäufe/, 'M4: anderer unzugeordneter Verkauf: Bestätigung nötig');
+S.c("setzeStatus('PG-101', 'Nicht verkauft', true)");
+ok(S.zeile('PG-101')['Status'] === 'Nicht verkauft', 'M4: mit Bestätigung geht es');
 ok(S.c('uebersicht()').unzugeordnet.length === 1, 'M4: Übersicht liefert die unzugeordneten Verkäufe für die Warnung');
 
 /* ---------- K6: Rückzahlung höchstens Preis + Porto ---------- */
@@ -264,17 +264,17 @@ ok(Number(S.PROPS.MAIL_LETZTE) > 0 && S.PE.d.length === 2, 'K7: nach erfolgreich
 /* ---------- Review 24.10.2026 ---------- */
 /* 1: neu gelistet über eine NEUE Zeile, Verkauf über den alten Link */
 S = sandbox();
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Bezeichnung': 'Toaster', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-1111111111/' });
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Bezeichnung': 'Toaster', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-2222222222/', 'Gelistet am': new Date() });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Bezeichnung': 'Toaster', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-1111111111/' });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Bezeichnung': 'Toaster', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-2222222222/', 'Start': new Date() });
 {
   const sv = S.ctx.SpreadsheetApp.getActive().getSheetByName('Verkäufe'), sl = S.ctx.SpreadsheetApp.getActive().getSheetByName('Listings'), si = S.ctx.SpreadsheetApp.getActive().getSheetByName('Posteingang');
   S.neu(); let kt = S.c('karten_')(sv, sl, si);
   S.c('mailWirkung_')({ art: 'Verkauf', referenz: 'PG-100', artikel: '1111111111', verkauf: '8001', titel: 'Toaster', preis: 30, versand: 9, total: 39, kaeufer: 'k', lieferart: 'x', datum: new Date(), id: 'm' }, kt, []);
   kt.schreiben();
-  ok(S.L.d[1][1] === 'Unverkauft' && S.L.d[2][1] === 'Gelistet', 'Review 1: alte und neue Zeile behalten ihren Status');
+  ok(S.L.d[1][1] === 'Nicht verkauft' && S.L.d[2][1] === 'Am Verkaufen', 'Review 1: alte und neue Zeile behalten ihren Status');
   ok(S.PE.d.some(z => z[0] === 'W-8001' && /früheres Angebot \(Artikel-Nr 1111111111\)/.test(z[S.icol('Text')])) && S.VK.d[1][S.vcol('PG-ID')] === 'PG-100', 'Review 1: Hinweis «früheres Angebot», PG-ID am Verkauf');
   S.neu(); kt = S.c('karten_')(sv, sl, si);
-  ok(S.c('mailWirkung_')({ art: 'Nicht verkauft', artikel: '1111111111', id: 'n1', datum: new Date() }, kt, []) === false && S.L.d[2][1] === 'Gelistet', 'Review 1: «nicht verkauft» zum alten Angebot ändert die neue Zeile nicht');
+  ok(S.c('mailWirkung_')({ art: 'Nicht verkauft', artikel: '1111111111', id: 'n1', datum: new Date() }, kt, []) === false && S.L.d[2][1] === 'Am Verkaufen', 'Review 1: «nicht verkauft» zum alten Angebot ändert die neue Zeile nicht');
   S.neu(); kt = S.c('karten_')(sv, sl, si);
   S.c('mailWirkung_')({ art: 'Verkauf', referenz: 'PG-100', artikel: '2222222222', verkauf: '8002', titel: 'Toaster', preis: 30, versand: 9, total: 39, kaeufer: 'k', lieferart: 'x', datum: new Date(), id: 'm2' }, kt, []);
   kt.schreiben();

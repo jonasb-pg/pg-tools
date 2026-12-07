@@ -22,10 +22,10 @@ DATEN = {'startDaten': {'version': 't', 'admin': True, 'zustaende': ['Neu und or
                         'regale': {'offline': 'Ricardo Offline', 'online': 'Ricardo Online', 'unpaid': 'Ricardo Unpaid'}},
          'analyseListe': [], 'aufgaben': AU, 'mailsJetzt': AU, 'aufgabeErledigt': AU, 'erinnerungErledigt': AU, 'zaehler': {'offen': 0, 'zuPacken': 0, 'versand': 0, 'retouren': 0}, 'verkaeufe': {'offen': OFFEN}, 'retouren': {'offen': []},
          'lade': R, 'starteListing': R, 'buendelHinzu': dict(R, status='In Arbeit', buendelIds=['PG-400']), 'entscheidUnverkauft': SCHICHT1, 'aehnlicheStuecke': {'kandidaten': []},
-         'suche': {'treffer': [{'id': 'PG-100', 'name': 'Toaster', 'tab': 'Online', 'ort': 'TEC-1', 'erfasst': '', 'vp': 30, 'status': 'Unverkauft', 'entscheid': '', 'entscheidOffen': True, 'teilVon': '', 'quelle': 'rt', 'warnung': ''},
+         'suche': {'treffer': [{'id': 'PG-100', 'name': 'Toaster', 'tab': 'Online', 'ort': 'TEC-1', 'erfasst': '', 'vp': 30, 'status': 'Nicht verkauft', 'entscheid': '', 'entscheidOffen': True, 'teilVon': '', 'quelle': 'rt', 'warnung': ''},
                                {'id': 'PG-401', 'name': 'Mixer', 'tab': 'Analyse', 'ort': '', 'erfasst': '', 'vp': 40, 'status': '', 'teilVon': '', 'quelle': 'analyse', 'mm': True, 'mmStatus': 'Geholt', 'warnung': ''}], 'andere': [], 'archiv': [], 'eigene': [], 'anzahl': 2},
-         'uebersicht': {'letzterImport': '', 'aktiv': 1, 'schwelle': 90, 'laufzeit': 6, 'unzugeordnet': [], 'liste': [{'id': "PG-9');alert(3);('", 'status': 'Gelistet', 'name': 'Kabel', 'ort': '', 'link': 'javascript:alert(4)', 'buendel': '', 'regal': '', 'seit': '', 'laufzeit': 6, 'abgelaufen': True, 'gebot': {'chf': 31, 'anzahl': '2<b>x</b>', 'stand': '26.10. 10:17'}}, {'id': 'PG-8', 'status': 'Gelistet', 'name': 'Toaster', 'ort': '', 'link': 'https://www.ricardo.ch/de/a/t-1111111111/', 'buendel': '', 'regal': '', 'seit': '', 'laufzeit': 6, 'abgelaufen': False, 'gebot': {'keins': True}}]},
-         'adminSuche': {'listings': [{'zeile': 2, 'id': 'PG-100', 'name': 'Toaster', 'status': 'Gelistet', 'am': '', 'buendel': '', 'loeschbar': False}, {'zeile': 3, 'id': 'PG-101', 'name': 'Kabel', 'status': 'Bereit', 'am': '', 'buendel': '', 'loeschbar': True}],
+         'uebersicht': {'letzterImport': '', 'aktiv': 1, 'schwelle': 90, 'laufzeit': 6, 'unzugeordnet': [], 'liste': [{'id': "PG-9');alert(3);('", 'status': 'Am Verkaufen', 'name': 'Kabel', 'ort': '', 'link': 'javascript:alert(4)', 'buendel': '', 'regal': '', 'seit': '', 'laufzeit': 6, 'abgelaufen': True, 'gebot': {'chf': 31, 'anzahl': '2<b>x</b>', 'stand': '26.10. 10:17'}}, {'id': 'PG-8', 'status': 'Am Verkaufen', 'name': 'Toaster', 'ort': '', 'link': 'https://www.ricardo.ch/de/a/t-1111111111/', 'buendel': '', 'regal': '', 'seit': '', 'laufzeit': 6, 'abgelaufen': False, 'gebot': {'keins': True}}]},
+         'adminSuche': {'listings': [{'zeile': 2, 'id': 'PG-100', 'name': 'Toaster', 'status': 'Am Verkaufen', 'am': '', 'buendel': '', 'loeschbar': False}, {'zeile': 3, 'id': 'PG-101', 'name': 'Kabel', 'status': 'Bereit', 'am': '', 'buendel': '', 'loeschbar': True}],
                         'verkaeufe': [dict(OFFEN[0], nr='9004', zeile=2, status='Bezahlt und versendet', bezahlt='20.10.2026', storno=False, zuordnen=False), dict(OFFEN[0], nr='9012', pgId='', zeile=3, storno=True, zuordnen=True)]},
          'adminVerkaufZuordnen': True, 'adminBetrieb': {'ki': True, 'mail': {'aktiv': True, 'letzte': '', 'warnung': False, 'unecht': 0}, 'url': '#', 'ausloeser': True, 'vorrat': False, 'jetzt': None},
          'bankAbgleich': {'sicher': [], 'unsicher': [], 'gutschriften': 2, 'schonErfasst': 0, 'offen': 1, 'ohneTreffer': [{'datum': '2026-10-20', 'betrag': '12.50', 'text': 'Zahlung Müller Zürich', 'auftrag': 'A9'}]},
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     ok('Noch kein Gebot' in s.text_content('#u-liste'), '26.10.: «Noch kein Gebot»')
     s.evaluate("H.setzeStatus = function () { return { ok: D.uebersicht }; }; 0")
     s.click('#u-liste button'); s.wait_for_timeout(100); s.click('#dialog-ja'); s.wait_for_timeout(150)
-    ok(rufe('setzeStatus')[-1][0] == "PG-9');alert(3);('", '13: «Unverkauft» bekommt die Nummer über data-*')
+    ok(rufe('setzeStatus')[-1][0] == "PG-9');alert(3);('", '13: «Nicht verkauft» bekommt die Nummer über data-*')
 
     # ---------- Befund 24: Fehler beim stillen Laden sichtbar ----------
     s.evaluate("H.analyseListe = function () { return { fehler: 'ANALYSE TOOL nicht erreichbar' }; }; zeige('listen'); ladeAnalyse()"); s.wait_for_timeout(200)
@@ -77,14 +77,14 @@ with sync_playwright() as p:
     # ---------- Befund 7 und V5: Suche ----------
     s.evaluate("$('q').value='Toaster'; suchen()"); s.wait_for_timeout(200)
     tr = s.text_content('#treffer')
-    ok('Neu listen' in tr and 'Entscheid offen' in tr, '7: «Unverkauft» ohne Entscheid: Knopf «Neu listen» statt «Listen»')
+    ok('Neu listen' in tr and 'Entscheid offen' in tr, '7: «Nicht verkauft» ohne Entscheid: Knopf «Neu listen» statt «Listen»')
     ok('im Matchmaker geholt' in tr and s.locator('#treffer tr:has-text("PG-401") button').count() == 0, 'V5: «Geholt» gesperrt, ohne Knopf')
     s.click('#treffer tr:has-text("PG-100") button'); s.wait_for_timeout(250)
     ok(rufe('entscheidUnverkauft')[-1] == ['PG-100', 'Neu listen'] and rufe('lade')[-1] == ['PG-100'] and not rufe('starteListing'), '7: «Neu listen» entscheidet auf derselben Zeile, kein neues Listing')
 
-    # ---------- Befund 1: «Gelistet» nur aus «In Arbeit»/«Bereit» ----------
+    # ---------- Befund 1: «Am Verkaufen» nur aus «In Arbeit»/«Bereit» ----------
     s.evaluate("$('r-link').value = 'https://www.ricardo.ch/de/a/x-1234567/'; gelistet()"); s.wait_for_timeout(150)
-    ok(not rufe('markiereGelistet') and '«Verkauft»' in s.text_content('#hinweis'), '1: Listing «Verkauft»: «Gelistet» gar nicht erst gesendet')
+    ok(not rufe('markiereGelistet') and '«Verkauft»' in s.text_content('#hinweis'), '1: Listing «Verkauft»: «Am Verkaufen» gar nicht erst gesendet')
 
     # ---------- Vertrag V5 / Befund 3: Rückfrage im Bündel ----------
     s.evaluate("R.status = 'In Arbeit'; H.buendelHinzu = function (a) { return Array.isArray(a[2]) && a[2].indexOf('mm') >= 0 ? null : { fehler: 'Bitte bestätigen: PG-400 liegt im Matchmaker für Auftrag «Föhn gesucht». Dort nicht verkauft und jetzt auf Ricardo? [mm]' }; }; 0")

@@ -3,7 +3,7 @@ const h = require('./t_ricardo_p2410_hilfe.js');
 const { sandbox, ok, KOMPLETT, CSV_KOPF } = h;
 const zeile = (nr, art, ref, vor, nach) => [nr, art, 'Philips Toaster', ref, '24.10.2026 10:00', 30, 9, 'k4', vor, nach, 'Testweg  1', '3000', 'Bern', 'Paket B-Post', 'Bezahlt'].join(';') + '\n';
 const S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/toaster-1111111111/' }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/toaster-1111111111/' }, KOMPLETT));
 S.c('importVerkaeufe')(CSV_KOPF + zeile('9101', '1111111111', 'PG-100', 'André', 'Zéller'));
 const nrn = q => S.c('cockpitSuche')(q).verkaeufe.map(v => v.nr);
 ok(S.vz('9101')['Vorname'] === 'André', 'Testverkauf mit Vorname angelegt');

@@ -3,9 +3,9 @@
    Erfundene Daten. Lauf: node tests/t_ricardo_0712.js (RICARDO_CODE=apps/ricardo-test/Code.gs für die Testversion) */
 const h = require('./t_ricardo_p2410_hilfe.js');
 const { ok, wirft, KOMPLETT, ana } = h;
-/* Sandbox mit Auktionsende Donnerstag 19:00 und Zeitzonen-Format «XXX» (fehlt in der gemeinsamen Sandbox) */
+/* Sandbox mit Ende Donnerstag 19:00 und Zeitzonen-Format «XXX» (fehlt in der gemeinsamen Sandbox) */
 function sandbox(opt) {
-  opt = opt || {}; opt.einst = Object.assign({ 'Auktionsende': 'Donnerstag 19:00' }, opt.einst || {});
+  opt = opt || {}; opt.einst = Object.assign({ 'Ende': 'Donnerstag 19:00' }, opt.einst || {});
   const S = h.sandbox(opt), f = S.ctx.Utilities.formatDate;
   S.ctx.Utilities.formatDate = (d, tz, fm) => fm === 'XXX' ? (() => { const o = -d.getTimezoneOffset(), a = Math.abs(o); return (o >= 0 ? '+' : '-') + ('0' + Math.floor(a / 60)).slice(-2) + ':' + ('0' + a % 60).slice(-2); })() : f(d, tz, fm.replace("'T'", 'T'));
   return S;
@@ -14,7 +14,7 @@ const L1 = 'https://www.ricardo.ch/de/a/toaster-1111111111/';
 
 /* Gewicht gegen Versandklasse */
 let S = sandbox();
-ok(S.c("gewichtWarnung_('Gewicht 2 bis 3 kg, Farbe Schwarz', 'PostPac B-Post bis 2 kg')") === 'Gewicht laut Beschrieb 3 kg, Versandklasse bis 2 kg', 'Gewicht über der Klasse: Warnung');
+ok(S.c("gewichtWarnung_('Gewicht 2 bis 3 kg, Farbe Schwarz', 'PostPac B-Post bis 2 kg')") === 'Gewicht laut Beschreibung 3 kg, Versandklasse bis 2 kg', 'Gewicht über der Klasse: Warnung');
 ok(S.c("gewichtWarnung_('Gewicht: 325 g', 'PostPac B-Post bis 2 kg')") === '', 'Gramm: keine Warnung');
 ok(S.c("gewichtWarnung_('Belastbar bis 120 kg, 1,8 kg', '0-2kg / PostPac B-Post')") !== '', 'Klasse aus der Analyse («0-2kg»)');
 ok(S.c("gewichtWarnung_('1,5 kg', 'PostPac B-Post bis 2 kg')") === '', 'unter der Grenze: nichts');
@@ -22,8 +22,8 @@ ok(S.c("gewichtWarnung_('1,5 kg', 'PostPac B-Post bis 2 kg')") === '', 'unter de
 /* Enddatum */
 const next = S.c('auktionsende_()');
 ok(next && /^Do /.test(next.text), 'Vorgabe: nächster Donnerstag');
-const d0 = S.c("agentEnde_('')"); ok(d0 instanceof S.ctx.Date ? true : !!d0, 'leer: nächstes Auktionsende');
-ok(S.c("agentEnde_('')").getTime() === next.ms, 'leer = Auktionsende aus der Einstellung');
+const d0 = S.c("agentEnde_('')"); ok(d0 instanceof S.ctx.Date ? true : !!d0, 'leer: nächstes Ende');
+ok(S.c("agentEnde_('')").getTime() === next.ms, 'leer = Ende aus der Einstellung');
 wirft(() => S.c("agentEnde_('2020-01-01T19:00')"), /mindestens 24 Stunden/, 'Vergangenheit abgelehnt');
 const in3 = new Date(Date.now() + 3 * 86400000), p = n => ('0' + n).slice(-2), iso = in3.getFullYear() + '-' + p(in3.getMonth() + 1) + '-' + p(in3.getDate()) + 'T18:30';
 ok(Math.abs(S.c("agentEnde_('" + iso + "')").getTime() - new Date(iso + ':00').getTime()) < 86400000, 'eigenes Enddatum gilt');
@@ -34,11 +34,11 @@ S.listing(Object.assign({ 'PG-ID': 'PG-300', 'Status': 'Bereit', 'Quelle Tab': '
 let r = S.c("agentEinplanen('PG-300', '" + iso + "')");
 ok(r.ok, 'eingeplant [' + JSON.stringify(r) + ']');
 let z = S.zeile('PG-300');
-ok(z['Agent'] === 'Eingeplant' && z['Agent Ende'] && Math.abs(new Date(z['Agent Ende']).getTime() - new Date(iso + ':00').getTime()) < 86400000, 'Agent Ende gespeichert');
+ok(z['Agent'] === 'Eingeplant' && z['Ende'] && Math.abs(new Date(z['Ende']).getTime() - new Date(iso + ':00').getTime()) < 86400000, 'Agent Ende gespeichert');
 let d = S.c('agentDaten()');
 ok(d.eingeplant.length === 1 && d.eingeplant[0].ende && d.ende && /T19:00$/.test(d.ende.iso), 'Kachel zeigt Ende und Vorgabe Do 19.00');
 S.c("agentEntfernen('PG-300')"); z = S.zeile('PG-300');
-ok(!z['Agent'] && !z['Agent Ende'], 'Entfernen leert auch das Ende');
+ok(!z['Agent'] && !z['Ende'], 'Entfernen leert auch das Ende');
 
 /* Bildprüfung mit Modell, aber ohne Schlüssel: kurzer Grund, Einplanen klappt trotzdem */
 S = sandbox({ einst: { 'Mindestanzahl Fotos': '1', 'KI-Modell Bildprüfung': 'claude-sonnet-5-5' } });
@@ -65,7 +65,7 @@ ok(!/Startpreis/.test((d.kandidaten.filter(k => k.id === 'PG-301')[0] || {}).gru
 
 /* Neu listen: minus 20 % beim ersten, danach Empfehlung anderer Kanal */
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Ricardo-Link': L1 }, KOMPLETT, { 'Startpreis CHF': 50 }));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Ricardo-Link': L1 }, KOMPLETT, { 'Startpreis CHF': 50 }));
 let info = S.c("unverkauftInfo_({ 'Ricardo-Link': '" + L1 + "', 'Frühere Links': '', 'Startpreis CHF': 50 })");
 ok(info.empfehlung === 'Neu listen' && info.neuPreis === 40, 'erster Lauf: neu listen für CHF 40');
 S.c("entscheidUnverkauft('PG-100', 'Neu listen')");
@@ -73,7 +73,7 @@ ok(S.zeile('PG-100')['Status'] === 'Bereit' && Number(S.zeile('PG-100')['Startpr
 info = S.c("unverkauftInfo_({ 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-2222222222/', 'Frühere Links': '" + L1 + "', 'Startpreis CHF': 40 })");
 ok(info.empfehlung === 'Anderer Kanal' && info.laeufe === 2, 'nach zwei Läufen: anderer Kanal');
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-2222222222/', 'Frühere Links': L1 }, KOMPLETT, { 'Startpreis CHF': 40 }));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-2222222222/', 'Frühere Links': L1 }, KOMPLETT, { 'Startpreis CHF': 40 }));
 S.c("entscheidUnverkauft('PG-100', 'Neu listen')");
 ok(Number(S.zeile('PG-100')['Startpreis CHF']) === 40, 'dritter Lauf von Hand: Preis bleibt');
 
@@ -95,14 +95,14 @@ ok(rs && rs.anzahl === 2 && rs.aeltestes === '28.10.2026', 'Rückstau zählt ber
 ok(S.c("DEFAULTS.filter(function (d) { return d[0] === 'Claude-Modell'; })[0][1]") === 'claude-haiku-5-5', 'Vorgabe Haiku 5.5');
 h.ende('t_ricardo_0712');
 
-/* 07.12.2026 (2): echtes Auktionsende beim «Gelistet». Vorschlag mindestens 72 Stunden voraus (am Mittwoch nicht der Donnerstag am nächsten Tag). */
+/* 07.12.2026 (2): echtes Ende beim «Am Verkaufen». Vorschlag mindestens 72 Stunden voraus (am Mittwoch nicht der Donnerstag am nächsten Tag). */
 S = sandbox();
 const v = S.c('auktionsende_()');
 ok(v && v.ms - Date.now() >= 72 * 3600000, 'Vorschlag mindestens 72 Stunden voraus [' + v.text + ']');
 S.listing(Object.assign({ 'PG-ID': 'PG-400', 'Status': 'Bereit' }, KOMPLETT));
 const e8 = new Date(Date.now() + 8 * 86400000 - 3600000), isoE = e8.getFullYear() + '-' + p(e8.getMonth() + 1) + '-' + p(e8.getDate()) + 'T' + p(e8.getHours()) + ':' + p(e8.getMinutes());
 S.c("markiereGelistet('PG-400', 'https://www.ricardo.ch/de/a/toaster-1234567890/', '', false, '" + isoE + "')");
-ok(S.zeile('PG-400')['Status'] === 'Gelistet' && Number(S.zeile('PG-400')['Laufzeit Tage']) === 8, 'Laufzeit aus dem echten Ende: 8 Tage [' + S.zeile('PG-400')['Laufzeit Tage'] + ']');
+ok(S.zeile('PG-400')['Status'] === 'Am Verkaufen' && Number(S.zeile('PG-400')['Laufzeit Tage']) === 8, 'Laufzeit aus dem echten Ende: 8 Tage [' + S.zeile('PG-400')['Laufzeit Tage'] + ']');
 S.listing(Object.assign({ 'PG-ID': 'PG-401', 'Status': 'Bereit' }, KOMPLETT));
 wirft(() => S.c("markiereGelistet('PG-401', 'https://www.ricardo.ch/de/a/toaster-1234567891/', '', false, '2020-01-01T19:00')"), /Vergangenheit/, 'Ende in der Vergangenheit abgelehnt');
 wirft(() => S.c("markiereGelistet('PG-401', 'https://www.ricardo.ch/de/a/toaster-1234567891/', '', false, 'morgen')"), /nicht lesbar/, 'unlesbares Ende abgelehnt');

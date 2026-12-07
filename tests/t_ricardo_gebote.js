@@ -16,8 +16,8 @@ const fr = S.c('ricardoMail_')('Beantworte die Frage zu deinem Angebot: Philips 
 ok(fr.art === 'Frage' && fr.gebot === 181, 'Frage-Mail: «Aktuelles Gebot» mitgelesen');
 
 /* Wirkung: erstes Gebot, dann höheres; ältere Mail überschreibt nicht; 0.- bei mehreren Geboten zählt nicht */
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1, 'Gelistet am': new Date(Date.now() - 2 * 864e5) }, KOMPLETT));
-S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Gelistet', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/kabel-2222222222/', 'Gelistet am': new Date() }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1, 'Start': new Date(Date.now() - 2 * 864e5) }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Am Verkaufen', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/kabel-2222222222/', 'Start': new Date() }, KOMPLETT));
 const t0 = Date.now() - 3600e3;
 let kt = S.karten();
 ok(S.c('mailWirkung_')(Object.assign({}, m2, { id: 'g1', datum: new Date(t0) }), kt, []) === true, 'erstes Gebot verarbeitet');
@@ -44,11 +44,11 @@ ok(a.gebot && a.gebot.chf === 181 && a.gebot.anzahl === 2 && a.gebot.stand, 'Üb
 ok(b.gebot && b.gebot.keins === true, 'Übersicht: «Noch kein Gebot»');
 
 S.listing(Object.assign({ 'PG-ID': 'PG-102', 'Status': 'Bereit' }, KOMPLETT)); S.listing(Object.assign({ 'PG-ID': 'PG-103', 'Status': 'In Arbeit' }, KOMPLETT)); S.neu();
-ok(S.c('uebersicht')().liste.every(x => x.status === 'Gelistet'), '«Laufende Angebote» nur mit Status «Gelistet» (Jonas 26.10.2026)');
+ok(S.c('uebersicht')().liste.every(x => x.status === 'Am Verkaufen'), '«Laufende Angebote» nur mit Status «Am Verkaufen» (Jonas 26.10.2026)');
 /* Ohne Tab-Zugriff: Verkäufe laufen weiter */
 S = sandbox();
 S.ctx.SpreadsheetApp.getActive = (orig => () => Object.assign(orig(), { insertSheet: () => { throw new Error('keine Rechte'); } }))(S.ctx.SpreadsheetApp.getActive);
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1 }, KOMPLETT));
 kt = S.karten();
 ok(S.c('mailWirkung_')(Object.assign({}, m1, { id: 'g9', datum: new Date() }), kt, []) === false && S.log(/Tab «Gebote» nicht lesbar/), 'Tab nicht anlegbar: Gebot übersprungen, Log');
 ok(S.c('mailWirkung_')({ art: 'Verkauf', artikel: '1111111111', verkauf: '9001', referenz: 'PG-100', titel: 'Philips Toaster', preis: 30, versand: 9, total: 39, kaeufer: 'k1', lieferart: 'Paket', datum: new Date(), id: 'v1' }, kt, []) === true, 'Verkauf trotzdem verarbeitet');
@@ -57,7 +57,7 @@ ok(S.zeile('PG-100')['Status'] === 'Verkauft', 'Listing «Verkauft»');
 
 /* Nachholen im Editor: nur der Tab «Gebote», Fragen kommen nicht nochmals in den Posteingang */
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1 }, KOMPLETT));
 const echt = 'Authentication-Results: mx.google.com; dkim=pass header.i=@mail.ricardo.ch\r\n\r\nx';
 const msg = (betreff, text, d, id) => ({ getDate: () => d, getSubject: () => betreff, getPlainBody: () => text, getId: () => id, getRawContent: () => echt });
 S.gmail = () => [{ getMessages: () => [msg('Jonas, Glückwunsch, du hast ein erstes Gebot erhalten!', T2, new Date(Date.now() - 2 * 864e5), 'a'), msg('Jonas, du hast ein Gebot erhalten!', T1, new Date(Date.now() - 864e5), 'b'),

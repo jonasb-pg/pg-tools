@@ -7,21 +7,21 @@ const zeile = (nr, art, ref, preis, versand, status) => [nr, art, 'Philips Toast
 
 /* ---------- Befund 2: später Verkauf auf vergebenes oder anders gebundenes Stück ---------- */
 let S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Entscheid unverkauft': 'Anderer Kanal', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Entscheid unverkauft': 'Anderer Kanal', 'Ricardo-Link': L1 }, KOMPLETT));
 let kt = S.karten(); S.c('mailWirkung_')(mail({ artikel: '1111111111', verkauf: '9001' }), kt, []); kt.schreiben();
-ok(S.zeile('PG-100')['Status'] === 'Unverkauft' && /vergeben \(Entscheid «Anderer Kanal»\)/.test(S.pe('W-9001')['Text']), '2: Mail-Verkauf auf vergebenes Stück: kein «Verkauft», Hinweis W-…');
+ok(S.zeile('PG-100')['Status'] === 'Nicht verkauft' && /vergeben \(Entscheid «Anderer Kanal»\)/.test(S.pe('W-9001')['Text']), '2: Mail-Verkauf auf vergebenes Stück: kein «Verkauft», Hinweis W-…');
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Entscheid unverkauft': 'Entsorgung', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Entscheid unverkauft': 'Entsorgung', 'Ricardo-Link': L1 }, KOMPLETT));
 let imp = S.c('importVerkaeufe')(CSV_KOPF + zeile('9002', '1111111111', 'PG-100', 31, 9));
-ok(S.zeile('PG-100')['Status'] === 'Unverkauft' && imp.import.warnungen === 1 && /vergeben \(Entscheid «Entsorgung»\)/.test(S.pe('W-9002')['Text']), '2: Bericht ebenso (entsorgtes Stück nicht still «Verkauft»)');
+ok(S.zeile('PG-100')['Status'] === 'Nicht verkauft' && imp.import.warnungen === 1 && /vergeben \(Entscheid «Entsorgung»\)/.test(S.pe('W-9002')['Text']), '2: Bericht ebenso (entsorgtes Stück nicht still «Verkauft»)');
 /* altes Bündel (unverkauft) verkauft sich spät, ein Teil ist inzwischen einzeln gelistet (Daten von vor dem 24.10.) */
 S = sandbox();
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Bündel-IDs': 'PG-101', 'Bezeichnung': 'Set', 'Ricardo-Link': L1 });
-S.listing({ 'PG-ID': 'PG-101', 'Status': 'Gelistet', 'Ricardo-Link': L2 });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Bündel-IDs': 'PG-101', 'Bezeichnung': 'Set', 'Ricardo-Link': L1 });
+S.listing({ 'PG-ID': 'PG-101', 'Status': 'Am Verkaufen', 'Ricardo-Link': L2 });
 kt = S.karten(); S.c('mailWirkung_')(mail({ artikel: '1111111111', verkauf: '7001' }), kt, []); kt.schreiben();
-ok(S.L.d[1][1] === 'Unverkauft' && /PG-101 steht in einem anderen Listing \(Status «Gelistet»\)/.test(S.pe('W-7001')['Text']), '2: Teil anderswo gebunden: Hinweis statt «Verkauft»');
+ok(S.L.d[1][1] === 'Nicht verkauft' && /PG-101 steht in einem anderen Listing \(Status «Am Verkaufen»\)/.test(S.pe('W-7001')['Text']), '2: Teil anderswo gebunden: Hinweis statt «Verkauft»');
 const L = S.c('L_COLS'), row = o => L.map(k => o[k] ?? '');
-ok(/^Ablehnen: Stück ist vergeben/.test(S.c('empfehlung_')(row({ 'PG-ID': 'PG-1', 'Status': 'Unverkauft', 'Entscheid unverkauft': 'Entsorgung', 'Gelistet am': new Date(Date.now() - 6.5 * 864e5), 'Laufzeit Tage': 6 }), new Date())), '2: Preisvorschlag auf vergebenes Stück: «Ablehnen»');
+ok(/^Ablehnen: Stück ist vergeben/.test(S.c('empfehlung_')(row({ 'PG-ID': 'PG-1', 'Status': 'Nicht verkauft', 'Entscheid unverkauft': 'Entsorgung', 'Start': new Date(Date.now() - 6.5 * 864e5), 'Laufzeit Tage': 6 }), new Date())), '2: Preisvorschlag auf vergebenes Stück: «Ablehnen»');
 kt = S.karten(); S.c('mailWirkung_')({ art: 'Preisvorschlag', artikel: '1111111111', titel: 'Set', betrag: 20, preis: 30, id: 'pv1', datum: new Date() }, kt, []); kt.schreiben();
 ok(/^Ablehnen: PG-101 steht in einem anderen Listing/.test(S.pe('pv1')['Empfehlung']), '2: Preisvorschlag zum alten Bündel: «Ablehnen» mit Grund');
 
@@ -37,7 +37,7 @@ ok(v['PG-ID'] === 'PG-100' && z['Status'] === 'Verkauft' && z['Verkauf-Nr'] === 
 ok(v['Preis CHF'] === 30 && v['Total CHF'] === 39 && v['Provision CHF'] === 3.6 && v['Auszahlung CHF'] === 26.4 && imp.import.preise === 1 && z['Erzielter Preis CHF'] === 30, '4: Preis 0 aus der Mail durch den Bericht ersetzt (Total, Provision, Auszahlung)');
 ok(v['Nachname'] === 'Muster' && imp.import.ergaenzt === 1, '4: Adresse wie bisher ergänzt');
 S.neu(); S.c("setzeVerkauf('9003', 'gepackt')"); S.neu(); S.c("setzeVerkauf('9003', 'bezahlt')"); S.neu(); S.c("setzeVerkauf('9003', 'versendet')");
-ok(S.zeile('PG-100')['Status'] === 'Versendet', '4: Versenden setzt das Listing auf «Versendet» (vorher blieb es «Gelistet»)');
+ok(S.zeile('PG-100')['Status'] === 'Versendet', '4: Versenden setzt das Listing auf «Versendet» (vorher blieb es «Am Verkaufen»)');
 S.neu(); imp = S.c('importVerkaeufe')(CSV_KOPF + zeile('9003', '1111111111', 'PG-100', 35, 9));
 ok(S.vz('9003')['Preis CHF'] === 30 && /Verkaufsbericht weicht ab: Preis CHF 30\.00 im Tool, CHF 35\.00 im Bericht/.test(S.pe('WB-9003')['Text']), '4: abweichender Betrag: nichts überschrieben, Hinweis WB-…');
 S.neu(); S.c('importVerkaeufe')(CSV_KOPF + zeile('9003', '1111111111', 'PG-100', 35, 9));
@@ -46,11 +46,11 @@ ok(S.PE.d.filter(r => r[0] === 'WB-9003').length === 1, '4: Hinweis nur einmal')
 S = sandbox();
 S.verkauf({ 'Verkauf-Nr': '9010', 'Artikel-Nr': '5555555555', 'Status': 'Bereit zum Versand', 'Bezahlt am': new Date(), 'Titel': 'Lampe' });
 S.c("setzeVerkauf('9010', 'versendet')");
-ok(/keinem Listing zugeordnet/.test(S.pe('WV-9010')['Text']), '4: versendet ohne Zuordnung: Hinweis (sonst bliebe das Stück «Gelistet»)');
+ok(/keinem Listing zugeordnet/.test(S.pe('WV-9010')['Text']), '4: versendet ohne Zuordnung: Hinweis (sonst bliebe das Stück «Am Verkaufen»)');
 /* Admin «Verkauf zuordnen» */
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1 }, KOMPLETT));
-S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Unverkauft', 'Entscheid unverkauft': 'Entsorgung' }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Nicht verkauft', 'Entscheid unverkauft': 'Entsorgung' }, KOMPLETT));
 S.listing(Object.assign({ 'PG-ID': 'PG-102', 'Status': 'Verkauft', 'Verkauf-Nr': '8000' }, KOMPLETT));
 S.verkauf({ 'Verkauf-Nr': '9011', 'Artikel-Nr': '1111111111', 'Status': 'Zu packen', 'Preis CHF': 30, 'Verkauft am': new Date(2026, 9, 23) });
 S.verkauf({ 'Verkauf-Nr': '9012', 'Artikel-Nr': '9999999999', 'Status': 'Zu packen', 'Preis CHF': 20 });
@@ -68,8 +68,8 @@ wirft(() => S.c("adminVerkaufZuordnen(3, '9012', 'PG-100', true)"), /Nur für Ad
 S = sandbox();
 S.verkauf({ 'Verkauf-Nr': '9020', 'Status': 'Zu packen' });
 S.verkauf({ 'Verkauf-Nr': '9021', 'Status': 'Zu packen' });
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-3333333333/', 'Angelegt am': new Date(2026, 9, 1) });
-S.listing({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1, 'Angelegt am': new Date(2026, 9, 10) });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/t-3333333333/', 'Angelegt am': new Date(2026, 9, 1) });
+S.listing({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1, 'Angelegt am': new Date(2026, 9, 10) });
 kt = S.karten();
 S.c('mailWirkung_')({ art: 'Bezahlt gemeldet', verkauf: '9021', id: 'b1', datum: new Date() }, kt, []);
 S.c('mailWirkung_')(mail({ artikel: '1111111111', verkauf: '9022' }), kt, []);
@@ -78,7 +78,7 @@ S.VK.d.splice(1, 0, S.VK.d.splice(2, 1)[0]);
 S.L.d.splice(1, 0, S.L.d.splice(2, 1)[0]);
 kt.schreiben();
 ok(S.vz('9021')['Käufer meldet bezahlt am'] instanceof Date && !(S.vz('9020')['Käufer meldet bezahlt am'] instanceof Date), '15: Verkauf in die richtige Zeile geschrieben (nach Nummer gesucht)');
-ok(S.L.d[1][1] === 'Verkauft' && S.L.d[2][1] === 'Unverkauft', '15: Listing mit gleicher PG-ID über «Angelegt am» gefunden');
+ok(S.L.d[1][1] === 'Verkauft' && S.L.d[2][1] === 'Nicht verkauft', '15: Listing mit gleicher PG-ID über «Angelegt am» gefunden');
 S.verkauf({ 'Verkauf-Nr': '9030', 'Status': 'Zu packen' });
 kt = S.karten(); S.c('mailWirkung_')({ art: 'Bezahlt gemeldet', verkauf: '9030', id: 'b2', datum: new Date() }, kt, []);
 S.VK.d.pop();                                                                           // Zeile von Hand gelöscht
@@ -96,8 +96,8 @@ ok(S.pe('p1')['Status'] === 'Abgelaufen' && geschrieben.length === 1 && geschrie
 
 /* ---------- Befund 16: Schlüssel Order ID + Article ID, Blättern, unbekannte Mails ---------- */
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1 }, KOMPLETT));
-S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Gelistet', 'Ricardo-Link': L2 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-101', 'Status': 'Am Verkaufen', 'Ricardo-Link': L2 }, KOMPLETT));
 imp = S.c('importVerkaeufe')(CSV_KOPF + zeile('9050', '1111111111', 'PG-100', 30, 9) + zeile('9050', '2222222222', 'PG-101', 8, 0));
 ok(imp.import.neu === 2 && S.vz('9050')['PG-ID'] === 'PG-100' && S.vz('9050-2222222222')['PG-ID'] === 'PG-101' && S.zeile('PG-101')['Verkauf-Nr'] === '9050-2222222222', '16: zwei Artikel derselben Bestellung = zwei Verkäufe');
 S.neu(); imp = S.c('importVerkaeufe')(CSV_KOPF + zeile('9050', '1111111111', 'PG-100', 30, 9) + zeile('9050', '2222222222', 'PG-101', 8, 0));
@@ -152,7 +152,7 @@ ok(S.fetch.length === 1 && S.fetch[0].gesperrt === 0 && S.pe('f1')['Entwurf'] ==
 /* ANALYSE TOOL nie in der Sperre öffnen */
 S = sandbox();
 S.listing(Object.assign({ 'PG-ID': 'PG-300', 'Status': 'In Arbeit', 'Quelle Tab': 'Analyse', 'Titel': 'x' }, { 'Startpreis CHF': 90 }));
-S.listing({ 'PG-ID': 'PG-301', 'Status': 'Unverkauft', 'Bezeichnung': 'x' });
+S.listing({ 'PG-ID': 'PG-301', 'Status': 'Nicht verkauft', 'Bezeichnung': 'x' });
 S.externInSperre = 0;
 S.c("textAusAnalyse_('PG-300')"); S.neu(); S.c("entscheidUnverkauft('PG-301', 'Anderer Kanal')");
 ok(!S.externInSperre, '10: Text aus der Analyse und Entscheid lesen das ANALYSE TOOL ausserhalb der Sperre');
@@ -174,7 +174,7 @@ ok(vzZ('Wartet auf Zahlung').lagerort === 'Ricardo Unpaid' && vzZ('Bereit zum Ve
 
 /* ---------- Vertrag V2: Zeilen reichen nicht ---------- */
 S = sandbox();
-S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Gelistet', 'Ricardo-Link': L1 }, KOMPLETT));
+S.listing(Object.assign({ 'PG-ID': 'PG-100', 'Status': 'Am Verkaufen', 'Ricardo-Link': L1 }, KOMPLETT));
 S.VK.maxRows = 1;                                                                      // Tab hat keine freien Zeilen mehr
 S.c('importVerkaeufe')(CSV_KOPF + zeile('9070', '1111111111', 'PG-100', 30, 9));
 ok(S.VK.eingefuegt === 1 && S.vz('9070')['PG-ID'] === 'PG-100', 'V2: vor dem Anhängen Zeilen eingefügt');

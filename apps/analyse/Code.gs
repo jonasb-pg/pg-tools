@@ -20,7 +20,7 @@
  * Prüfung 24.10.2026 (Version .2): Lauf-ID gegen doppelte Abschlüsse, Namen statt Positionen beim Abschluss (bezugPruefen_), Kanal-Tabs nach Kopfzeile erkannt (Vertrag V4).
  */
 
-const VERSION = '2026-12-07.2';
+const VERSION = '2026-12-07.3';
 const TZ = 'Europe/Zurich';
 const API = 'https://api.anthropic.com/v1';
 const API_VERSION = '2023-06-01';
@@ -58,6 +58,19 @@ const SCHRITTE = { ident: 'Identität', handbuch: 'Handbuch', hygiene: 'Hygiene'
 const KO = { sperre: 'Kontosperre: Gerät ist noch mit einem Konto verbunden', sperreUnklar: 'Kontobindung am Prüfplatz nicht ausschliessbar', hygiene: 'Körpernahes Produkt, benutzt', rueckruf: 'Rückruf des Herstellers',
   reset: 'Gerät lässt sich nicht zurücksetzen', kern: 'Kernfunktion nicht prüfbar', frei: '', defekt: '', reparatur: '' };
 const GRADES = ['A', 'B', 'C'];
+/* 07.12.2026 (Jonas): Begriffe wie bei Ricardo. Intern bleiben die Buchstaben, im Sheet und in der Oberfläche stehen die Ricardo-Zustände. */
+const ZUSTAND_TEXT = { A: 'Neu und originalverpackt', B: 'Neu (gemäss Beschreibung)', C: 'Gebraucht' };
+const ZUSTAND_EINST = { A: 'Zustand Neu und originalverpackt', B: 'Zustand Neu (gemäss Beschreibung)', C: 'Zustand Gebraucht' };
+function zustandText_(g) { return ZUSTAND_TEXT[g] || ''; }
+/** Buchstabe aus einem Zustand oder einem alten Grade (Zeilen vor dem Umbau). */
+function gradeAus_(v) {
+  v = String(v === undefined || v === null ? '' : v).trim();
+  if (ZUSTAND_TEXT[v]) return v;
+  for (const g in ZUSTAND_TEXT) if (ZUSTAND_TEXT[g] === v) return g;
+  return '';
+}
+/** Wert einer Spalte, die umbenannt wurde: neuer Name, sonst alter Name. */
+function feld_(r, neu, alt) { return r[neu] !== undefined && r[neu] !== '' ? r[neu] : (r[alt] !== undefined ? r[alt] : ''); }
 const VERSIEGELT = 'Originalversiegelt, ungeöffnet. Nicht geprüft.';
 const NEU_OVP = 'Neu und unbenutzt, Verpackung geöffnet. Zurücksetzen entfällt.';
 
@@ -85,7 +98,7 @@ const SICHER_START = [
   ['Akku nicht aufgebläht oder beschädigt', 'Mit Akku']
 ];
 const ANALYSEN_KOPF = ['Analyse-Nr', 'PG-ID', 'Bezeichnung', 'Barcode', 'Kategorie', 'Herkunft', 'Kürzel', 'Start', 'Ende', 'Dauer Min', 'Zeitbudget Min', 'Über Budget Min',
-  'Marke', 'Modell', 'Stufe', 'Reusable', 'Grade', 'Versiegelt', 'Grund', 'K.-o.-Schritt', 'Fehlendes Zubehör', 'Nicht geprüfte Funktionen', 'Befund', 'Verkaufsinfo',
+  'Marke', 'Modell', 'Stufe', 'Reusable', 'Zustand', 'Versiegelt', 'Grund', 'K.-o.-Schritt', 'Fehlendes Zubehör', 'Nicht geprüfte Funktionen', 'Mängel', 'Verkaufsinfo',
   'CH-Stecker', 'Firmware-Version', 'Reparatur (Beschrieb)', 'Reparatur Min', 'Ersatzteil CHF', 'Reparaturkosten CHF', 'Garantie Tage', 'Regal', 'Matchmaker-Auftrag', 'Stand', 'Dauer Analyse Min', 'Dauer Verkauf Min',
   'Lauf-ID'];                     // 24.10.2026: Kennung der Analyse im Browser. Ein wiederholter Abschluss mit derselben Lauf-ID schreibt nichts doppelt (abschliessen).
 
@@ -141,18 +154,24 @@ const HANDBUCH_SUCHE = 'Du suchst die Bedienungsanleitung als PDF für genau die
   + '"manualslib": der Link zur Seite des Handbuchs auf manualslib.com für genau dieses Modell (Form https://www.manualslib.com/manual/…), wenn die Suche einen zeigt, sonst leer.';
 
 /* Einstellungen, die nach der ersten Einrichtung dazukamen. einrichten() trägt sie nach, wenn sie fehlen. */
-/* Ricardo: Die Analyse bereitet das Inserat vor (Fotos, Titel, Artikelbeschrieb, Versand). Das Ricardo Tool liest den Tab «Ricardo» und dient nur noch zum Kopieren. */
-const RICARDO_KOPF = ['PG-ID', 'Analyse-Nr', 'Bezeichnung', 'EAN', 'Titel', 'Artikelbeschrieb', 'Ricardo-Zustand', 'Grade', 'Startpreis CHF', 'Neupreis CHF',
+/* Ricardo: Die Analyse bereitet das Inserat vor (Fotos, Titel, Beschreibung, Versand). Das Ricardo Tool liest den Tab «Ricardo» und dient nur noch zum Kopieren. */
+const RICARDO_KOPF = ['PG-ID', 'Analyse-Nr', 'Bezeichnung', 'EAN', 'Titel', 'Beschreibung', 'Zustand', 'Startpreis CHF', 'Neupreis CHF',
   'Versandklasse', 'Versand CHF', 'Foto-Ordner', 'Fotos', 'Kürzel', 'Analysiert am', 'Status'];
-/* Matchmaker wie Ricardo (Entscheid Jonas 21.10.2026): Fotos, Titel, Artikelbeschrieb, Versand und Preis (VP) aus der Analyse. Die Matchmaker-App übernimmt von hier. */
-const MATCHMAKER_KOPF = ['PG-ID', 'Analyse-Nr', 'Bezeichnung', 'EAN', 'Suchauftrag', 'Titel', 'Artikelbeschrieb', 'Zustand', 'Grade', 'Preis CHF', 'Neupreis CHF',
+/* Matchmaker wie Ricardo (Entscheid Jonas 21.10.2026): Fotos, Titel, Beschreibung, Versand und Preis (VP) aus der Analyse. Die Matchmaker-App übernimmt von hier. */
+const MATCHMAKER_KOPF = ['PG-ID', 'Analyse-Nr', 'Bezeichnung', 'EAN', 'Suchauftrag', 'Titel', 'Beschreibung', 'Zustand', 'Preis CHF', 'Neupreis CHF',
   'Versandklasse', 'Versand CHF', 'Foto-Ordner', 'Fotos', 'Kürzel', 'Analysiert am', 'Status'];
-const RICARDO_VERSAND = ['0-2kg / PostPac B-Post | 9', '2-10kg / PostPac B-Post | 12', '10-30kg / PostPac B-Post | 21', '0-30 kg / Sperrgut B-Post | 31'].join('\n');
+/* 07.12.2026: dieselben Namen wie im Tab «Versand» des RICARDO TOOL (vorher «0-2kg / PostPac B-Post» usw.) */
+const VERSAND_ALT = { '0-2kg / PostPac B-Post': 'PostPac B-Post bis 2 kg', '2-10kg / PostPac B-Post': 'PostPac B-Post bis 10 kg', '10-30kg / PostPac B-Post': 'PostPac B-Post bis 30 kg', '0-30 kg / Sperrgut B-Post': 'Sperrgut B-Post bis 30 kg' };
+const RICARDO_VERSAND = ['PostPac B-Post bis 2 kg | 9', 'PostPac B-Post bis 10 kg | 12', 'PostPac B-Post bis 30 kg | 21', 'Sperrgut B-Post bis 30 kg | 31'].join('\n');
+const VERSAND_ERKL = 'Versandklassen mit denselben Namen wie im Tab «Versand» des RICARDO TOOL, eine pro Zeile: Name | Preis CHF. Pretty Good versendet mit B-Post. Nur Vorschau in der Analyse: Das RICARDO TOOL rechnet mit seinem Tab «Versand» (Preise dort ändern, hier gleich nachführen).';
 const RICARDO_ANWEISUNG = 'Du schreibst ein Inserat für Ricardo für ein Produkt, das Pretty Good geprüft hat. '
   + 'Titel: höchstens 60 Zeichen, Marke, Modell und das Wichtigste (z.B. Farbe, Speicher, Grösse), ohne Werbewörter und ohne Zustand. '
   + 'Einleitung: zwei bis drei Sätze zu Produkt und Nutzen. Danach bis zu acht kurze Stichpunkte zu den wichtigsten Merkmalen. Ton: freundlich, sachlich, per Du. '
   + 'Nur, was in den Angaben steht. Nichts erfinden, keine Domains, keine Kontaktangaben, nichts zu Zustand, Lieferumfang, Preis, Versand oder Garantie: Das fügt das Tool selbst an. Schweizer Rechtschreibung: ss statt ß.';
-const FOTO_ARTEN = { hauptbild: '1 Hauptbild', weitere: '2 Weitere', typenschild: '3 Typenschild', mangel: '4 Mangel' };
+/* 07.12.2026: Fotos heissen wie die Felder bei Ricardo (Hauptbild, Jede Seite, Marke, Mängel). Ältere Dateien mit den alten Namen zählen weiter. */
+const FOTO_ARTEN = { hauptbild: '1 Hauptbild', weitere: '2 Jede Seite', typenschild: '3 Marke', mangel: '4 Mängel' };
+const FOTO_ALT = { weitere: '2 Weitere', typenschild: '3 Typenschild', mangel: '4 Mangel' };
+function fotoArt_(n) { return Object.keys(FOTO_ARTEN).filter(function (k) { return n.indexOf(FOTO_ARTEN[k]) === 0 || (FOTO_ALT[k] && n.indexOf(FOTO_ALT[k]) === 0); })[0]; }
 const FOTO_MAX_MB = 8;
 const TEIL_SHOPS = [
   'RS Online | ch.rs-online.com | https://ch.rs-online.com/web/c/?searchTerm={q} | Gratis Versand, kein Mindestbestellwert: direkt bestellen.',
@@ -173,15 +192,15 @@ const HB_MONAT_ERKL = 'Kostenbremse: So viele Handbücher sucht und liest das To
 const NEUE_EINSTELLUNGEN = [
   ['Handbücher nicht zwischen', '07:00-18:30', 'In diesem Zeitfenster sucht und liest der Abgleich keine Handbücher (dauert pro Stück rund eine Minute und bremst das Tool). Er macht es am Abend und in der Nacht. Leer = immer.'],
   ['KI-Budget USD pro Monat', BUDGET_VORGABE, BUDGET_ERKL],
-  ['Höchstens beworbene Funktionen', MAX_BEWORBEN, 'So viele beworbene Funktionen prüft die Analyse höchstens (die wichtigsten zuerst). Die übrigen stehen als «nicht geprüft» in Befund und Verkaufsinfo. Gilt nicht für Stufen mit Prüfumfang «Alle».'],
+  ['Höchstens beworbene Funktionen', MAX_BEWORBEN, 'So viele beworbene Funktionen prüft die Analyse höchstens (die wichtigsten zuerst). Die übrigen stehen als «nicht geprüft» in Mängel und Verkaufsinfo. Gilt nicht für Stufen mit Prüfumfang «Alle».'],
   ['Vergleichsmodell', '', 'Nur zum Testen: Steht hier ein Modell, läuft jede Vorab-Recherche zusätzlich damit. Das Ergebnis steht nur im Tab «Kosten», zum Vergleichen von Preis und Qualität. Kostet doppelt.'],
   ['Stundenansatz Reparatur CHF', 50, 'Mit diesem Ansatz rechnet das Tool die Arbeitszeit einer Reparatur. Quelle: Entscheid von Jonas vom 10.10.2026.'],
   ['Hausregeln', HAUSREGELN, 'Was beim Prüfen gilt. Die KI hält sich beim Erstellen der Prüfschritte daran. In normaler Sprache änderbar.'],
   ['Test-WLAN Name', 'TEST WLAN', 'Das Tool zeigt Name und Passwort bei Geräten an, die zum Prüfen ein WLAN brauchen.'],
   ['Test-WLAN Passwort', '', 'Bitte selbst eintragen.'],
-  ['Grade A', 'Neu und originalverpackt: Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar.', 'Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel entspricht dem Ricardo-Zustand (Entscheid Jonas 17.10.2026).'],
-  ['Grade B', 'Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen im Befund.', 'Wie Grade A. Neu seit 17.10.2026.'],
-  ['Grade C', 'Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren im Befund beschreiben.', 'Wie Grade A. Neu seit 17.10.2026.'],
+  ['Zustand Neu und originalverpackt', 'Neu und originalverpackt: Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar.', 'Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel ist der Zustand wie bei Ricardo.'],
+  ['Zustand Neu (gemäss Beschreibung)', 'Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen unter «Mängel».', 'Wie «Zustand Neu und originalverpackt».'],
+  ['Zustand Gebraucht', 'Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren unter «Mängel» beschreiben.', 'Wie «Zustand Neu und originalverpackt».'],
   ['Handbuch-Sheet ID', '1GqaJ3mFsVuwJmXVPBo0k-t78Rn5qsEf9ZKMHHR-9IYc', 'Das Sheet «HANDBÜCHER» mit allen gelesenen Handbüchern, eine Zeile pro Modell. Es bleibt bestehen, auch wenn das Analyse Tool ersetzt wird.'],
   ['Handbuch-Ordner ID', '1JUaSaYQpkt3HZn2ByjR4LpFJcwsoFOMJ', 'Der Drive-Ordner «HANDBÜCHER PDF». Das Tool legt jedes Handbuch dort ab (Marke Modell.pdf) und liest es von dort. Hochgeladene Handbücher landen auch hier.'],
   ['Handbücher pro Monat', 200, HB_MONAT_ERKL],
@@ -192,14 +211,14 @@ const NEUE_EINSTELLUNGEN = [
   ['Ricardo ab VP CHF', 50, 'Ab diesem Verkaufspreis schlägt das Tool im Entscheid «Auf Ricardo» vor. Die Person entscheidet.'],
   ['Ricardo-Foto-Ordner ID', '1DimLxvk4jqFf3gpbre1kKm5oE84_7TD4', 'Der Drive-Ordner «RICARDO FOTOS». Pro Produkt ein Ordner mit der PG-ID, darin die Fotos vom Handy, das Hauptbild zuerst.'],
   ['Web-App-Adresse für Fotos', '', 'Diese Adresse steckt im QR-Code für die Fotos. Leer = die Live-Adresse der Web-App. Zum Testen die Test-Adresse (endet auf /dev) eintragen.'],
-  ['Ricardo-Versand', RICARDO_VERSAND, 'Versandklassen wie bei Ricardo, eine pro Zeile: Name | Preis CHF. Pretty Good versendet mit B-Post. Nur Vorschau in der Analyse: Das RICARDO TOOL rechnet mit seinem Tab «Versand» (Preise dort ändern, hier gleich nachführen).'],
-  ['KI-Modell Ricardo', 'claude-haiku-5-5', 'Mit diesem Modell schreibt das Tool Titel und Artikelbeschrieb für Ricardo. Massgebend im RICARDO TOOL («Claude-Modell»), hier nur Rückfall.'],
+  ['Ricardo-Versand', RICARDO_VERSAND, VERSAND_ERKL],
+  ['KI-Modell Ricardo', 'claude-haiku-5-5', 'Mit diesem Modell schreibt das Tool Titel und Beschreibung für Ricardo. Massgebend im RICARDO TOOL («Claude-Modell»), hier nur Rückfall.'],
   ['Ricardo-Anweisung', RICARDO_ANWEISUNG, 'So schreibt die KI Titel, Einleitung und Stichpunkte. Zustand, Lieferumfang, Neupreis, Versand und Garantie setzt das Tool selbst darunter.'],
-  ['Startpreis A/B % vom Neupreis', 50, 'Vorschlag für den Ricardo-Startpreis bei Grade A und B: so viel Prozent vom Neupreis. Ohne Neupreis gilt der VP. Die Person kann den Vorschlag in der Analyse ändern. Im Admin änderbar. Entscheid Jonas 17.10.2026.'],
-  ['Startpreis C % vom Neupreis', 35, 'Wie oben, für Grade C (gebraucht).'],
-  ['Ricardo-Versandsatz', 'Versand ausschliesslich per Post, keine Abholung.', 'Steht in jedem Artikelbeschrieb. Seit 05.12.2026 massgebend im RICARDO TOOL («Versandsatz»), hier nur Rückfall.'],
-  ['Ricardo-Schlusssatz', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.', 'Steht am Ende jedes Artikelbeschriebs. Keine Domain verwenden. Seit 05.12.2026 massgebend im RICARDO TOOL («Schlusssatz»), hier nur Rückfall.'],
-  ['Matchmaker-Schlusssatz', '', 'Steht am Ende jedes Artikelbeschriebs für den Matchmaker. Leer = kein Schlusssatz (Entscheid Jonas 21.10.2026).'],
+  ['Startpreis Neu % vom Neupreis', 50, 'Vorschlag für den Ricardo-Startpreis bei Zustand «Neu und originalverpackt» und «Neu (gemäss Beschreibung)»: so viel Prozent vom Neupreis. Ohne Neupreis gilt der VP. Die Person kann den Vorschlag in der Analyse ändern. Im Admin änderbar. Entscheid Jonas 17.10.2026.'],
+  ['Startpreis Gebraucht % vom Neupreis', 35, 'Wie oben, für Zustand «Gebraucht».'],
+  ['Ricardo-Versandsatz', 'Versand ausschliesslich per Post, keine Abholung.', 'Steht in jeder Beschreibung. Seit 05.12.2026 massgebend im RICARDO TOOL («Versandsatz»), hier nur Rückfall.'],
+  ['Ricardo-Schlusssatz', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.', 'Steht am Ende jeder Beschreibung. Keine Domain verwenden. Seit 05.12.2026 massgebend im RICARDO TOOL («Schlusssatz»), hier nur Rückfall.'],
+  ['Matchmaker-Schlusssatz', '', 'Steht am Ende jeder Beschreibung für den Matchmaker. Leer = kein Schlusssatz (Entscheid Jonas 21.10.2026).'],
   ['Handbuch-Suche', HANDBUCH_SUCHE, 'So sucht die KI ein Handbuch, wenn es weder im Ordner noch bei Icecat noch in der Recherche eines gibt. Das JSON-Format nicht ändern, das Tool liest es aus.'],
   ['Feedback-Sheet ID', FB_SHEET, 'Sheet «FEEDBACK TOOLS» (Ordner OPS TOOLS): Hierhin schreibt das Tool jedes Feedback aus der Oberfläche, mit der Spalte «Tool». Gleiches Sheet für alle Tools.'],
   ['Matchmaker-Sheet ID', MM_SHEET, 'Aus diesem Sheet (Tab «Matchmaker») liest das Tool die offenen Suchaufträge. Beim Auftrag schreibt es in die Spalte «Aus Analyse», wenn ein Stück ins Regal «Matchmaker» kommt.'],
@@ -213,12 +232,15 @@ const EINST_UMBAU = [
   ['Plan-Anweisung', 'Funktions-Anweisung', 'So stellt die KI die Liste der Funktionen und ihre Prüfschritte zusammen.', FUNKTIONS_ANWEISUNG],
   ['KI-Modell Recherche', 'KI-Modell Recherche', 'Für die Vorab-Recherche und die Ersatzteil-Suche.'],
   ['Recherche-Guthaben', 'KI-Budget USD pro Monat', BUDGET_ERKL, BUDGET_VORGABE],      // seit 2026-10-16.5: Monatsbudget statt Stückzahl
-  /* seit 2026-10-17.3: Grades = Ricardo-Zustände (A neu und originalverpackt, B neu gemäss Beschreibung, C gebraucht) */
-  ['Grade A', 'Grade A', 'Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel entspricht dem Ricardo-Zustand (Entscheid Jonas 17.10.2026).', 'Neu und originalverpackt: Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar.'],
-  ['Grade B', 'Grade B', 'Wie Grade A. Neu seit 17.10.2026.', 'Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen im Befund.'],
-  ['Grade C', 'Grade C', 'Wie Grade A. Neu seit 17.10.2026.', 'Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren im Befund beschreiben.'],
+  /* 07.12.2026: Grades heissen wie die Ricardo-Zustände, «Befund» heisst «Mängel» */
+  ['Grade A', 'Zustand Neu und originalverpackt', 'Titel und Beschreibung, getrennt durch einen Doppelpunkt. Erscheint im Schritt «Zustand». Der Titel ist der Zustand wie bei Ricardo.', 'Neu und originalverpackt: Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar.'],
+  ['Grade B', 'Zustand Neu (gemäss Beschreibung)', 'Wie «Zustand Neu und originalverpackt».', 'Neu (gemäss Beschreibung): Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen unter «Mängel».'],
+  ['Grade C', 'Zustand Gebraucht', 'Wie «Zustand Neu und originalverpackt».', 'Gebraucht: Mit Gebrauchsspuren. Sichtbare Spuren unter «Mängel» beschreiben.'],
+  ['Startpreis A/B % vom Neupreis', 'Startpreis Neu % vom Neupreis', 'Vorschlag für den Ricardo-Startpreis bei Zustand «Neu und originalverpackt» und «Neu (gemäss Beschreibung)»: so viel Prozent vom Neupreis. Ohne Neupreis gilt der VP. Die Person kann den Vorschlag in der Analyse ändern. Im Admin änderbar. Entscheid Jonas 17.10.2026.'],
+  ['Startpreis C % vom Neupreis', 'Startpreis Gebraucht % vom Neupreis', 'Wie oben, für Zustand «Gebraucht».'],
+  ['Ricardo-Versand', 'Ricardo-Versand', VERSAND_ERKL, RICARDO_VERSAND],
   /* seit 2026-10-17.6: Schlusssatz ohne «nicht geprüfte Funktionen werden aufgelistet», KI schreibt keinen Lieferumfang */
-  ['Ricardo-Schlusssatz', 'Ricardo-Schlusssatz', 'Steht am Ende jedes Artikelbeschriebs. Keine Domain verwenden. Gleicher Satz wie «Schlusssatz» im Ricardo Tool. Stand 17.10.2026.', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.'],
+  ['Ricardo-Schlusssatz', 'Ricardo-Schlusssatz', 'Steht am Ende jeder Beschreibung. Keine Domain verwenden. Gleicher Satz wie «Schlusssatz» im Ricardo Tool. Stand 17.10.2026.', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.'],
   ['Ricardo-Anweisung', 'Ricardo-Anweisung', 'So schreibt die KI Titel, Einleitung und Stichpunkte. Zustand, Lieferumfang, Neupreis, Versand und Garantie setzt das Tool selbst darunter.', RICARDO_ANWEISUNG]
 ];
 const EINST_WEG = ['Elektrische Messung', 'Prüfgerät (Typ, Seriennummer)', 'Prüfgerät kalibriert bis', 'Schutzleiterwiderstand max. Ohm', 'Isolation min. MOhm, Schutzklasse I',
@@ -278,7 +300,7 @@ function doGet() {
  */
 const URTEIL_FUNKTIONEN = [urteil_, pruefenAus_, ricardoZustand_, kaeuferSaetze_, geprueft_, zustandSatz_, reparatur_, norm_];
 function urteilQuelle_() {
-  const werte = { KO: KO, GRADES: GRADES, VERSIEGELT: VERSIEGELT, NEU_OVP: NEU_OVP };
+  const werte = { KO: KO, GRADES: GRADES, VERSIEGELT: VERSIEGELT, NEU_OVP: NEU_OVP, ZUSTAND_TEXT: ZUSTAND_TEXT };
   return '(function () { var ' + Object.keys(werte).map(function (k) { return k + ' = ' + JSON.stringify(werte[k]); }).join(', ') + ';\n'
     + 'var kurzName_ = ' + kurzName_.toString() + ', undListe_ = ' + undListe_.toString() + ';\n'
     + URTEIL_FUNKTIONEN.map(function (f) { return f.toString(); }).join('\n')
@@ -339,9 +361,9 @@ const EN_REGELN = [
   [/^Es fehlen noch Fotos: (.*)\.$/, 'Photos still missing: $1.'],
   [/^Bitte die Versandklasse wählen\.$/, 'Please choose the shipping class.'],
   [/^Bitte den Startpreis eintragen\.$/, 'Please enter the starting price.'],
-  [/^Der Artikelbeschrieb für Ricardo fehlt\.$/, 'The Ricardo description is missing.'],
+  [/^Die Beschreibung für Ricardo fehlt\.$/, 'The Ricardo description is missing.'],
   [/^Bitte den Preis eintragen\.$/, 'Please enter the price.'],
-  [/^Der Artikelbeschrieb fehlt\.$/, 'The description is missing.'],
+  [/^Die Beschreibung fehlt\.$/, 'The description is missing.'],
   [/^Der Titel fehlt oder ist länger als 60 Zeichen\.$/, 'The title is missing or longer than 60 characters.'],
   [/^Der Titel für Ricardo fehlt oder ist länger als 60 Zeichen\.$/, 'The Ricardo title is missing or longer than 60 characters.'],
   [/^Bitte ein Foto wählen\.$/, 'Please choose a photo.'],
@@ -2559,7 +2581,7 @@ function ueberblick_(p, e, ohne) {
     reset: reset,
     firmware: firmware,
     zustand: { grade: GRADES.map(function (g) {
-      const t = String(e['Grade ' + g] || ''), i = t.indexOf(':');
+      const t = String(e[ZUSTAND_EINST[g]] || e['Grade ' + g] || ''), i = t.indexOf(':');
       return [g, (i > -1 ? t.slice(0, i) : t).trim(), i > -1 ? t.slice(i + 1).trim() : ''];
     }) },
     reparatur: { stundenansatz: Number(e['Stundenansatz Reparatur CHF']) || 0, grenze: Number(e['Reparatur lohnt bis Prozent vom VP']) || 0, hinweis: text('Reparierbarkeit') },
@@ -3239,7 +3261,7 @@ function abschliessen(d) {
       if (!r || r['Regal'] !== 'Matchmaker') throw new Error('Produkt ' + pg + ' liegt nicht im Regal Matchmaker.');
       try { alt = (JSON.parse(String(r['Stand'] || '') || 'null') || {}).mm || null; } catch (err) { alt = null; }
       /* Beim Wiedereinstieg zählt nur der Ausgang: Die Analyse selbst (reusable, Grade) muss gleich bleiben. Der alte Auftrag zählt nicht mehr (mmPruefen_). */
-      if (String(r['Reusable']) !== (x.reusable ? 'Ja' : 'Nein') || String(r['Grade']) !== String(x.grade)) throw new Error('Beim Wiedereinstieg lässt sich nur der Ausgang ändern, nicht die Analyse.');
+      if (String(r['Reusable']) !== (x.reusable ? 'Ja' : 'Nein') || gradeAus_(feld_(r, 'Zustand', 'Grade')) !== String(x.grade)) throw new Error('Beim Wiedereinstieg lässt sich nur der Ausgang ändern, nicht die Analyse.');
       const z = {}, setze = function (feld, wert) { z[r._r] = wert; setz_('Analysen', feld, z); };
       setze('Regal', regal);
       setze('Matchmaker-Auftrag', txt_(String(r['Matchmaker-Auftrag'] || '') + ' → nicht geklappt ' + heute + (mm ? '; neu: ' + auftrag : '')));
@@ -3275,9 +3297,9 @@ function abschliessen(d) {
       schreib_('Analysen', [{
         'Analyse-Nr': nr, 'PG-ID': pg, 'Bezeichnung': txt_(p['Bezeichnung']), 'Barcode': String(p['Barcode'] || ''), 'Kategorie': p['Kategorie'], 'Herkunft': p['Herkunft'],
         'Kürzel': kuerzel, 'Start': zeit_(new Date(Number(d.start) || Date.now())), 'Ende': t, 'Dauer Min': min, 'Zeitbudget Min': budget || '', 'Über Budget Min': budget ? Math.round((min - budget) * 10) / 10 : '',
-        'Marke': txt_(u.ident.marke), 'Modell': txt_(u.ident.modell), 'Stufe': u.produkt.stufe, 'Reusable': x.reusable ? 'Ja' : 'Nein', 'Grade': x.grade, 'Versiegelt': x.versiegelt ? 'Ja' : 'Nein',
+        'Marke': txt_(u.ident.marke), 'Modell': txt_(u.ident.modell), 'Stufe': u.produkt.stufe, 'Reusable': x.reusable ? 'Ja' : 'Nein', 'Zustand': zustandText_(x.grade), 'Versiegelt': x.versiegelt ? 'Ja' : 'Nein',
         'Grund': txt_(x.grund), 'K.-o.-Schritt': x.reusable ? '' : (SCHRITTE[String(d.ko.schritt)] || ''), 'Fehlendes Zubehör': txt_(x.fehlt.join(', ')), 'Nicht geprüfte Funktionen': txt_(x.nichtGeprueft.join(', ')),
-        'Befund': txt_(x.befund), 'Verkaufsinfo': txt_(x.verkaufsinfo), 'CH-Stecker': x.reusable && !x.versiegelt && u.sicher.indexOf(CH_PUNKT) > -1 ? 'Ja' : '', 'Firmware-Version': txt_(x.firmware),
+        'Mängel': txt_(x.befund), 'Verkaufsinfo': txt_(x.verkaufsinfo), 'CH-Stecker': x.reusable && !x.versiegelt && u.sicher.indexOf(CH_PUNKT) > -1 ? 'Ja' : '', 'Firmware-Version': txt_(x.firmware),
         'Reparatur (Beschrieb)': txt_(x.rep.map(function (r) { return r.text || r.was; }).join('; ')), 'Reparatur Min': x.rep.length ? summe('min') : '', 'Ersatzteil CHF': x.rep.length ? summe('teil') : '',
         'Reparaturkosten CHF': x.rep.length ? summe('kosten') : '', 'Garantie Tage': x.garantie, 'Regal': regal, 'Matchmaker-Auftrag': txt_(auftrag), 'Stand': stand,
         'Dauer Analyse Min': Math.round((min - vkMin) * 10) / 10, 'Dauer Verkauf Min': vkMin, 'Lauf-ID': lauf
@@ -3331,8 +3353,8 @@ function konfliktInfo_(ana, pg) {
 function ergebnisAus_(r) {
   let z = null;
   try { z = zahlen_(lies_('Produkte').z); } catch (err) { z = null; }
-  return { nr: String(r['Analyse-Nr'] || ''), pgid: String(r['PG-ID'] || ''), reusable: String(r['Reusable']) === 'Ja', grade: String(r['Grade'] || ''), regal: String(r['Regal'] || ''),
-    befund: String(r['Befund'] || ''), verkaufsinfo: String(r['Verkaufsinfo'] || ''), dauerMin: r['Dauer Min'], budget: r['Zeitbudget Min'], zahlen: z, schon: true };
+  return { nr: String(r['Analyse-Nr'] || ''), pgid: String(r['PG-ID'] || ''), reusable: String(r['Reusable']) === 'Ja', grade: gradeAus_(feld_(r, 'Zustand', 'Grade')), regal: String(r['Regal'] || ''),
+    befund: String(feld_(r, 'Mängel', 'Befund') || ''), verkaufsinfo: String(r['Verkaufsinfo'] || ''), dauerMin: r['Dauer Min'], budget: r['Zeitbudget Min'], zahlen: z, schon: true };
 }
 
 /** Was beim Abschluss mit «Regal Matchmaker» stimmen muss: der Auftrag aus dem Abgleich und der Stand für einen Wiedereinstieg. */
@@ -3392,7 +3414,7 @@ function rueckmeldung_(k, rm) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ricardo: Fotos, Titel und Artikelbeschrieb                          */
+/* Ricardo: Fotos, Titel und Beschreibung                          */
 /* ------------------------------------------------------------------ */
 
 function ricardoVersand_(e) {
@@ -3404,8 +3426,8 @@ function ricardoVersand_(e) {
 /** Ricardo-Zustand aus dem Urteil: Grade A (und versiegelt) = neu und originalverpackt, B = neu gemäss Beschreibung, C = gebraucht. */
 function ricardoZustand_(x) {
   if (!x.reusable) return '';
-  if (x.versiegelt) return 'Neu und originalverpackt';                // 07.12.2026: nur versiegelt
-  return x.grade === 'B' ? 'Neu (gemäss Beschreibung)' : 'Gebraucht';
+  if (x.versiegelt) return ZUSTAND_TEXT.A;                            // 07.12.2026: nur versiegelt
+  return x.grade === 'A' || x.grade === 'B' ? ZUSTAND_TEXT.B : ZUSTAND_TEXT.C;     // A ohne Versiegelung zählt wie B (07.12.2026)
 }
 /** Der Foto-Ordner eines Produkts in «RICARDO FOTOS», nach der PG-ID benannt. */
 function fotoOrdner_(e, id, anlegen) {
@@ -3425,7 +3447,7 @@ function produktKurz_(id) {
   try { c.put(key, JSON.stringify(k), 21600); } catch (err) { /* ohne Zwischenspeicher */ }
   return k;
 }
-/** Welche Fotos ein Produkt schon hat. Die Dateinamen beginnen mit der Art (1 Hauptbild, 2 Weitere …), so steht das Hauptbild im Ordner immer zuerst. */
+/** Welche Fotos ein Produkt schon hat. Die Dateinamen beginnen mit der Art (1 Hauptbild, 2 Jede Seite …), so steht das Hauptbild im Ordner immer zuerst. */
 /**
  * kennung = was die Oberfläche schon hat. Ist im Ordner nichts neu, kommt nur { gleich: true } zurück, ohne Vorschaubilder:
  * Die Oberfläche fragt alle 5 Sekunden nach, und die Bilder machen die Antwort sonst bis zu einigen hundert KB gross.
@@ -3439,7 +3461,7 @@ function fotoStand(id, kennung) {
     try { ohne = JSON.parse(beschr); } catch (err) { ohne = {}; }
     const it = f.getFiles();
     while (it.hasNext()) {
-      const x = it.next(), n = x.getName(), a = Object.keys(FOTO_ARTEN).filter(function (k) { return n.indexOf(FOTO_ARTEN[k]) === 0; })[0];
+      const x = it.next(), n = x.getName(), a = fotoArt_(n);
       if (a && !x.isTrashed()) dateien.push({ x: x, id: x.getId(), art: a, name: n });
     }
     dateien.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
@@ -3476,7 +3498,7 @@ function fotoHochladen(id, art, daten) {
   const e = einst_(), p = produkt_(id), pg = String(p['PG-ID']);
   /* Nur das Anlegen des Ordners braucht die Sperre (sonst zwei Ordner gleichen Namens). Hochladen läuft ohne Sperre, damit andere Schreibvorgänge nicht warten. */
   const f = gesperrt_(function () { return fotoOrdner_(e, pg, true); }), alle = [], it = f.getFiles();
-  while (it.hasNext()) { const x = it.next(); if (x.getName().indexOf(FOTO_ARTEN[art]) === 0 && !x.isTrashed()) alle.push(x); }
+  while (it.hasNext()) { const x = it.next(); if (fotoArt_(x.getName()) === art && !x.isTrashed()) alle.push(x); }
   const nr = art === 'hauptbild' ? '' : ' ' + ('0' + (alle.length + 1)).slice(-2) + '-' + Utilities.formatDate(new Date(), TZ, 'HHmmss');
   f.createFile(Utilities.newBlob(bytes, 'image/' + m[1], FOTO_ARTEN[art] + nr + ' ' + pg + (m[1] === 'png' ? '.png' : '.jpg')));
   if (art === 'hauptbild') alle.forEach(function (x) { x.setTrashed(true); });                  // erst nach dem neuen Hauptbild das alte weg
@@ -3518,12 +3540,12 @@ function fotoFehlt_(st, maengel) {
 /** Empfohlene Fotos, die noch fehlen (nur Hinweis): zwei weitere, Typenschild, Mangel. */
 function fotoEmpfohlen_(st, maengel) {
   const f = [];
-  if (st.zahl.weitere < 2) f.push('zwei weitere Fotos');
-  if (st.zahl.typenschild < 1 && !st.ohneTypenschild) f.push('Typenschild');
-  if (maengel && st.zahl.mangel < 1 && !st.ohneMangel) f.push('Mangel');
+  if (st.zahl.weitere < 2) f.push('zwei Fotos «Jede Seite»');
+  if (st.zahl.typenschild < 1 && !st.ohneTypenschild) f.push('Marke');
+  if (maengel && st.zahl.mangel < 1 && !st.ohneMangel) f.push('Mängel');
   return f;
 }
-/** Titel und Artikelbeschrieb: Die KI schreibt Titel, Einleitung und Stichpunkte aus der Recherche; Zustand, Neupreis, Versand und Garantie setzt das Tool selbst darunter. */
+/** Titel und Beschreibung: Die KI schreibt Titel, Einleitung und Stichpunkte aus der Recherche; Zustand, Neupreis, Versand und Garantie setzt das Tool selbst darunter. */
 function ricardoText(d) {
   d = d || {};
   const e = einst_(), p = produkt_(d.id), u0 = ueberblickSpeicher_(p, e, d.ohne === true), bz = bezugPruefen_(d, u0);
@@ -3569,8 +3591,9 @@ function ricardoText(d) {
 /** Startpreis-Vorschlag in Prozent vom Neupreis pro Grade (Einstellungen, im Admin änderbar). Entscheid Jonas 17.10.2026: A und B 50 %, C 35 %. */
 function startpreisProzent_(e) {
   const z = function (k, std) { const n = Number(String(e[k] === undefined || e[k] === '' ? std : e[k]).replace(',', '.')); return n > 0 && n <= 100 ? n : std; };
-  const ab = z('Startpreis A/B % vom Neupreis', 50);
-  return { A: ab, B: ab, C: z('Startpreis C % vom Neupreis', 35) };
+  const alt = function (neu, vorher, std) { return z(e[neu] === undefined || e[neu] === '' ? vorher : neu, std); };
+  const ab = alt('Startpreis Neu % vom Neupreis', 'Startpreis A/B % vom Neupreis', 50);
+  return { A: ab, B: ab, C: alt('Startpreis Gebraucht % vom Neupreis', 'Startpreis C % vom Neupreis', 35) };
 }
 /** Vorschlag für den Startpreis: Prozent vom Neupreis nach Grade, auf ganze Franken. Ohne Neupreis der VP. */
 function startpreis_(p, grade, e) {
@@ -3582,7 +3605,7 @@ function startpreisSpeichern(ab, c) {
   const e = einst_();
   if (!istAdmin_(e)) throw new Error('Nur für Admins.');
   const n = function (x) { const v = Number(String(x).replace(',', '.')); if (!(v > 0 && v <= 100)) throw new Error('Bitte eine Zahl zwischen 1 und 100 eingeben.'); return Math.round(v * 10) / 10; };
-  const werte = [['Startpreis A/B % vom Neupreis', n(ab)], ['Startpreis C % vom Neupreis', n(c)]];
+  const werte = [['Startpreis Neu % vom Neupreis', n(ab)], ['Startpreis Gebraucht % vom Neupreis', n(c)]];
   gesperrt_(function () {
     const s = blatt_('Einstellungen'), v = s.getDataRange().getValues(), k = v[0].map(String), cN = k.indexOf('Einstellung'), cW = k.indexOf('Wert');
     werte.forEach(function (w) {
@@ -3597,7 +3620,7 @@ function startpreisSpeichern(ab, c) {
   return startpreisProzent_(einst_());
 }
 /**
- * Der Artikelbeschrieb in der festen Struktur (Vorlage Jonas 17.10.2026), Absätze durch eine Leerzeile getrennt:
+ * Die Beschreibung in der festen Struktur (Vorlage Jonas 17.10.2026), Absätze durch eine Leerzeile getrennt:
  * Einleitung | Stichpunkte | Zustand und darunter «Wir haben es bei uns getestet:» mit der Liste auf der nächsten Zeile | Paketinhalt | Neupreis | Versandsatz | Schlusssatz.
  */
 function ricardoBeschrieb_(einleitung, punkte, abs, ovp, e, matchmaker) {
@@ -3610,21 +3633,21 @@ function ricardoBeschrieb_(einleitung, punkte, abs, ovp, e, matchmaker) {
 /** Was beim Abschluss mit «Auf Ricardo» stimmen muss. Gibt die Zeile für den Tab «Ricardo» zurück. */
 function ricardoPruefen_(d, u, x, e, p) { return verkaufPruefen_(d, u, x, e, p, 'ricardo'); }
 /**
- * Ricardo und Matchmaker haben denselben Ablauf (Entscheid Jonas 21.10.2026): Fotos, Titel, Artikelbeschrieb, Versandklasse, Preis.
+ * Ricardo und Matchmaker haben denselben Ablauf (Entscheid Jonas 21.10.2026): Fotos, Titel, Beschreibung, Versandklasse, Preis.
  * Ricardo: Startpreis (Vorschlag nach Grade). Matchmaker: Preis = VP aus dem Return Tool, von Hand änderbar. Gibt die Zeile für den jeweiligen Tab zurück.
  */
 function verkaufPruefen_(d, u, x, e, p, art) {
   const mm = art === 'matchmaker', r = d.ricardo || {}, titel = String(r.titel || '').trim(), beschrieb = String(r.beschrieb || '').trim();
   const v = u.ricardo.versand.filter(function (y) { return y.name === r.versand; })[0], preis = zahl_(r.preis) || (mm ? zahl_(p['VP CHF']) : startpreis_(p, x.grade, e));
   if (!titel || titel.length > 60) throw new Error(mm ? 'Der Titel fehlt oder ist länger als 60 Zeichen.' : 'Der Titel für Ricardo fehlt oder ist länger als 60 Zeichen.');
-  if (!beschrieb) throw new Error(mm ? 'Der Artikelbeschrieb fehlt.' : 'Der Artikelbeschrieb für Ricardo fehlt.');
+  if (!beschrieb) throw new Error(mm ? 'Die Beschreibung fehlt.' : 'Die Beschreibung für Ricardo fehlt.');
   if (!v) throw new Error('Bitte die Versandklasse wählen.');
   if (!(preis > 0)) throw new Error(mm ? 'Bitte den Preis eintragen.' : 'Bitte den Startpreis eintragen.');
   const st = fotoStand(String(p['PG-ID'])), fehlt = fotoFehlt_(st, !!String(d.maengel || '').trim());
   if (fehlt.length) throw new Error('Es fehlen noch Fotos: ' + fehlt.join(', ') + '.');
-  const z = { 'PG-ID': String(p['PG-ID']), 'Bezeichnung': txt_(p['Bezeichnung']), 'EAN': txtFest_(ean_(p['Barcode'])), 'Titel': txt_(titel), 'Artikelbeschrieb': txt_(beschrieb.slice(0, 5000)),
-    'Grade': x.grade, 'Neupreis CHF': zahl_(p['Neupreis CHF']) || '', 'Versandklasse': v.name, 'Versand CHF': v.preis, 'Foto-Ordner': st.ordner, 'Fotos': st.liste.length };
-  if (mm) { z['Zustand'] = ricardoZustand_(x); z['Preis CHF'] = preis; } else { z['Ricardo-Zustand'] = ricardoZustand_(x); z['Startpreis CHF'] = preis; }
+  const z = { 'PG-ID': String(p['PG-ID']), 'Bezeichnung': txt_(p['Bezeichnung']), 'EAN': txtFest_(ean_(p['Barcode'])), 'Titel': txt_(titel), 'Beschreibung': txt_(beschrieb.slice(0, 5000)),
+    'Zustand': ricardoZustand_(x), 'Neupreis CHF': zahl_(p['Neupreis CHF']) || '', 'Versandklasse': v.name, 'Versand CHF': v.preis, 'Foto-Ordner': st.ordner, 'Fotos': st.liste.length };
+  if (mm) z['Preis CHF'] = preis; else z['Startpreis CHF'] = preis;
   return z;
 }
 /**
@@ -4148,10 +4171,10 @@ function verbindungTest() {
 const ANALYSE_KATALOG = [
   { tab: 'Produkte', art: 'arbeit', inhalt: 'Warteschlange: ein Stück pro Zeile. Kommt aus dem Tab «Analyse» des Return Tools (nur gelesen) oder wird im Tool als Stück ohne Inventar angelegt (AN-0001).' },
   { tab: 'Recherche', art: 'arbeit', inhalt: 'Eine Info pro Zeile (z.B. Lieferumfang, Top-Defekt 1) mit Quelle und Score. Gilt pro Produkt, nicht pro Stück, und wird wiederverwendet.' },
-  { tab: 'Analysen', art: 'arbeit', inhalt: 'Eine abgeschlossene Analyse pro Zeile: Dauer, Ergebnis, Grade, Befund, Verkaufsinfo. Das ist das Prüfprotokoll pro Gerät.' },
+  { tab: 'Analysen', art: 'arbeit', inhalt: 'Eine abgeschlossene Analyse pro Zeile: Dauer, Ergebnis, Zustand, Mängel, Verkaufsinfo. Das ist das Prüfprotokoll pro Gerät.' },
   { tab: 'Prüfschritte', art: 'arbeit', inhalt: 'Ein Prüfschritt pro Zeile mit Ergebnis, Zeit und Kürzel.' },
   { tab: 'Ersatzteile', art: 'arbeit', inhalt: 'Jede Ersatzteil-Suche: gesuchtes Teil, Teilenummer, Preis, Shop. Zeigt auch, welche Teile oft gebraucht werden.' },
-  { tab: 'Ricardo', art: 'arbeit', inhalt: 'Ein Stück pro Zeile, das in der Analyse auf Ricardo geht: Titel, Artikelbeschrieb, Zustand, Startpreis, Versand, Link zum Foto-Ordner. Das Ricardo Tool liest von hier.' },
+  { tab: 'Ricardo', art: 'arbeit', inhalt: 'Ein Stück pro Zeile, das in der Analyse auf Ricardo geht: Titel, Beschreibung, Zustand, Startpreis, Versand, Link zum Foto-Ordner. Das Ricardo Tool liest von hier.' },
   { tab: 'Bestellliste', art: 'arbeit', wer: 'Tool und Mensch', inhalt: 'Ersatzteile für Stücke im Regal «Reparatur». «Status» (Offen, Bestellt, Da) setzt die Person, die gebündelt bestellt.' },
   { tab: 'Testkonten', art: 'arbeit', inhalt: 'Testkonten für Geräte mit App und Konto, mit Logindaten. Gepflegt in der Oberfläche unter «Infrastruktur». Für das Analyse-Team sichtbar.' },
   { tab: 'Feedback', art: 'protokoll', wer: 'Tool (bis 24.10.2026)', inhalt: 'Alt: Rückmeldungen bis 24.10.2026, wird nicht mehr beschrieben. Neue Feedbacks stehen im Sheet «FEEDBACK TOOLS» (Ordner OPS TOOLS), Spalte «Tool». Kann gelöscht werden.' },
@@ -4230,6 +4253,41 @@ function einrichten() {
   return 'Eingerichtet. Version ' + VERSION + warnung;
 }
 
+/** Umbau 07.12.2026 (Begriffe wie bei Ricardo). Mehrfaches Ausführen ändert nichts. Nur innerhalb von gesperrt_ aufrufen. */
+function begriffeUmbau_(ss) {
+  const umbenennen = { 'Analysen': [['Grade', 'Zustand'], ['Befund', 'Mängel']], 'Ricardo': [['Artikelbeschrieb', 'Beschreibung'], ['Ricardo-Zustand', 'Zustand']], 'Matchmaker': [['Artikelbeschrieb', 'Beschreibung']] };
+  Object.keys(umbenennen).forEach(function (n) {
+    const s = ss.getSheetByName(n);
+    if (!s || !s.getLastColumn()) return;
+    umbenennen[n].forEach(function (u) {
+      const k = kopf_(s);
+      if (k.indexOf(u[0]) > -1 && k.indexOf(u[1]) < 0) s.getRange(1, k.indexOf(u[0]) + 1).setValue(u[1]);
+    });
+    /* Ricardo und Matchmaker: «Grade» stand doppelt neben «Zustand» */
+    if (n !== 'Analysen') { const k = kopf_(s); if (k.indexOf('Grade') > -1 && k.indexOf('Zustand') > -1) s.deleteColumn(k.indexOf('Grade') + 1); }
+  });
+  /* Versandklassen in «Ricardo» und «Matchmaker» auf die Namen des RICARDO TOOL */
+  ['Ricardo', 'Matchmaker'].forEach(function (n) {
+    const s = ss.getSheetByName(n), c = s && s.getLastRow() > 1 ? kopf_(s).indexOf('Versandklasse') + 1 : 0;
+    if (!c) return;
+    const r = s.getRange(2, c, s.getLastRow() - 1, 1), v = r.getValues();
+    let neu = false;
+    v.forEach(function (z) { const t = VERSAND_ALT[String(z[0]).trim()]; if (t) { z[0] = t; neu = true; } });
+    if (neu) r.setValues(v);
+  });
+  const a = ss.getSheetByName('Analysen');
+  if (a && a.getLastRow() > 1) {
+    const c = kopf_(a).indexOf('Zustand') + 1;
+    if (c) {
+      const r = a.getRange(2, c, a.getLastRow() - 1, 1), v = r.getValues();
+      let neu = false;
+      v.forEach(function (z) { const t = ZUSTAND_TEXT[String(z[0]).trim()]; if (t) { z[0] = t; neu = true; } });
+      if (neu) r.setValues(v);
+    }
+  }
+  kopfVergessen_();
+}
+
 /**
  * Bringt ein Sheet aus einer früheren Version auf den heutigen Stand. Jeder Teil prüft selbst, ob er noch nötig ist: Mehrfaches Ausführen ändert nichts.
  * Nur innerhalb von gesperrt_ aufrufen.
@@ -4272,6 +4330,8 @@ function umbau_(ss) {
     auswahl(s, 'Gilt für', GILT);
   }
 
+  /* 07.12.2026: Begriffe wie bei Ricardo. Kopfzeilen umbenennen (Daten bleiben in ihrer Spalte), Grade-Buchstaben in Zustände umschreiben, doppelte Spalte «Grade» weg. */
+  begriffeUmbau_(ss);
   /* Analysen: neue Spalten. Ein leerer Tab bekommt die neue Kopfzeile, einem Tab mit Protokollen werden die fehlenden Spalten angehängt. */
   const a = ss.getSheetByName('Analysen');
   if (a) {

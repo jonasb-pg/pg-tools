@@ -53,35 +53,35 @@ ok(S.vz('9001')['Status'] === 'Storniert' && S.zeile('PG-100')['Status'] === 'St
 S.neu(); wirft(() => S.c("adminLoescheVerkauf(3, '9004', true)"), /bezahlt und versendet\. Storno nur über eine Retoure/, '3: versendet: weiterhin nur Retoure');
 ok(S.c("adminSuche('9001')").verkaeufe.length >= 0 && S.c("adminSuche('Bereit')") !== null, '3: adminSuche läuft');
 
-/* ---------- 5: falscher Link bei «Gelistet» mit Rückfrage ersetzen ---------- */
+/* ---------- 5: falscher Link bei «Am Verkaufen» mit Rückfrage ersetzen ---------- */
 S = sandbox();
 const LA = 'https://www.ricardo.ch/de/a/toaster-1111111111/', LB = 'https://www.ricardo.ch/de/a/lampe-2222222222/';
 S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-100', 'Status': 'Bereit' }));
 S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-101', 'Status': 'Bereit' }));
 S.c("markiereGelistet('PG-100', '" + LB + "')"); S.neu();
-const am = S.zeile('PG-100')['Gelistet am'];
-wirft(() => S.c("markiereGelistet('PG-100', '" + LA + "')"), /^Bitte bestätigen: PG-100 ist schon mit dem Ricardo-Link .*2222222222.* Link ersetzen/, '5: anderer Link bei «Gelistet»: Rückfrage');
+const am = S.zeile('PG-100')['Start'];
+wirft(() => S.c("markiereGelistet('PG-100', '" + LA + "')"), /^Bitte bestätigen: PG-100 ist schon mit dem Ricardo-Link .*2222222222.* Link ersetzen/, '5: anderer Link bei «Am Verkaufen»: Rückfrage');
 S.neu(); S.c("markiereGelistet('PG-100', '" + LA + "', '', true)");
-ok(S.zeile('PG-100')['Ricardo-Link'] === LA && !S.zeile('PG-100')['Frühere Links'] && S.zeile('PG-100')['Status'] === 'Gelistet' && S.zeile('PG-100')['Gelistet am'] === am && S.log(/Link ersetzt/), '5: ersetzt, alter Link NICHT in «Frühere Links», «Gelistet am» bleibt');
+ok(S.zeile('PG-100')['Ricardo-Link'] === LA && !S.zeile('PG-100')['Frühere Links'] && S.zeile('PG-100')['Status'] === 'Am Verkaufen' && S.zeile('PG-100')['Start'] === am && S.log(/Link ersetzt/), '5: ersetzt, alter Link NICHT in «Frühere Links», «Gelistet am» bleibt');
 S.neu(); S.c("markiereGelistet('PG-101', '" + LB + "')");
-ok(S.zeile('PG-101')['Status'] === 'Gelistet', '5: danach lässt sich das andere Stück mit seinem Link listen');
+ok(S.zeile('PG-101')['Status'] === 'Am Verkaufen', '5: danach lässt sich das andere Stück mit seinem Link listen');
 S.neu(); wirft(() => S.c("markiereGelistet('PG-100', '" + LB + "', '', true)"), /bereits bei PG-101 hinterlegt/, '5: auch beim Ersetzen gilt die Doppelprüfung');
 
 /* ---------- 6: alte offene Zeile mit neuerer Zeile danach ist abgelöst; Entscheid auf der offenen Zeile ---------- */
 S = sandbox();
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-100', 'Status': 'Unverkauft', 'Angelegt am': new Date(2026, 9, 10) }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-100', 'Status': 'Nicht verkauft', 'Angelegt am': new Date(2026, 9, 10) }));
 S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-100', 'Status': 'Abgebrochen', 'Angelegt am': new Date(2026, 9, 18) }));
 ok(S.c("ablauf('schicht1')").unverkauft.length === 0, '6: abgelöste Zeile nicht mehr unter «nicht verkauft»');
 S.neu(); const r6 = S.c("starteListing('PG-100')");
 ok(r6.status === 'In Arbeit' || r6.status === 'Bereit', '6: Stück startet wieder (wie live)');
 S = sandbox();
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Unverkauft', 'Entscheid unverkauft': 'Anderer Kanal' }));
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Unverkauft', 'Ricardo-Link': LA }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Nicht verkauft', 'Entscheid unverkauft': 'Anderer Kanal' }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Nicht verkauft', 'Ricardo-Link': LA }));
 S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-201', 'Status': 'Storniert' }));
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-201', 'Status': 'Gelistet', 'Ricardo-Link': LB }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-201', 'Status': 'Am Verkaufen', 'Ricardo-Link': LB }));
 S.c("entscheidUnverkauft('PG-200', 'Neu listen')");
-ok(S.L.d[2][1] === 'Bereit' && S.L.d[1][1] === 'Unverkauft' && S.L.d[1][S.c("col_('Entscheid unverkauft')") - 1] === 'Anderer Kanal', '6: Entscheid trifft die offene Zeile');
-S.neu(); wirft(() => S.c("entscheidUnverkauft('PG-201', 'Neu listen')"), /ist «Gelistet», nicht unverkauft/, '6: nicht offen (neuere Zeile gelistet): Fehler statt alte Zeile ändern');
+ok(S.L.d[2][1] === 'Bereit' && S.L.d[1][1] === 'Nicht verkauft' && S.L.d[1][S.c("col_('Entscheid unverkauft')") - 1] === 'Anderer Kanal', '6: Entscheid trifft die offene Zeile');
+S.neu(); wirft(() => S.c("entscheidUnverkauft('PG-201', 'Neu listen')"), /ist «Am Verkaufen», nicht «Nicht verkauft»/, '6: nicht offen (neuere Zeile gelistet): Fehler statt alte Zeile ändern');
 
 /* ---------- 7: Matchmaker-Status erst nach allen Prüfungen; scheitert die Sperre: laut ---------- */
 const z0 = mm('PG-301', 'Ohne Preis', 'Offen', 'Auftrag X'); z0[9] = 0; z0[10] = 0;
@@ -103,12 +103,12 @@ S.verkauf({ 'Verkauf-Nr': '555001', 'Artikel-Nr': '1300000001', 'Titel': 'Lampe'
 S.c('importVerkaeufe')(CSV_KOPF + '555001;1300000001;Lampe;PG-200;01.10.2026 12:00;40;9;nick;Eva;Muster;Testweg 1;3000;Bern;Paket;Versandt\n');
 ok(S.zeile('PG-200')['Status'] === 'Bereit' && !S.vz('555001')['PG-ID'] && /noch nie einen Ricardo-Link/.test(S.pe('W-555001')['Text']), '8: Listing ohne Link: nichts nachgetragen, Hinweis');
 S = sandbox();
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Gelistet', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-1300000009/', 'Angelegt am': new Date(2026, 9, 22) }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Am Verkaufen', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-1300000009/', 'Angelegt am': new Date(2026, 9, 22) }));
 S.verkauf({ 'Verkauf-Nr': '555002', 'Artikel-Nr': '', 'Titel': 'Lampe', 'Verkauft am': new Date(2026, 9, 1), 'Preis CHF': 40, 'Status': 'Bezahlt und versendet', 'Bezahlt am': new Date(2026, 9, 2) });
 S.c('importVerkaeufe')(CSV_KOPF + '555002;;Lampe;PG-200;01.10.2026 12:00;40;9;nick;Eva;Muster;Testweg 1;3000;Bern;Paket;Versandt\n');
-ok(S.zeile('PG-200')['Status'] === 'Gelistet' && /erst nach dem Verkauf angelegt/.test(S.pe('W-555002')['Text']), '8: Listing nach dem Verkauf angelegt: Hinweis, kein Status');
+ok(S.zeile('PG-200')['Status'] === 'Am Verkaufen' && /erst nach dem Verkauf angelegt/.test(S.pe('W-555002')['Text']), '8: Listing nach dem Verkauf angelegt: Hinweis, kein Status');
 S = sandbox();
-S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Gelistet', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-1300000001/', 'Angelegt am': new Date(2026, 9, 1, 8) }));
+S.listing(Object.assign({}, KOMPLETT, { 'PG-ID': 'PG-200', 'Status': 'Am Verkaufen', 'Ricardo-Link': 'https://www.ricardo.ch/de/a/x-1300000001/', 'Angelegt am': new Date(2026, 9, 1, 8) }));
 S.verkauf({ 'Verkauf-Nr': '555003', 'Artikel-Nr': '1300000001', 'Titel': 'Lampe', 'Verkauft am': new Date(2026, 9, 5), 'Preis CHF': 40, 'Status': 'Zu packen' });
 S.c('importVerkaeufe')(CSV_KOPF + '555003;1300000001;Lampe;;05.10.2026 12:00;40;9;nick;Eva;Muster;Testweg 1;3000;Bern;Paket;\n');
 ok(S.zeile('PG-200')['Status'] === 'Verkauft' && S.vz('555003')['PG-ID'] === 'PG-200', '8: plausibel (Link passt, Datum passt): wie bisher nachgetragen');

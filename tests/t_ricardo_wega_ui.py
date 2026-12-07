@@ -73,7 +73,7 @@ with sync_playwright() as p:
     ok(s.locator('#f-schritte #ls-3').count() == 1 and 'Wird gespeichert' in s.text_content('#karte-zu') and s.is_hidden('#felder'), 'Auf Ricardo erfassen: «Wird gespeichert», Felder noch zu')
     s.wait_for_timeout(1800)
     ok(s.is_visible('#felder') and s.is_hidden('#karte-zu'), 'nach dem Speichern: Felder offen')
-    s.evaluate("STUB.warte.speichereDetails = 5; STUB.fehler.speichereDetails = 'Listing PG-100 ist bereits «Gelistet» und kann nicht mehr geändert werden.'")
+    s.evaluate("STUB.warte.speichereDetails = 5; STUB.fehler.speichereDetails = 'Listing PG-100 ist bereits «Am Verkaufen» und kann nicht mehr geändert werden.'")
     s.click('#f-leiste button:has-text("1 Prüfen"), #f-leiste button:has-text("✓ Prüfen")'); s.wait_for_timeout(50)
     s.click('#f-aktion'); s.wait_for_timeout(300)
     ok(s.is_visible('#schlange-fehler') and s.locator('#f-schritte #ls-1').count() == 1, 'Speichern gescheitert: zurück beim Schritt Prüfen')

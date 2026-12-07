@@ -453,8 +453,8 @@
             <h2 style="margin:0 0 6px" data-t="adm.sp.titel"></h2>
             <p class="still" data-t="adm.sp.info"></p>
             <div class="reihe">
-              <label>Grade A/B (%) <input type="number" id="sp-ab" min="1" max="100" step="any" inputmode="decimal" style="max-width:110px"></label>
-              <label>Grade C (%) <input type="number" id="sp-c" min="1" max="100" step="any" inputmode="decimal" style="max-width:110px"></label>
+              <label>Neu (%) <input type="number" id="sp-ab" min="1" max="100" step="any" inputmode="decimal" style="max-width:110px"></label>
+              <label>Gebraucht (%) <input type="number" id="sp-c" min="1" max="100" step="any" inputmode="decimal" style="max-width:110px"></label>
               <button class="knopf pink" data-a="startpreisSpeichern" data-t="adm.sp.speichern"></button>
             </div>
           </div>
@@ -503,7 +503,7 @@
   /* Oberfläche zum Analyse Tool. Spricht mit dem Server nur über api(sprache, name, argumente) und urteilt selbst nicht: Welche Schritte ein Produkt hat, was noch fehlt und ob es reusable ist, sagt der Server. */
   /* Version der Oberfläche. Geht beim Abschluss mit (N6, 24.10.2026). Ein gespeicherter Lauf aus einer anderen Version wird NICHT mehr verworfen:
      Der Server vergleicht beim Abschluss die Namen der Schritte (d.bezug) und lässt geänderte Schritte neu bestätigen. */
-  var VERSION = '2026-12-07.2';
+  var VERSION = '2026-12-07.3';
   var TAB_ID = Math.random().toString(36).slice(2, 10);   // M5: dieses Browser-Tab (zweites Tab erkennen, Speicher zusammenführen)
   var L = 'de', S = null, K = '', ANSICHT = 'scan';
   var AN = null;                                    // laufende Analyse, steht auch im Speicher des Browsers (at-lauf)
@@ -584,15 +584,15 @@
     'id.frage': ['Ist es genau dieses Produkt?', 'Is it exactly this product?'], 'id.marke': ['Marke', 'Brand'], 'id.modell': ['Modell', 'Model'], 'id.nr': ['Herstellernr.', 'Manufacturer no.'],
     'id.ja': ['Ja, stimmt', 'Yes, correct'], 'id.versiegelt': ['Ja, originalversiegelt', 'Yes, factory sealed'],
     'id.neuovp': ['Ja, neu und unbenutzt (Verpackung offen)', 'Yes, new and unused (box opened)'],
-    'id.neuovp.hilfe': ['Neu und unbenutzt, auch wenn die Verpackung geöffnet ist: Hygiene und Zurücksetzen entfallen, Grade B ist vorgewählt (A nur versiegelt).', 'New and unused, even if the box is opened: hygiene and reset are skipped, grade B is preselected (A only sealed).'],
+    'id.neuovp.hilfe': ['Neu und unbenutzt, auch wenn die Verpackung geöffnet ist: Hygiene und Zurücksetzen entfallen, «Neu (gemäss Beschreibung)» ist vorgewählt («Neu und originalverpackt» nur versiegelt).', 'New and unused, even if the box is opened: hygiene and reset are skipped, «New (as described)» is preselected («New, original packaging» only sealed).'],
     'id.vp': ['Verkaufspreis (VP) CHF, Vorschlag 50% vom OVP, anpassbar', 'Sales price (VP) CHF, suggested 50% of RRP, editable'], 'id.ovp': ['Neupreis (OVP) CHF', 'New price (RRP) CHF'],
     'id.preisfehlt': ['Für dieses Stück fehlt der Preis. Bitte hier eintragen.', 'The price is missing for this item. Please enter it here.'],
     'id.vpfehlt': ['Bitte zuerst den Neupreis (OVP) eintragen.', 'Please enter the new price (RRP) first.'],
-    'en.bearbeiten': ['Befund bearbeiten', 'Edit finding'], 'en.befund.eigen': ['Deine Angaben (Mängel, Hinweise)', 'Your notes (defects, remarks)'],
-    'en.befund.frei': ['Befund, so wie er ins Protokoll kommt (frei bearbeitbar)', 'Finding as it goes into the record (freely editable)'], 'en.befund.eigenTag': ['von Hand angepasst', 'edited by hand'],
+    'en.bearbeiten': ['Mängel bearbeiten', 'Edit defects'], 'en.befund.eigen': ['Deine Angaben (Mängel, Hinweise)', 'Your notes (defects, remarks)'],
+    'en.befund.frei': ['Mängel, so wie sie ins Protokoll kommen (frei bearbeitbar)', 'Defects as they go into the record (freely editable)'], 'en.befund.eigenTag': ['von Hand angepasst', 'edited by hand'],
     'en.befund.tool': ['Text vom Tool wiederherstellen', 'Restore the tool text'], 'abbrechen': ['Abbrechen', 'Cancel'],
     'en.befund.auto': ['Vom Tool: {0}', 'From the tool: {0}'], 'en.befund.ok': ['Übernehmen', 'Apply'],
-    'en.befund.ric': ['Befund geändert: Den Ricardo-Text bei Bedarf mit «Neu schreiben» anpassen.', 'Finding changed: update the Ricardo text with «Rewrite» if needed.'],
+    'en.befund.ric': ['Mängel geändert: Den Ricardo-Text bei Bedarf mit «Neu schreiben» anpassen.', 'Defects changed: update the Ricardo text with «Rewrite» if needed.'],
     'ri.empfohlen': ['Vorschlag', 'Suggested'], 'mm.empfehlung': ['Matchmaker oder Ricardo wählen', 'Choose Matchmaker or Ricardo'], 'mm.anders': ['Oder anders entscheiden:', 'Or decide differently:'],
     'fo.titel': ['Fotos', 'Photos'], 'fo.gross': ['In voller Grösse öffnen', 'Open full size'], 'fo.drive': ['Datei in Drive', 'File in Drive'], 'fo.zu': ['Schliessen', 'Close'], 'fo.keinBild': ['Das Bild lässt sich hier nicht anzeigen. Öffne die Datei in Drive.', 'The image cannot be shown here. Open the file in Drive.'], 'fo.text': ['Fotos kannst du schon jetzt machen oder hochladen. Sie stehen später im Ricardo-Teil bereit.', 'You can take or upload photos now. They will be ready in the Ricardo part later.'],
     'fs.galerie': ['Aus Galerie', 'From gallery'], 'id.nein': ['Nein, anderes Modell', 'No, different model'],
@@ -628,17 +628,17 @@
     'rs.ok': ['Erledigt', 'Done'], 'rs.done': ['erledigt', 'done'], 'rs.fw': ['Installierte Firmware-Version', 'Installed firmware version'], 'rs.fwab': ['Update abgebrochen, dauerte länger als 10 Minuten', 'Update cancelled, took longer than 10 minutes'],
     'rs.nein': ['Zurücksetzen geht nicht', 'Reset is not possible'],
     'zu.frage': ['Schreib auf, was Käuferinnen und Käufer wissen müssen: jeden Mangel und alles, was du nicht prüfen konntest.', 'Write down what buyers need to know: every defect and everything you could not test.'],
-    'zu.platz': ['z.B. Kratzer auf dem Deckel, linke Taste klemmt leicht, Bluetooth nicht geprüft', 'e.g. scratch on the lid, left button sticks slightly, Bluetooth not tested'], 'zu.schon': ['Steht schon im Befund', 'Already in the finding'],
+    'zu.platz': ['z.B. Kratzer auf dem Deckel, linke Taste klemmt leicht, Bluetooth nicht geprüft', 'e.g. scratch on the lid, left button sticks slightly, Bluetooth not tested'], 'zu.schon': ['Steht schon unter «Mängel»', 'Already under defects'],
     'doch.titel': ['Doch getestet?', 'Tested after all?'], 'doch.text': ['Antippen, was du trotzdem geprüft hast und was funktioniert.', 'Tap what you checked anyway and what works.'],
-    'zu.grade': ['Grade', 'Grade'],
+    'zu.grade': ['Zustand', 'Condition'],
     'en.ja': ['Reusable', 'Reusable'], 'en.nein': ['Nicht reusable', 'Not reusable'], 'en.stufe': ['Stufe', 'Level'], 'en.preise': ['Preise', 'Prices'], 'en.preiswert': ['OVP {0} · VP {1}', 'RRP {0} · price {1}'], 'en.dauer': ['Dauer', 'Duration'], 'en.dauerwert': ['{0} Min von {1} Min Budget', '{0} min of {1} min budget'],
-    'en.rep': ['Reparatur', 'Repair'], 'en.repwert': ['{0} ({1} Min, Kosten CHF {2})', '{0} ({1} min, cost CHF {2})'], 'en.befund': ['Befund', 'Finding'],
+    'en.rep': ['Reparatur', 'Repair'], 'en.repwert': ['{0} ({1} Min, Kosten CHF {2})', '{0} ({1} min, cost CHF {2})'], 'en.befund': ['Mängel', 'Defects'],
     'en.htitel': ['Analysehinweis', 'Analysis note'], 'en.hinweis': ['Es fehlt etwas. Fülle einen Analysehinweis aus und klebe ihn aufs Produkt.', 'Something is missing. Fill in an analysis note and stick it on the product.'],
     'en.knopf': ['Analyse abschliessen', 'Finish analysis'], 'en.offen': ['Noch offen', 'Still open'],
     /* Offene Punkte: Die Schlüssel sind die Codes, die der Server liefert (urteil_ in Code.gs). */
     'o.recherche': ['Zuerst recherchieren', 'Research first'], 'o.rueckruf': ['Rückruf klären', 'Clarify the recall'], 'o.hygiene': ['Hygiene beantworten', 'Answer the hygiene question'], 'o.sicher': ['Sicherheit prüfen', 'Check safety'],
     'o.sperre': ['Kontosperre prüfen', 'Check the account lock'], 'o.funktion': ['Alle Funktionen beantworten', 'Answer all functions'], 'o.defekt': ['Eine Funktion ist nicht OK: reparieren oder nicht reusable', 'A function is not OK: repair or not reusable'],
-    'o.kern': ['Eine Kernfunktion ist nicht prüfbar', 'A key function cannot be tested'], 'o.reset': ['Zurücksetzen fertig machen', 'Finish the reset'], 'o.zustand': ['Grade wählen', 'Choose the grade'],
+    'o.kern': ['Eine Kernfunktion ist nicht prüfbar', 'A key function cannot be tested'], 'o.reset': ['Zurücksetzen fertig machen', 'Finish the reset'], 'o.zustand': ['Zustand wählen', 'Choose the condition'],
     'o.grund': ['Grund angeben', 'Give the reason'],
     'ub.titel': ['Infos zum Produkt', 'Product info'], 'ub.quelle': ['Quelle', 'Source'], 'ub.treffer': ['Modelltreffer', 'Model match'], 'ub.stimmt': ['Stimmt', 'Correct'], 'ub.falsch': ['Stimmt nicht', 'Wrong'],
     'ub.unbekannt': ['unbekannt', 'unknown'], 'ub.hinweis': ['Allgemeine Hinweise der KI, ohne Beleg', 'General hints from the AI, not sourced'], 'ub.oeffnen': ['Öffnen', 'Open'],
@@ -653,16 +653,16 @@
     'mm.nach': ['Zurück aus dem Regal «Matchmaker». Die Analyse gilt, nur der Ausgang ist neu.', 'Back from the shelf “Matchmaker”. The analysis stands; only the exit is new.'],
     'ri.wohin': ['Wohin kommt das Produkt?', 'Where does the product go?'], 'ri.ricardo': ['Auf Ricardo', 'On Ricardo'], 'ri.regal': ['Regal Analysiert', 'Shelf “Analysiert”'], 'ri.vorschlag': ['Vorschlag', 'Suggested'],
     'ri.titel': ['Ricardo', 'Ricardo'], 'ri.zurueck': ['Doch nicht auf Ricardo', 'Not on Ricardo after all'], 'ri.n1': ['1 · Fotos mit dem Handy', '1 · Photos with the phone'], 'ri.qr': ['QR-Code mit dem Handy scannen.', 'Scan the QR code with the phone.'],
-    'ri.link': ['Seite öffnen', 'Open page'], 'ri.haupt': ['Hauptbild', 'Main photo'], 'ri.weitere': ['Weitere, mind. 2', 'More, at least 2'], 'ri.typ': ['Typenschild', 'Type plate'], 'ri.mangel': ['Mangel', 'Defect'],
+    'ri.link': ['Seite öffnen', 'Open page'], 'ri.haupt': ['Hauptbild', 'Main photo'], 'ri.weitere': ['Jede Seite, mind. 2', 'Each side, at least 2'], 'ri.typ': ['Marke (Typenschild)', 'Brand (type plate)'], 'ri.mangel': ['Mängel', 'Defects'],
     'ri.ohneTyp': ['Kein Typenschild am Gerät', 'No type plate on the device'], 'ri.ohneMangel': ['Mängel auf Fotos nicht sichtbar', 'Defects not visible on photos'], 'ri.keinMangel': ['entfällt, keine Mängel', 'not needed, no defects'],
-    'ri.n2': ['2 · Titel und Artikelbeschrieb', '2 · Title and description'], 'ri.schreibt': ['Die KI schreibt einen Entwurf …', 'The AI is writing a draft …'], 'ri.neu': ['Neu schreiben lassen', 'Write again'],
-    'ri.ftitel': ['Titel', 'Title'], 'ri.zeichen': ['{0} von 60 Zeichen', '{0} of 60 characters'], 'ri.fbeschrieb': ['Artikelbeschrieb', 'Description'],
+    'ri.n2': ['2 · Titel und Beschreibung', '2 · Title and description'], 'ri.schreibt': ['Die KI schreibt einen Entwurf …', 'The AI is writing a draft …'], 'ri.neu': ['Neu schreiben lassen', 'Write again'],
+    'ri.ftitel': ['Titel', 'Title'], 'ri.zeichen': ['{0} von 60 Zeichen', '{0} of 60 characters'], 'ri.fbeschrieb': ['Beschreibung', 'Description'],
     'ri.n3': ['3 · Versand (B-Post)', '3 · Shipping (B-Post)'], 'ri.n4': ['4 · Startpreis und Zustand', '4 · Starting price and condition'], 'ri.preis': ['Startpreis CHF', 'Starting price CHF'], 'ri.vorschlag': ['Vorschlag: CHF {0} ({1})', 'Suggestion: CHF {0} ({1})'], 'ri.vonOvp': ['{0} % vom Neupreis CHF {1}', '{0} % of the new price CHF {1}'], 'ri.vonVp': ['VP, kein Neupreis', 'selling price, no new price'], 'ri.zustand': ['Ricardo-Zustand', 'Ricardo condition'],
     'ri.zettel': ['Zum Schluss: Zettel mit {0} aufs Produkt, ins Regal «Ricardo Offline».', 'Finally: note with {0} on the product, shelf “Ricardo Offline”.'],
     'mv.titel': ['Matchmaker', 'Matchmaker'], 'mv.zurueck': ['Doch nicht Matchmaker', 'Not Matchmaker after all'], 'mv.n4': ['4 · Preis und Zustand', '4 · Price and condition'], 'mv.preis': ['Preis CHF', 'Price CHF'],
     'mv.zustand': ['Zustand', 'Condition'], 'mv.vonVp': ['VP aus dem Return Tool', 'selling price from the Return Tool'], 'mv.fPreis': ['Preis', 'price'],
     'mv.zettel': ['Zum Schluss: Zettel mit {0} aufs Produkt, ins Regal «Matchmaker».', 'Finally: note with {0} on the product, shelf “Matchmaker”.'], 'ri.fehlt': ['Es fehlt noch: {0}', 'Still missing: {0}'],
-    'ri.fVersand': ['Versandklasse', 'shipping class'], 'ri.fTitel': ['Titel', 'title'], 'ri.fBeschrieb': ['Artikelbeschrieb', 'description'], 'ri.fPreis': ['Startpreis', 'starting price'], 'ri.fMin': ['Startpreis mindestens CHF {0} (sonst anderer Kanal)', 'starting price at least CHF {0} (otherwise another channel)'],
+    'ri.fVersand': ['Versandklasse', 'shipping class'], 'ri.fTitel': ['Titel', 'title'], 'ri.fBeschrieb': ['Beschreibung', 'description'], 'ri.fPreis': ['Startpreis', 'starting price'], 'ri.fMin': ['Startpreis mindestens CHF {0} (sonst anderer Kanal)', 'starting price at least CHF {0} (otherwise another channel)'],
     'fs.titel': ['Fotos für Ricardo', 'Photos for Ricardo'], 'fs.empf': ['empfohlen', 'recommended'], 'fs.foto': ['Foto', 'Photo'], 'fs.laedt': ['{0} wird hochgeladen … Du kannst weiter fotografieren.', '{0} uploading … You can keep taking photos.'], 'fs.keinbild': ['Dieses Bild lässt sich nicht lesen. Bitte als JPG aufnehmen.', 'This image cannot be read. Please take it as JPG.'], 'fs.da': ['{0} da', '{0} done'], 'fs.fehlt': ['fehlt', 'missing'],
     'fs.haupt': ['Ganzes Produkt von vorne', 'Whole product from the front'], 'fs.weitere': ['Hinten, Seite, Zubehör', 'Back, side, accessories'], 'fs.typ': ['Typenschild gut lesbar', 'Type plate readable'], 'fs.mangel': ['Jeden sichtbaren Mangel einzeln', 'Each visible defect'],
     'fs.weg': ['Foto löschen', 'Delete photo'], 'fs.hinweis': ['Die Fotos erscheinen sofort am Analyseplatz.', 'The photos appear at the analysis desk right away.'], 'fertig.weg': ['Produkt entsorgen.', 'Dispose of the product.'],
@@ -688,7 +688,7 @@
     'adm.uebernehmen': ['Übernehmen', 'Take over'], 'adm.tabs': ['Gelesene Kanal-Tabs: {0}', 'Channel tabs read: {0}'],
     'fs.nochmal': ['{0} Foto(s) nicht hochgeladen. Nochmals versuchen oder neu aufnehmen.', '{0} photo(s) not uploaded. Try again or take them again.'], 'fs.nochmalKnopf': ['Nochmals hochladen', 'Upload again'],
     'fs.wiederholt': ['Hochladen hat nicht geklappt, neuer Versuch …', 'Upload failed, trying again …'],
-    'fertig.titel': ['{0} ist abgeschlossen', '{0} is finished'], 'fertig.preis': ['Preis {0}', 'Price {0}'], 'fertig.dauer': ['Dauer {0} Min, Budget {1} Min', 'Duration {0} min, budget {1} min'], 'fertig.befund': ['Befund', 'Finding'],
+    'fertig.titel': ['{0} ist abgeschlossen', '{0} is finished'], 'fertig.preis': ['Preis {0}', 'Price {0}'], 'fertig.dauer': ['Dauer {0} Min, Budget {1} Min', 'Duration {0} min, budget {1} min'], 'fertig.befund': ['Mängel', 'Defects'],
     'fertig.verkauf': ['Verkaufsinfo', 'Sales information'],
     'et.knopf': ['Etikett drucken', 'Print label'], 'et.auto': ['An diesem Gerät nach jedem Abschluss automatisch drucken', 'Print automatically after every finished item on this device'],
     'et.format': ['Etikett {0} × 29 mm (wechseln)', 'Label {0} × 29 mm (switch)'],
@@ -710,7 +710,7 @@
     'bs.leer': ['Keine Teile auf der Liste.', 'No parts on the list.'], 'bs.offen': ['Zu bestellen', 'To order'], 'bs.bestellt': ['Bestellt, noch nicht da', 'Ordered, not here yet'], 'bs.da': ['Da (letzte 20)', 'Arrived (last 20)'],
     'bs.ohneshop': ['Ohne Shop', 'No shop'], 'bs.total': ['Total CHF {0}', 'Total CHF {0}'],
     'adm.zustand': ['Zustand', 'Status'], 'adm.r.betrieb': ['Betrieb', 'Operations'], 'adm.r.kennzahlen': ['Kennzahlen', 'Key figures'], 'adm.r.feedback': ['Feedback', 'Feedback'],
-    'adm.sp.titel': ['Ricardo-Startpreis (Vorschlag)', 'Ricardo starting price (suggestion)'], 'adm.sp.info': ['Prozent vom Neupreis, nach Grade. Ohne Neupreis gilt der VP. In der Analyse lässt sich der Vorschlag überschreiben.', 'Percent of the new price, by grade. Without a new price the selling price applies. The suggestion can be overwritten in the analysis.'],
+    'adm.sp.titel': ['Ricardo-Startpreis (Vorschlag)', 'Ricardo starting price (suggestion)'], 'adm.sp.info': ['Prozent vom Neupreis, nach Zustand. Ohne Neupreis gilt der VP. In der Analyse lässt sich der Vorschlag überschreiben.', 'Percent of the new price, by condition. Without a new price the selling price applies. The suggestion can be overwritten in the analysis.'],
     'adm.sp.speichern': ['Speichern', 'Save'], 'adm.sp.ok': ['Gespeichert. Gilt ab der nächsten Analyse.', 'Saved. Applies from the next analysis.'],
     'adm.zuletzt': ['Letzter Abgleich mit dem Return Tool: {0}', 'Last sync with the Return Tool: {0}'],
     'zr.woche': ['Woche', 'Week'], 'zr.monat': ['Monat', 'Month'], 'zr.alles': ['Ganzer Zeitraum', 'All time'], 'zr.eigen': ['Von – bis', 'From – to'], 'zr.zeigen': ['Anzeigen', 'Show'],
@@ -745,8 +745,8 @@
     'Auf Werkseinstellungen zurücksetzen': 'Reset to factory settings', 'Anleitung unbekannt: im Handbuch nachsehen oder die KI fragen.': 'Instructions unknown: check the manual or ask the AI.',
     'Kontrolle': 'Check', 'Das Gerät startet mit der Ersteinrichtung.': 'The device starts with the initial setup.',
     'Unbenutzt, in der vollständigen Originalverpackung (versiegelt oder geöffnet).': 'Unused, in the complete original packaging (sealed or opened).',
-    'Unbenutzt, keine Gebrauchsspuren, aber ohne Originalverpackung oder mit einer Abweichung, die im Befund steht.': 'Unused, no signs of use, but without original packaging or with a deviation noted in the findings.',
-    'Mit Gebrauchsspuren. Sichtbare Spuren im Befund beschreiben.': 'With signs of use. Describe visible traces in the findings.',
+    'Unbenutzt, keine Gebrauchsspuren, Verpackung geöffnet oder nicht mehr vorhanden. Abweichungen stehen unter «Mängel».': 'Unused, no signs of use, packaging opened or missing. Deviations are listed under defects.',
+    'Mit Gebrauchsspuren. Sichtbare Spuren unter «Mängel» beschreiben.': 'With signs of use. Describe visible traces under defects.', 'Unbenutzt, Originalverpackung ungeöffnet (versiegelt). Nur über «Versiegelt» wählbar.': 'Unused, original packaging unopened (sealed). Only via «Sealed».',
     'Unbenutzt': 'Unused', 'Versiegelt oder ausgepackt, keine Gebrauchsspuren.': 'Sealed or unpacked, no signs of use.', 'Gebraucht': 'Used',
     'Keine oder leichte Spuren, nur aus der Nähe sichtbar.': 'No or light signs of use, only visible up close.', 'Deutliche Spuren, auf den ersten Blick sichtbar.': 'Clear signs of use, visible at first glance.',
     'Neu und originalverpackt': 'New, original packaging', 'Neu (gemäss Beschreibung)': 'New (as described)',
@@ -1501,7 +1501,7 @@
       var s = AN.s, z = AN.d.zustand;
       return karte('zustand', fragt('zu.frage') + '<textarea id="maengel" data-e="maengel" placeholder="' + tx('zu.platz') + '">' + esc(s.maengel) + '</textarea><div id="befund-auto">' + befundAuto() + '</div>'
         + '<h3 class="gruppe" id="grade-label">' + tx('zu.grade') + '</h3><div class="grade" role="group" aria-labelledby="grade-label">' + z.grade.filter(function (g) { return g[0] !== 'A' || s.versiegelt; }).map(function (g) {     /* 07.12.2026: A nur versiegelt */
-          return '<button data-a="grade" data-v="' + esc(g[0]) + '" class="' + (s.grade === g[0] ? 'an' : '') + '" aria-pressed="' + (s.grade === g[0]) + '"><b>' + esc(g[0]) + '</b><strong>' + esc(w(g[1])) + '</strong><span>' + esc(w(g[2])) + '</span></button>'; }).join('') + '</div>'
+          return '<button data-a="grade" data-v="' + esc(g[0]) + '" class="' + (s.grade === g[0] ? 'an' : '') + '" aria-pressed="' + (s.grade === g[0]) + '"><strong>' + esc(w(g[1])) + '</strong><span>' + esc(w(g[2])) + '</span></button>'; }).join('') + '</div>'
         + '<div class="knoepfe">' + taste('weiter', 'fu.weiter', 'pink', s.grade ? '' : ' disabled') + '</div>');
     },
     /* Das Urteil kommt vom Server (pruefen). Bis es da ist, steht hier nur der Wartetext. */
@@ -1512,7 +1512,7 @@
       if (r.offen) return '<div class="karte">' + h + '<div class="meldung warn"><h3>' + tx('en.offen') + '</h3><ul>' + r.offen.map(function (o) { var n = AN.d.ablauf.indexOf(OFFEN_SCHRITT[o[0]]); return '<li>' + (n > -1 ? '<button class="link" data-a="springe" data-v="' + n + '">' + tx(o[0]) + '</button>' : tx(o[0])) + '</li>'; }).join('') + '</ul></div>' + leiste(true) + '</div>';
       g = AN.d.zustand.grade.filter(function (x) { return x[0] === r.grade; })[0];
       h += '<div class="urteil ' + (r.reusable ? 'ja' : 'nein') + '">' + tx(r.reusable ? 'en.ja' : 'en.nein') + (r.reusable ? '' : '<small>' + esc(w(r.grund)) + '</small>') + '</div><dl class="werte">'
-        + (g ? '<dt>' + tx('zu.grade') + '</dt><dd>' + esc(g[0]) + ' · ' + esc(w(g[1])) + '</dd>' : '')
+        + (g ? '<dt>' + tx('zu.grade') + '</dt><dd>' + esc(w(g[1])) + '</dd>' : '')
         + '<dt>' + tx('en.preise') + '</dt><dd>' + tx('en.preiswert', chf(p.ovp), chf(p.vp)) + '</dd>'
         + '<dt>' + tx('en.stufe') + '</dt><dd>' + esc(p.stufe) + '</dd><dt>' + tx('en.dauer') + '</dt><dd>' + tx('en.dauerwert', (Math.round(aktivMs() / 6000) / 10).toFixed(1), p.budget || '–') + '</dd>'
         + (r.rep.length ? '<dt>' + tx('en.rep') + '</dt><dd>' + r.rep.map(function (x) { return tx('en.repwert', x.text || x.was, x.min, x.kosten.toFixed(2)); }).join('<br>') + '</dd>' : '') + '</dl>'
@@ -1821,6 +1821,8 @@
   function abbruchJetzt() { var lauf = AN && AN.lauf; ende(); ausPausiert(lauf); melde(t('a.abgebrochen')); $('q').focus(); }
   function resetOk() { AN.s.reset++; stand(); }
   function grade(g) { AN.s.grade = g; stand(); }
+  /* 07.12.2026: Zustand wie bei Ricardo statt Grade-Buchstabe */
+  function zustandName(g) { var z = (((AN && AN.d) || {}).zustand || {}).grade || [], x = z.filter(function (y) { return y[0] === g; })[0]; return x ? x[1] : ({ A: 'Neu und originalverpackt', B: 'Neu (gemäss Beschreibung)', C: 'Gebraucht' })[g] || g; }
 
   /* ---------- Ricardo: Wahl im Entscheid, Fotos, Titel und Artikelbeschrieb ---------- */
   /* Die Fotos macht das Handy über den QR-Code (Foto-Seite unten). Der Analyseplatz fragt alle 5 Sekunden nach, was schon da ist, und zeichnet nur den Foto-Teil neu. */
@@ -2222,15 +2224,15 @@
    * auf dem Mac (tools/etikett-druck im Repo), das den Drucker direkt über USB anspricht. Das Tool öffnet dafür ein kleines Fenster auf ET_DIENST;
    * das Programm zeichnet und druckt das Etikett, das Fenster schliesst sich von selbst. (Ein stiller Aufruf im Hintergrund geht nicht:
    * Chrome lässt eingebettete Seiten wie diese nicht auf Adressen des eigenen Rechners zugreifen, ein eigenes Fenster schon.)
-   * Formate: Im Drucker liegt jetzt 29 × 90 mm, bestellt ist 29 × 62 mm (DK-11209). Gewählt wird pro Gerät (at-etikett-format), ohne Wahl 90 mm.
+   * Formate: Seit 07.12.2026 liegt 29 × 62 mm (Brother DK-11209) im Drucker, das ist die Vorgabe. 29 × 90 mm bleibt pro Gerät wählbar (at-etikett-format = '90').
    * Automatisch gedruckt wird nur an Geräten, an denen das eingeschaltet ist (at-etikett): An den anderen Plätzen ginge sonst nach jedem Stück ein Fenster auf.
    * Der Abschluss hängt nie am Drucker: Gedruckt wird erst, wenn der Fertig-Bildschirm steht.
    */
   var ET_DIENST = 'http://127.0.0.1:9123', ET_MM = { '90': 90, '62': 62 };
   function etAuto() { return lies('at-etikett') === '1'; }
   function etAutoSetz(v, k, el) { merke('at-etikett', el.checked ? '1' : null); }
-  function etFormat() { return lies('at-etikett-format') === '62' ? '62' : '90'; }
-  function etFormatSetz() { merke('at-etikett-format', etFormat() === '90' ? '62' : null); zeichneFertig(); }
+  function etFormat() { return lies('at-etikett-format') === '90' ? '90' : '62'; }
+  function etFormatSetz() { merke('at-etikett-format', etFormat() === '62' ? '90' : null); zeichneFertig(); }
   function etAdresse(id, titel) {
     return ET_DIENST + '/druck?id=' + encodeURIComponent(String(id)) + '&t=' + encodeURIComponent(String(titel || '').replace(/\s+/g, ' ').trim().slice(0, 120))
       + '&f=' + etFormat() + '&n=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
@@ -2254,7 +2256,7 @@
       return '<div class="feld"><div class="name">' + tx(name) + '</div><div class="wert" id="' + id + '">' + esc(text) + '</div><div class="seite"><button class="mini" data-a="kopiere" data-v="' + id + '">' + tx('kopieren') + '</button></div></div>'; };
     if (r && r.pause) { $('fertig').innerHTML = '<div class="karte"><div class="urteil ja">' + tx('fertig.reparatur', r.id) + '</div><h2>' + tx('fertig.pausiert', FERTIG.titel) + '</h2>' + (r.teil ? '<p class="still">' + tx('fertig.bestellt') + '</p>' : '') + etZeile(r.id, FERTIG.titel) + '</div>'; return; }
     $('fertig').innerHTML = !r ? '' : '<div class="karte"><div class="urteil ' + (r.reusable ? 'ja' : 'nein') + '">' + (r.regal === 'Matchmaker' ? tx('fertig.mm', r.id || '') : r.regal === 'Ricardo Offline' ? tx('fertig.ricardo', r.id || '') : tx(r.regal === 'Analysiert' ? 'fertig.analysiert' : (r.reusable ? 'fertig.regal' : 'fertig.weg'))) + '</div><h2>' + tx('fertig.titel', FERTIG.titel) + '</h2>'
-      + '<p class="still">' + (r.speichert ? esc(t('sp.speichert')) : esc(r.pgid || '')) + ' · ' + tx(r.reusable ? 'en.ja' : 'en.nein') + (r.grade ? ' · ' + tx('zu.grade') + ' ' + esc(r.grade) : '') + ' · ' + tx('fertig.dauer', r.dauerMin, r.budget || '–') + '</p>'
+      + '<p class="still">' + (r.speichert ? esc(t('sp.speichert')) : esc(r.pgid || '')) + ' · ' + tx(r.reusable ? 'en.ja' : 'en.nein') + (r.grade ? ' · ' + esc(w(zustandName(r.grade))) : '') + ' · ' + tx('fertig.dauer', r.dauerMin, r.budget || '–') + '</p>'
       + (r.preis ? '<div class="urteil ja" style="margin-top:8px">' + tx('fertig.preis', chf(r.preis)) + '</div>' : '')
       + (r.befund ? zeileF('fertig.befund', 'f-befund', r.befund) : '') + (r.verkaufsinfo ? zeileF('fertig.verkauf', 'f-verkauf', r.verkaufsinfo) : '') + etZeile(r.id, FERTIG.titel) + '</div>';
   }

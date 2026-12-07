@@ -62,7 +62,7 @@
  * - Der Status steht in der Zeile über der Kopfzeile (ohne freie Zeile: als Hinweis unten rechts).
  */
 
-const VERSION = '2026-10-26.2';
+const VERSION = '2026-12-07.1';
 
 // ---------- Einstellungen ----------
 const RETURN_TOOL_ID = '1FpHJNeWZENdhgP6MqAYyOOEe1FN0tIZWOkRiYItOz2E';
@@ -75,7 +75,7 @@ const ANALYSE_TAB = 'Analysen';
 const ERLEDIGT_REGALE = ['Matchmaker', 'Ricardo Offline'];          // Stücke in diesen Regalen sind vergeben
 const RICARDO_ID = '1liRzxIAKCSKGS5-uN3FkFcboN_Luqd2Ar5Ae57cSmvg';    // Ricardo Tool, nur lesen (Vertrag V5a)
 const RICARDO_TAB = 'Listings';
-const RICARDO_FREI = ['Abgebrochen', 'Unverkauft', 'Storniert', 'Retour abgeschlossen'];   // wie FREI im Ricardo Tool
+const RICARDO_FREI = ['Abgebrochen', 'Nicht verkauft', 'Unverkauft', 'Storniert', 'Retour abgeschlossen'];   // wie FREI im Ricardo Tool. 07.12.2026: «Unverkauft» heisst dort neu «Nicht verkauft», der alte Name gilt weiter
 const UMPACK_ID = '1VexhXpyWyGTVaKiH7BPLPNQyENKYA-flgeRs-FPN-IA';     // Umpack Tool, nur lesen (Vertrag V5b)
 const UMPACK_TAB = 'Änderungen';
 const MODELL = 'claude-sonnet-5-5';         // Claude-Modell für Suchprofil und Urteil

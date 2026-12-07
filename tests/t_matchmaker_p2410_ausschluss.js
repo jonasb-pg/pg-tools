@@ -26,7 +26,7 @@ const tabs = () => ({
   { 'Scanner': rtTab([zs(ALT, 'Dyson Föhn Scanner', '7699', 90, 'HOM-45')], true) }),
   an: { 'Analysen': [AN_KOPF, ['A-1', 'PG-0862', 'Ja', 'Ricardo Offline'], ['A-2', 'PG-500', 'Ja', 'Ricardo Offline']] },
   ric: { 'Listings': [RIC_KOPF,
-    ['PG-862', 'Unverkauft', 'Dyson Föhn A', '', 'Anderer Kanal'],         // Z7: wieder frei
+    ['PG-862', 'Nicht verkauft', 'Dyson Föhn A', '', 'Anderer Kanal'],         // Z7: wieder frei
     ['pg 700', 'Gelistet', 'Dyson Föhn B', '', ''],                         // läuft auf Ricardo (ID anders geschrieben)
     ['PG-750', 'Verkauft', 'Bündel Föhne', 'PG-701, PG-0702', ''],          // Bündel verkauft
     ['PG-703', 'Unverkauft', 'Dyson Föhn F', '', 'Entsorgung'],            // entsorgt

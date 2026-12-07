@@ -163,15 +163,15 @@ ok(c.echtRicardo_('') === false, 'ohne Kopfzeile nicht echt');
 /* --- 3. Wirkung --- */
 const L_COLS = vm.runInContext('L_COLS', c), V_COLS = vm.runInContext('V_COLS', c), I_COLS = vm.runInContext('I_COLS', c);
 const leer = cols => cols.map(() => '');
-const listing = (id, status, link, gelistet) => { const r = leer(L_COLS); r[0] = id; r[1] = status; r[L_COLS.indexOf('Ricardo-Link')] = link; r[L_COLS.indexOf('Gelistet am')] = gelistet || ''; r[L_COLS.indexOf('Lagerort')] = 'Regal 3'; r[L_COLS.indexOf('Versandklasse')] = 'PostPac B-Post bis 2 kg'; return r; };
+const listing = (id, status, link, gelistet) => { const r = leer(L_COLS); r[0] = id; r[1] = status; r[L_COLS.indexOf('Ricardo-Link')] = link; r[L_COLS.indexOf('Start')] = gelistet || ''; r[L_COLS.indexOf('Lagerort')] = 'Regal 3'; r[L_COLS.indexOf('Versandklasse')] = 'PostPac B-Post bis 2 kg'; return r; };
 const jetzt = new Date();
 const blaetter = {
-  'Listings': [listing('PG-1001', 'Gelistet', 'https://www.ricardo.ch/de/a/1332228520', new Date(jetzt - 2 * 864e5)),
-    listing('PG-2002', 'Gelistet', 'https://www.ricardo.ch/de/a/1332215532', new Date(jetzt - 10 * 864e5)),
-    listing('PG-3003', 'Gelistet', 'https://www.ricardo.ch/de/a/1331877810', new Date(jetzt - 1 * 864e5))],
+  'Listings': [listing('PG-1001', 'Am Verkaufen', 'https://www.ricardo.ch/de/a/1332228520', new Date(jetzt - 2 * 864e5)),
+    listing('PG-2002', 'Am Verkaufen', 'https://www.ricardo.ch/de/a/1332215532', new Date(jetzt - 10 * 864e5)),
+    listing('PG-3003', 'Am Verkaufen', 'https://www.ricardo.ch/de/a/1331877810', new Date(jetzt - 1 * 864e5))],
   'Verkäufe': [], 'Posteingang': [], 'Einstellungen': []
 };
-c = sandbox(blaetter, { 'Provision %': '12', 'Laufzeit Tage': '6', 'Preisvorschlag bis Stunden nach Auktionsende': '24', 'Mails prüfen zwischen': '00:00-23:59', 'Zahlungserinnerung nach Tagen': '3' });
+c = sandbox(blaetter, { 'Provision %': '12', 'Laufzeit Tage': '6', 'Preisvorschlag bis Stunden nach Ende': '24', 'Mails prüfen zwischen': '00:00-23:59', 'Zahlungserinnerung nach Tagen': '3' });
 const sv = c.SpreadsheetApp.getActive().getSheetByName('Verkäufe'), sl = c.SpreadsheetApp.getActive().getSheetByName('Listings'), si = c.SpreadsheetApp.getActive().getSheetByName('Posteingang');
 let k = c.karten_(sv, sl, si), fragen = [];
 const mit = (info, id, d) => Object.assign(info, { id: id, datum: d || new Date() });

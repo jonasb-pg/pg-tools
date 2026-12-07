@@ -15,13 +15,13 @@ COCKPIT = {
     'bereit': [{'id': 'PG-200', 'status': 'Bereit', 'name': 'Hue Bridge', 'ort': 'Ricardo Offline', 'regal': 'Ricardo Offline', 'wieder': True, 'link': 'https://www.ricardo.ch/de/a/hue-1299009/', 'kopieren': 'https://www.ricardo.ch/de/list/?prefill=1299009'}],
     'auktionsende': {'text': 'Do 05.11.2026 19:00', 'tage': 6},
     'analyse': [{'id': 'PG-100', 'name': 'Toaster X', 'titel': 'Toaster X 2 Schlitze', 'zustand': 'Gebraucht', 'preis': 40, 'fotos': 5, 'ordner': 'https://drive.google.com/x', 'erfasst': '30.10.2026', 'mm': False}],
-    'online': [{'id': 'PG-300', 'status': 'Gelistet', 'name': 'Pfanne 28 cm', 'ort': 'Ricardo Online', 'regal': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299001/', 'buendel': '', 'seit': '25.10.2026', 'gebot': {'keins': True}, 'laufzeit': 6, 'abgelaufen': False},
-               {'id': 'PG-302', 'status': 'Gelistet', 'name': 'Hang it all', 'ort': 'Ricardo Online', 'regal': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299003/', 'buendel': '', 'seit': '20.10.2026', 'gebot': None, 'laufzeit': 6, 'abgelaufen': True}],
+    'online': [{'id': 'PG-300', 'status': 'Am Verkaufen', 'name': 'Pfanne 28 cm', 'ort': 'Ricardo Online', 'regal': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299001/', 'buendel': '', 'seit': '25.10.2026', 'gebot': {'keins': True}, 'laufzeit': 6, 'abgelaufen': False},
+               {'id': 'PG-302', 'status': 'Am Verkaufen', 'name': 'Hang it all', 'ort': 'Ricardo Online', 'regal': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299003/', 'buendel': '', 'seit': '20.10.2026', 'gebot': None, 'laufzeit': 6, 'abgelaufen': True}],
     'verkauft': [V('54000001', 'PG-401', 'Autoradio', 'Zu packen', ohneAdresse=True, name='', ort=''), V('54000002', 'PG-402', 'Toner', 'Wartet auf Zahlung', total='23.80'),
                  V('54000003', 'PG-403', 'Lego', 'Zu packen', bezahlt='30.10.2026'), V('54000004', 'PG-404', 'Garmin', 'Bereit zum Versand', bezahlt='30.10.2026', ricardoGemeldet='30.10.2026', sendung='99.00.1')],
     'versendet': [V('54000005', 'PG-405', 'Dyson', 'Bezahlt und versendet', versendetAm='27.10.2026', sendung='99.00.2', adresse='Bahnhofstrasse 1, 3011 Bern'),
                   V('54000006', 'PG-406', 'Kamera', 'Bezahlt und versendet', versendetAm='30.10.2026', bezahlt='30.10.2026')],
-    'nichtverkauft': [{'id': 'PG-500', 'status': 'Unverkauft', 'name': 'Krups Mixer', 'ort': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299500/', 'artikel': '1299500', 'kopieren': 'https://www.ricardo.ch/de/list/?prefill=1299500'}],
+    'nichtverkauft': [{'id': 'PG-500', 'status': 'Nicht verkauft', 'name': 'Krups Mixer', 'ort': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299500/', 'artikel': '1299500', 'kopieren': 'https://www.ricardo.ch/de/list/?prefill=1299500'}],
     'ohneMail': [{'id': 'PG-302', 'name': 'Hang it all', 'ort': 'Ricardo Online', 'link': 'https://www.ricardo.ch/de/a/1299003/', 'ende': '26.10.2026'}],
     'storniert': [{'id': 'PG-600', 'status': 'Storniert', 'name': 'Gewindeschneider', 'ort': 'Ricardo Unpaid', 'link': '', 'artikel': '', 'kopieren': ''}],
     'retouren': [{'nr': 'RT-0012', 'verkauf': '54211090', 'pgId': 'PG-700', 'titel': 'Akkuschrauber', 'kaeufer': 'dmeier', 'name': 'D. Meier', 'eroeffnet': '29.10.2026', 'grund': 'Defekt', 'notiz': '', 'iban': 'CH12 3456', 'betrag': '98.00',
@@ -36,7 +36,7 @@ COCKPIT = {
 DATEN = {'startDaten': {'version': 't', 'admin': True, 'zustaende': ['Neu und originalverpackt', 'Gebraucht'], 'maengelPflicht': ['Gebraucht'], 'laufzeit': 6, 'retoureGruende': ['Defekt', 'Transportschaden', 'Falscher Artikel'], 'kiAktiv': False, 'mailAktiv': True, 'aktiv': 111, 'schwelle': 150, 'regale': COCKPIT['regale']},
          'cockpit': dict(COCKPIT, analyse=None), 'cockpitSuche': None, 'analyseListe': COCKPIT['analyse'], 'ablauf': {'art': 'schicht1', 'links': COCKPIT['links'], 'bereit': COCKPIT['bereit'], 'unverkauft': [], 'ohneMail': [], 'entscheide': COCKPIT['entscheide'], 'aktiv': 111, 'schwelle': 150, 'laufzeit': 6, 'regale': COCKPIT['regale']},
          'zaehler': {'zuPacken': 2, 'versand': 1, 'retouren': 1, 'offen': 4}, 'mailsJetzt': AUFGABEN, 'aufgaben': AUFGABEN,
-         'setzeVerkauf': {'offen': []}, 'aufgabeErledigt': dict(AUFGABEN, anzahl=2, angebote=[]), 'erinnerungErledigt': dict(AUFGABEN, anzahl=2, zahlung=[]), 'setzeStatus': {}, 'entscheidUnverkauft': {'art': 'schicht1'}, 'markiereGelistet': {'id': 'PG-200', 'status': 'Gelistet'},
+         'setzeVerkauf': {'offen': []}, 'aufgabeErledigt': dict(AUFGABEN, anzahl=2, angebote=[]), 'erinnerungErledigt': dict(AUFGABEN, anzahl=2, zahlung=[]), 'setzeStatus': {}, 'entscheidUnverkauft': {'art': 'schicht1'}, 'markiereGelistet': {'id': 'PG-200', 'status': 'Am Verkaufen'},
          'adresseVonHand': {'name': 'Praxis Am Bahnhof', 'ort': '3011 Bern', 'ohneAdresse': False, 'bezahlt': ''}, 'sendungSetzen': {'sendung': '99.00.9'}, 'verkaufStornieren': {},
          'retoureSchritt': {'offen': [], 'abgeschlossen': 4, 'entscheide': COCKPIT['entscheide'], 'auszahlungen': 0}, 'retoureEroeffnen': {'offen': [], 'abgeschlossen': 3, 'entscheide': [], 'auszahlungen': 1, 'mail': {'ok': True, 'an': 'buchhaltung@example.ch'}},
          'adminSuche': {'listings': [], 'verkaeufe': []}, 'cockpitSuche': {'listings': [{'id': 'PG-999', 'name': 'Altes Stück', 'status': 'Abgebrochen', 'am': '01.10.2026', 'zeile': 5, 'loeschbar': True}], 'verkaeufe': [V('54000002', 'PG-402', 'Toner', 'Wartet auf Zahlung', total='23.80', zeile=9)]},
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     s.set_content(html); s.wait_for_timeout(500)
     ok(s.is_visible('#s-cockpit') and s.is_hidden('#s-ablauf'), 'Start im Cockpit')
     chips = s.inner_text('#cp-chips').upper().replace('\n', ' ')
-    ok(all(x in chips for x in ['BEREIT 2', 'ONLINE 1', 'VERKAUFT 2', 'BEZAHLT 2', 'VERSENDET 2', 'NICHT VERKAUFT 2', 'RETOUREN 1', 'STORNIERT 1']), 'Chips mit Zahlen: ' + chips)
+    ok(all(x in chips for x in ['BEREIT 2', 'AM VERKAUFEN 1', 'VERKAUFT 2', 'BEZAHLT 2', 'VERSENDET 2', 'NICHT VERKAUFT 2', 'RETOUREN 1', 'STORNIERT 1']), 'Chips mit Zahlen: ' + chips)
     def L(): return s.inner_text('#cp-liste').upper()
     def zu(): s.keyboard.press('Escape'); s.wait_for_timeout(50)
     ok('TESTUMGEBUNG' in s.inner_text('#cp-warn'), 'Hinweis Testumgebung')
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     s.fill('#scan-ein', '99001'); s.press('#scan-ein', 'Enter'); s.wait_for_timeout(100); s.click('#dialog-ja'); s.wait_for_timeout(200)
     ok(['setzeVerkauf', ['54000004', 'versendet', '99001']] in s.evaluate('ARGS'), 'Versendet nach Scan mit Rückfrage')
     # Online: Preisvorschlag und Frage
-    s.click('#cp-chips .chip:has-text("Online")'); s.wait_for_timeout(100)
+    s.click('#cp-chips .chip:has-text("Am Verkaufen")'); s.wait_for_timeout(100)
     liste = L()
     ok('PREISVORSCHLAG CHF 18.00' in liste and 'PG-302' not in liste, 'Stufe Online: Preisvorschlag, abgelaufen')
     s.click('tr[data-key="oPG-300"]'); s.wait_for_timeout(100)
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     ok('LAUFZEIT VORBEI' in L() and 'PG-302' in L(), 'Laufzeit vorbei steht unter Nicht verkauft')
     s.click('tr[data-key="ePG-302"]'); s.wait_for_timeout(100)
     s.click('[data-akt="cpUnverkauft"]'); s.wait_for_timeout(100); s.click('#dialog-ja'); s.wait_for_timeout(200)
-    ok(['setzeStatus', ['PG-302', 'Unverkauft', False]] in s.evaluate('ARGS'), 'Unverkauft gesetzt')
+    ok(['setzeStatus', ['PG-302', 'Nicht verkauft', False]] in s.evaluate('ARGS'), 'Unverkauft gesetzt')
     # Bereit → Listing
     s.click('#cp-chips .chip:has-text("Bereit")'); s.wait_for_timeout(100)
     ok('AUS DER ANALYSE' in L() and 'NEU LISTEN' in L(), 'Stufe Bereit: Analyse und neu listen')
@@ -200,12 +200,12 @@ with sync_playwright() as p:
     s.click('#cp-chips .chip:has-text("Bereit")'); s.wait_for_timeout(100)
     s.click('tr[data-key="bPG-200"]'); s.wait_for_timeout(100)
     pan = s.inner_text('#cp-panel')
-    ok('JETZT · AUF RICARDO NEU EINSTELLEN' in pan.upper() and 'Do 05.11.2026 19:00' in pan and s.is_visible('#wl-PG-200') and s.is_disabled('[data-akt="cpGelistet"]'), 'Neu listen: Reaktivieren-Block mit Auktionsende, «Gelistet» erst nach Ricardo')
+    ok('JETZT · AUF RICARDO NEU EINSTELLEN' in pan.upper() and 'Do 05.11.2026 19:00' in pan and s.is_visible('#wl-PG-200') and s.is_disabled('[data-akt="cpGelistet"]'), 'Neu listen: Reaktivieren-Block mit Ende, «Am Verkaufen» erst nach Ricardo')
     s.click('[data-akt="linkR"][data-a*="prefill"]'); s.wait_for_timeout(100)
-    ok(s.is_enabled('[data-akt="cpGelistet"]'), 'Nach Ricardo-Klick: «Gelistet» frei')
+    ok(s.is_enabled('[data-akt="cpGelistet"]'), 'Nach Ricardo-Klick: «Am Verkaufen» frei')
     s.fill('#wl-PG-200', 'https://www.ricardo.ch/de/a/hue-1299010/'); s.fill('#we-PG-200', '2030-01-10T19:00'); s.click('[data-akt="cpGelistet"]'); s.wait_for_timeout(200)
     calls = s.evaluate('ARGS')
-    ok(any(c[0] == 'markiereGelistet' and c[1][:3] == ['PG-200', 'https://www.ricardo.ch/de/a/hue-1299010/', ''] and c[1][4] == '2030-01-10T19:00' for c in calls), 'markiereGelistet mit Auktionsende aus dem Feld: ' + str([c for c in calls if c[0] == 'markiereGelistet']))
+    ok(any(c[0] == 'markiereGelistet' and c[1][:3] == ['PG-200', 'https://www.ricardo.ch/de/a/hue-1299010/', ''] and c[1][4] == '2030-01-10T19:00' for c in calls), 'markiereGelistet mit Ende aus dem Feld: ' + str([c for c in calls if c[0] == 'markiereGelistet']))
     zu()
     # Abgleich 31.10.: versendet und bezahlt, aber auf Ricardo nicht gemeldet -> Etikett, To-do und «Jetzt» im Panel
     s.click('#nav-cockpit'); s.wait_for_timeout(100); s.click('#cp-chips .chip:has-text("Versendet")'); s.wait_for_timeout(100)

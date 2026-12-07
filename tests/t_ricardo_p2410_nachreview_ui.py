@@ -37,8 +37,8 @@ with sync_playwright() as p:
     s.click('#dialog-ja'); s.wait_for_timeout(200)
     ok(rufe('adminLoescheVerkauf')[-1] == [4, '9020', True], '3: nach Ja mit Bestätigung storniert')
 
-    # ---------- 5: «Gelistet» mit anderem Link: Rückfrage, dann ersetzen ----------
-    s.evaluate("""R = Object.assign({}, D.lade, { status: 'Gelistet', fehlt: [] });
+    # ---------- 5: «Am Verkaufen» mit anderem Link: Rückfrage, dann ersetzen ----------
+    s.evaluate("""R = Object.assign({}, D.lade, { status: 'Am Verkaufen', fehlt: [] });
       H.markiereGelistet = function (a) { return a[3] === true ? { ok: R } : { fehler: 'Bitte bestätigen: PG-100 ist schon mit dem Ricardo-Link https://www.ricardo.ch/de/a/x-2222222222/ gelistet. Link ersetzen (z.B. falsch eingefügt)?' }; };
       $('r-link').value = 'https://www.ricardo.ch/de/a/x-1111111111/'; gelistet(function () {}); 0""")
     s.wait_for_timeout(200)

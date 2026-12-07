@@ -58,7 +58,7 @@ function umgebung() {
   const st = { zahl: { hauptbild: 1, weitere: 0, typenschild: 0, mangel: 0 }, ohneTypenschild: false, ohneMangel: false };
   assert.strictEqual(c.fotoFehlt_(st, true).length, 0, 'E10: Hauptbild da → nichts fehlt');
   assert.strictEqual(c.fotoFehlt_({ zahl: { hauptbild: 0, weitere: 3, typenschild: 1, mangel: 1 } }, false).join(), 'Hauptbild', 'E10: ohne Hauptbild fehlt das Hauptbild');
-  assert.strictEqual(c.fotoEmpfohlen_(st, true).join('|'), 'zwei weitere Fotos|Typenschild|Mangel', 'E10: der Rest ist Empfehlung');
+  assert.strictEqual(c.fotoEmpfohlen_(st, true).join('|'), 'zwei Fotos «Jede Seite»|Marke|Mängel', 'E10: der Rest ist Empfehlung');
 }
 
 /* ---- E5: Ablauf ohne Recherche, E1 Befundtext, A2 Preis ---- */
@@ -85,7 +85,7 @@ function umgebung() {
   /* Abschluss: Preis kommt zurück (Regal: VP), Befund = eigener Text */
   const r = c.abschliessen(j(Object.assign({}, d, { befundText: 'Eigener Befund.' })));
   assert.strictEqual(r.preis, 30, 'A2: Preis (VP) im Abschluss');
-  assert.strictEqual(DB.Analysen[0]['Befund'], 'Eigener Befund.', 'E1: eigener Befund im Protokoll');
+  assert.strictEqual(DB.Analysen[0]['Mängel'], 'Eigener Befund.', 'E1: eigener Befund im Protokoll');
   assert.ok(r.reusable && r.nr === 'A-000001');
   /* Abschluss Ricardo: Startpreis */
   const { c: c2, DB: DB2 } = umgebung();

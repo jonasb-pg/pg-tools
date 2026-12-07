@@ -15,23 +15,24 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(t)), ['Das Produkt ist neu und 
   'Im Paket sind Staubsauger und Ladestation. Bodendüse fehlt.']);
 assert.ok(!/Nicht geprüft|nicht ausprobiert|Toner|Firmware/.test(t.join(' ')));
 assert.strictEqual(c.kaeuferSaetze_({ versiegelt: true, grade: 'A' }, u, { maengel: 'x' }).filter(String).join(' '), 'Das Produkt ist neu und originalverpackt, die Verpackung ist noch versiegelt.');
+/* 07.12.2026: Grade A gibt es nur versiegelt, ohne Versiegelung kein Zustandssatz */
 t = c.kaeuferSaetze_({ grade: 'A', fehlt: [], rep: [{ text: 'Netzkabel ersetzt' }] }, u, { fn: ['ok'] }).filter(String).join(' ');
-assert.strictEqual(t, 'Das Produkt ist neu und unbenutzt, in der Originalverpackung. Wir haben es bei uns getestet: Saugen funktioniert einwandfrei. Ausserdem haben wir es repariert: Netzkabel ersetzt. '
+assert.strictEqual(t, 'Wir haben es bei uns getestet: Saugen funktioniert einwandfrei. Ausserdem haben wir es repariert: Netzkabel ersetzt. '
   + 'Im Paket sind Staubsauger, Ladestation und Bodendüse.');
 /* unsicherer Lieferumfang: nur was fehlt */
 t = c.kaeuferSaetze_({ grade: 'C', fehlt: ['Akku', 'Netzteil'], rep: [] }, { funktion: u.funktion, liefer: { teile: ['X'], unsicher: true } }, { fn: [] }).filter(String).join(' ');
 assert.strictEqual(t, 'Das Produkt ist gebraucht. Wir haben es bei uns getestet, es funktioniert einwandfrei. Akku und Netzteil fehlen.');
 /* Grades = Ricardo-Zustände (Entscheid Jonas 17.10.2026) */
-assert.strictEqual(c.ricardoZustand_({ reusable: true, grade: 'A' }), 'Neu und originalverpackt');
+assert.strictEqual(c.ricardoZustand_({ reusable: true, grade: 'A' }), 'Neu (gemäss Beschreibung)');     // 07.12.2026: A nur versiegelt
 assert.strictEqual(c.ricardoZustand_({ reusable: true, grade: 'B' }), 'Neu (gemäss Beschreibung)');
 assert.strictEqual(c.ricardoZustand_({ reusable: true, grade: 'C' }), 'Gebraucht');
 assert.strictEqual(c.ricardoZustand_({ reusable: true, versiegelt: true, grade: 'A' }), 'Neu und originalverpackt');
 const NEU_E = vm.runInContext('NEUE_EINSTELLUNGEN', c), UMBAU = vm.runInContext('EINST_UMBAU', c);
 ['A', 'B', 'C'].forEach(function (g) {
-  const neu = NEU_E.filter(function (n) { return n[0] === 'Grade ' + g; })[0], um = UMBAU.filter(function (n) { return n[0] === 'Grade ' + g; })[0];
-  assert.ok(neu && um && neu[1] === um[3] && neu[2] === um[2], 'Umbau Grade ' + g + ' passt zur Vorgabe');
+  const name = vm.runInContext('ZUSTAND_EINST', c)[g], neu = NEU_E.filter(function (n) { return n[0] === name; })[0], um = UMBAU.filter(function (n) { return n[0] === 'Grade ' + g; })[0];
+  assert.ok(neu && um && um[1] === name && neu[1] === um[3] && neu[2] === um[2], 'Umbau Grade ' + g + ' passt zur Vorgabe');
 });
-assert.strictEqual(NEU_E.filter(function (n) { return n[0] === 'Grade A'; })[0][1].split(':')[0], 'Neu und originalverpackt');
+assert.strictEqual(NEU_E.filter(function (n) { return n[0] === 'Zustand Neu und originalverpackt'; })[0][1].split(':')[0], 'Neu und originalverpackt');
 /* Hinweise aus der Recherche erscheinen nicht als Teile */
 t = c.kaeuferSaetze_({ grade: 'B', fehlt: [], rep: [] }, { funktion: u.funktion, liefer: { teile: ['Gefrierschüssel', 'Gedruckte Anleitung: unbekannt', 'AT957A (Major) liegen 2 Paddel («C» und «M») bei', 'Ladegerät (Steckertyp am Gerät ablesen)', 'Ausführungen AT956A/AT956B: Unterschied unbekannt; Farbe am Gerät ablesen'], unsicher: false } }, { fn: [] });
 assert.strictEqual(t[2], 'Im Paket sind Gefrierschüssel und Ladegerät.');
@@ -54,5 +55,6 @@ assert.strictEqual(c.startpreis_({ 'Neupreis CHF': 303, 'VP CHF': 150 }, 'A', {}
 assert.strictEqual(c.startpreis_({ 'Neupreis CHF': 303, 'VP CHF': 150 }, 'C', {}), 106);
 assert.strictEqual(c.startpreis_({ 'Neupreis CHF': '', 'VP CHF': 70 }, 'B', {}), 70);
 assert.strictEqual(c.startpreis_({ 'Neupreis CHF': 200 }, 'C', { 'Startpreis C % vom Neupreis': 40 }), 80);
+assert.strictEqual(c.startpreis_({ 'Neupreis CHF': 200 }, 'C', { 'Startpreis Gebraucht % vom Neupreis': 30, 'Startpreis C % vom Neupreis': 40 }), 60);
 assert.strictEqual(c.startpreisProzent_({ 'Startpreis A/B % vom Neupreis': 'x' }).A, 50);
 console.log('t_geprueft ok');

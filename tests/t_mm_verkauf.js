@@ -11,10 +11,10 @@ assert.strictEqual(m['Preis CHF'], 40, 'Matchmaker: Preis = VP');
 assert.strictEqual(m['Zustand'], 'Gebraucht'); assert.strictEqual(m['Foto-Ordner'], 'https://drive/o'); assert.strictEqual(m['Versand CHF'], 9);
 assert.ok(!('Startpreis CHF' in m) && !('Ricardo-Zustand' in m));
 const r = JSON.parse(JSON.stringify(c.ricardoPruefen_(d, u, x, e, p)));
-assert.strictEqual(r['Startpreis CHF'], 35, 'Ricardo: 35 % vom Neupreis'); assert.strictEqual(r['Ricardo-Zustand'], 'Gebraucht');
+assert.strictEqual(r['Startpreis CHF'], 35, 'Ricardo: 35 % vom Neupreis'); assert.strictEqual(r['Zustand'], 'Gebraucht'); assert.ok(!('Grade' in r) && !('Artikelbeschrieb' in r) && r['Beschreibung'] === 'Text');
 const m2 = c.verkaufPruefen_({ ricardo: Object.assign({}, d.ricardo, { preis: '55' }), maengel: '' }, u, x, e, p, 'matchmaker');
 assert.strictEqual(m2['Preis CHF'], 55, 'Preis von Hand');
-assert.throws(() => c.verkaufPruefen_({ ricardo: { titel: 'T', beschrieb: '', versand: '0-2kg' } }, u, x, e, p, 'matchmaker'), /Der Artikelbeschrieb fehlt/);
+assert.throws(() => c.verkaufPruefen_({ ricardo: { titel: 'T', beschrieb: '', versand: '0-2kg' } }, u, x, e, p, 'matchmaker'), /Die Beschreibung fehlt/);
 assert.throws(() => c.verkaufPruefen_({ ricardo: { titel: 'T', beschrieb: 'b', versand: '' } }, u, x, e, p, 'matchmaker'), /Versandklasse/);
 /* Schluss: Ricardo mit Auktions-Sätzen, Matchmaker mit eigenem (leer = keiner) */
 const ein = { 'Ricardo-Versandsatz': 'Nur Post.', 'Ricardo-Schlusssatz': 'Bei unseren Auktionen …', 'Matchmaker-Schlusssatz': '' };

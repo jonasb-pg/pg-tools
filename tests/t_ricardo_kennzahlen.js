@@ -11,10 +11,10 @@ const c = { console: console, Utilities: { formatDate: fmt } };
 vm.createContext(c); vm.runInContext(fs.readFileSync(__dirname + '/../apps/ricardo/Code.gs', 'utf8'), c);
 const D = function (t) { return vm.runInContext("new Date(Date.UTC(2026, 9, " + t + ", 12))", c); };   // t = Tag im Oktober 2026, als Datum des Script-Kontexts (instanceof Date)
 const listings = [
-  { 'PG-ID': 'P1', 'Status': 'Versendet', 'Gelistet am': D(5), 'Verkauft am': D(12), 'Zustand': 'Neu und originalverpackt', 'Neupreis CHF': 80 },
-  { 'PG-ID': 'P2', 'Status': 'Verkauft', 'Gelistet am': D(10), 'Verkauft am': D(14), 'Zustand': 'Gebraucht', 'Neupreis CHF': 200 },
-  { 'PG-ID': 'P3', 'Status': 'Unverkauft', 'Gelistet am': D(6), 'Zustand': 'Gebraucht' },
-  { 'PG-ID': 'P4', 'Status': 'Gelistet', 'Gelistet am': D(15), 'Zustand': 'Neu (gemäss Beschreibung)' }
+  { 'PG-ID': 'P1', 'Status': 'Versendet', 'Start': D(5), 'Verkauft am': D(12), 'Zustand': 'Neu und originalverpackt', 'Neupreis CHF': 80 },
+  { 'PG-ID': 'P2', 'Status': 'Verkauft', 'Start': D(10), 'Verkauft am': D(14), 'Zustand': 'Gebraucht', 'Neupreis CHF': 200 },
+  { 'PG-ID': 'P3', 'Status': 'Nicht verkauft', 'Start': D(6), 'Zustand': 'Gebraucht' },
+  { 'PG-ID': 'P4', 'Status': 'Am Verkaufen', 'Start': D(15), 'Zustand': 'Neu (gemäss Beschreibung)' }
 ];
 const verkaeufe = [
   { 'Verkauf-Nr': '1', 'PG-ID': 'P1', 'Verkauft am': D(12), 'Status': 'Versendet', 'Preis CHF': 40, 'Auszahlung CHF': 35, 'Bezahlt und versendet am': D(14) },
@@ -47,13 +47,13 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(c.jetztR_(listings, verkaeufe, 
 const leer = JSON.parse(JSON.stringify(c.kennzahlenRechnen_([], [], [], D(17).getTime(), '', '')));
 assert.strictEqual(leer.zeitraum.verkaeufe, 0); assert.strictEqual(leer.zeitraum.verkaufsquote, null);
 /* Abgelaufen ohne Mail «nicht verkauft»: bleibt offen, Hinweis «ohne Mail» */
-const ab = [{ 'PG-ID': 'P9', 'Status': 'Gelistet', 'Gelistet am': D(9), 'Zustand': 'Gebraucht' }, { 'PG-ID': 'P10', 'Status': 'Gelistet', 'Gelistet am': D(12), 'Zustand': 'Gebraucht' }];
+const ab = [{ 'PG-ID': 'P9', 'Status': 'Am Verkaufen', 'Start': D(9), 'Zustand': 'Gebraucht' }, { 'PG-ID': 'P10', 'Status': 'Am Verkaufen', 'Start': D(12), 'Zustand': 'Gebraucht' }];
 const mit = JSON.parse(JSON.stringify(c.kennzahlenRechnen_(ab, [], [], D(17).getTime(), '', '', 6, D(16).getTime()))).zeitraum;
-assert.deepStrictEqual([mit.nichtVerkauft, mit.laufend, mit.ohneMail], [0, 1, 1]);   // nur die Mail setzt «Unverkauft» (Jonas 19.10.2026)
+assert.deepStrictEqual([mit.nichtVerkauft, mit.laufend, mit.ohneMail], [0, 1, 1]);   // nur die Mail setzt «Nicht verkauft» (Jonas 19.10.2026)
 const ohne = JSON.parse(JSON.stringify(c.kennzahlenRechnen_(ab, [], [], D(17).getTime(), '', '', 6, D(14).getTime()))).zeitraum;
 assert.deepStrictEqual([ohne.nichtVerkauft, ohne.laufend, ohne.ohneMail], [0, 1, 1]);
 /* Eigene Laufzeit pro Listing (Jonas 19.10.2026: nicht immer 6 Tage) */
-const lang = JSON.parse(JSON.stringify(c.kennzahlenRechnen_([{ 'PG-ID': 'L1', 'Status': 'Gelistet', 'Gelistet am': D(9), 'Laufzeit Tage': 10 }], [], [], D(17).getTime(), '', '', 6, D(16).getTime()))).zeitraum;
+const lang = JSON.parse(JSON.stringify(c.kennzahlenRechnen_([{ 'PG-ID': 'L1', 'Status': 'Am Verkaufen', 'Start': D(9), 'Laufzeit Tage': 10 }], [], [], D(17).getTime(), '', '', 6, D(16).getTime()))).zeitraum;
 assert.deepStrictEqual([lang.nichtVerkauft, lang.laufend], [0, 1]);
 assert.strictEqual(c.laufzeitVon_('', 6), 6); assert.strictEqual(c.laufzeitVon_(10, 6), 10); assert.strictEqual(c.laufzeitVon_(99, 6), 6);
 console.log('t_ricardo_kennzahlen ok');
