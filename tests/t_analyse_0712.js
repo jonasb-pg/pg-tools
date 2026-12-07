@@ -28,4 +28,17 @@ assert.ok(!/Handbuch-Guthaben'\]\) - 1|Guthaben abbuchen/.test(CODE), 'kein Abbu
 
 /* Ricardo-Text: 4000 Tokens, zwei Versuche */
 assert.ok(/max_tokens: 4000/.test(CODE) && /for \(let v = 0; v < 2 && !k; v\+\+\)/.test(CODE), 'Ricardo-Text mit mehr Platz und Wiederholung');
+/* A9: Return Tool nur lesen, wenn geändert (spätestens stündlich) */
+const PROPS = {}; let GEAENDERT = 1000;
+c.PropertiesService = { getScriptProperties: () => ({ getProperty: k => PROPS[k] ?? null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) };
+c.DriveApp = { getFileById: () => ({ getLastUpdated: () => new Date(GEAENDERT) }) };
+const E = { 'Return Tool ID': 'x' };
+assert.strictEqual(c.spiegelnNoetig_(E), 1000, 'erstes Mal: lesen');
+c.spiegelStand_(1000);
+assert.strictEqual(c.spiegelnNoetig_(E), false, 'unverändert: überspringen');
+GEAENDERT = 2000; assert.strictEqual(c.spiegelnNoetig_(E), 2000, 'geändert: lesen');
+c.spiegelStand_(2000); PROPS.SPIEGEL_VOLL = String(Date.now() - 3700000);
+assert.ok(c.spiegelnNoetig_(E), 'nach einer Stunde: voll lesen');
+c.DriveApp = { getFileById: () => { throw new Error('kein Zugriff'); } };
+assert.strictEqual(c.spiegelnNoetig_(E), true, 'Drive nicht lesbar: lesen');
 console.log('t_analyse_0712 ok');

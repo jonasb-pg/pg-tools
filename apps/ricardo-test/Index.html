@@ -187,6 +187,11 @@
   #dialog .box { background:var(--weiss); border:2px solid var(--ink); border-radius:4px; padding:24px; max-width:520px; width:100%; }
   #dialog p { font-weight:600; font-size:18px; margin:0 0 20px; }
   #dialog .reihe { justify-content:flex-end; }
+  #scan { position:fixed; inset:0; z-index:41; background:rgba(10,10,10,.45); display:flex; align-items:center; justify-content:center; padding:16px; }
+  #scan .box { background:var(--weiss); border:2px solid var(--ink); border-radius:4px; padding:24px; max-width:520px; width:100%; }
+  #scan p { font-weight:600; font-size:18px; margin:0 0 12px; }
+  #scan .reihe { justify-content:space-between; margin-top:16px; }
+  #scan-fehler { color:var(--rot, #c00); font-weight:600; min-height:1.2em; }
   [hidden] { display:none !important; }
   #sperre { position:fixed; inset:0; z-index:50; cursor:progress; }
   /* Tempo 19.10.2026: Speichern im Hintergrund. Anzeige unten links, Fehler mit «Nochmals» */
@@ -414,7 +419,7 @@
               <label for="r-link" data-t="s4.link"></label>
               <div class="reihe">
                 <div class="breit"><input type="text" id="r-link" placeholder="https://www.ricardo.ch/de/a/..."></div>
-                <input type="hidden" id="r-tage" value=""><div class="still" id="r-ende"></div>
+                <input type="hidden" id="r-tage" value=""><label class="still" style="display:flex;flex-direction:column;gap:4px"><span data-t="s4.ende"></span><input type="datetime-local" id="r-endedt"></label><div class="still" id="r-ende"></div>
                 <button class="haupt-knopf nur-alt" onclick="gelistet()" data-t="s4.speichern"></button>
               </div>
               <p class="still nur-alt" style="margin-top:10px" data-t="s4.regal"></p>
@@ -537,6 +542,7 @@
 
 <div id="hinweis" role="status" aria-live="polite" hidden onclick="this.hidden=true"></div>
 <div id="dialog" role="dialog" aria-modal="true" hidden><div class="box"><p id="dialog-text"></p><div class="reihe"><button id="dialog-nein" data-t="nein"></button><button id="dialog-ja" class="haupt-knopf" data-t="ja"></button></div></div></div>
+<div id="scan" role="dialog" aria-modal="true" hidden><div class="box"><p id="scan-text"></p><input type="text" id="scan-ein" autocomplete="off" inputmode="text"><div id="scan-fehler"></div><div class="reihe"><button id="scan-ohne" class="link klein" data-t="scan.ohne"></button><span><button id="scan-nein" data-t="nein"></button> <button id="scan-ok" class="haupt-knopf" data-t="scan.ok"></button></span></div></div></div>
 <div id="fb" hidden><div class="karte" role="dialog" aria-modal="true" aria-labelledby="fb-titel">
   <h2 id="fb-titel" data-t="fb.titel"></h2>
   <textarea id="fb-text" rows="5" maxlength="2000" data-tp="fb.platz"></textarea>
@@ -689,7 +695,7 @@
     'f.abholung': ['Abholung', 'Pick-up (Abholung)'], 'f.abholung.h': ['Ist bei Ricardo standardmässig eingeschaltet.', 'Is on by default on Ricardo.'],
     'f.boost': ['Boost', 'Boost'], 'f.boost.w': ['Keinen wählen', 'Choose none'],
     's4.titel': ['Abschliessen', 'Finish'],
-    's4.link': ['Link des veröffentlichten Angebots', 'Link of the published listing'], 's4.speichern': ['Als gelistet speichern', 'Save as listed'],
+    's4.link': ['Link des veröffentlichten Angebots', 'Link of the published listing'], 's4.speichern': ['Als gelistet speichern', 'Save as listed'], 'scan.packen': ['PG-ID am Stück scannen ({0})', 'Scan the PG-ID on the item ({0})'], 'scan.versand': ['Sendungsnummer auf dem Paket scannen ({0})', 'Scan the tracking number on the parcel ({0})'], 'scan.ok': ['Prüfen', 'Check'], 'scan.ohne': ['Etikette fehlt: ohne Scan', 'Label missing: no scan'], 'scan.ohne.f': ['Ohne Scan weiter? Das wird im Log festgehalten.', 'Continue without scan? This is logged.'], 'scan.falsch': ['Falsches Stück: gescannt {0}, erwartet {1}. Nicht packen.', 'Wrong item: scanned {0}, expected {1}. Do not pack.'], 's4.ende': ['Auktionsende (wie auf Ricardo)', 'Auction end (as on Ricardo)'], 's4.ende.fehlt': ['Bitte das Auktionsende eintragen, das auf Ricardo steht.', 'Please enter the auction end shown on Ricardo.'],
     's4.regal': ['Danach das Stück ins Regal «Ricardo Online» stellen.', 'Then put the item on the shelf «Ricardo Online».'], 's4.abbrechen': ['Dieses Listing abbrechen', 'Discard this listing'],
    
     's4.fertig': ['{0} ist als gelistet gespeichert. Stück ins Regal «Ricardo Online» stellen.', '{0} is saved as listed. Put the item on the shelf «Ricardo Online».'],
@@ -823,12 +829,28 @@
     var e = $('hinweis'); e.textContent = text; e.className = art || ''; e.hidden = false;
     clearTimeout(hinweisZeit); if (art !== 'stop') hinweisZeit = setTimeout(function () { e.hidden = true; }, 6000);
   }
+  /* R9 (Entscheid Jonas 07.12.2026): Scan beim Packen (PG-ID am Stück) und Versenden (Sendungsnummer auf dem Paket). weiter(scan): scan ist der gescannte Wert,
+     «-» = ohne Scan (Etikette fehlt, wird im Log festgehalten). Ohne Sollwert (keine PG-ID, keine Sendungsnummer) geht es ohne Scan weiter. */
+  function scanNorm(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function scanPruefen(text, soll, weiter) {
+    if (!soll) { weiter(''); return; }
+    var ein = $('scan-ein'), zu = function () { $('scan').hidden = true; };
+    $('scan-text').textContent = text; $('scan-fehler').textContent = ''; ein.value = ''; $('scan').hidden = false; ein.focus();
+    var ok = function () {
+      if (!ein.value.trim()) { ein.focus(); return; }
+      if (scanNorm(ein.value) !== scanNorm(soll)) { $('scan-fehler').textContent = t('scan.falsch', ein.value.trim(), soll); ein.value = ''; ein.focus(); return; }
+      zu(); weiter(ein.value.trim());
+    };
+    $('scan-ok').onclick = ok; ein.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    $('scan-nein').onclick = zu;
+    $('scan-ohne').onclick = function () { zu(); frage(t('scan.ohne.f'), function () { weiter('-'); }); };
+  }
   function frage(text, ja) {
     $('dialog-text').textContent = text; $('dialog').hidden = false; $('dialog-ja').focus();
     $('dialog-ja').onclick = function () { $('dialog').hidden = true; ja(); };
     $('dialog-nein').onclick = function () { $('dialog').hidden = true; };
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('dialog').hidden = true; $('fb').hidden = true; } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('dialog').hidden = true; $('fb').hidden = true; $('scan').hidden = true; } });
   /* Wartet die Oberfläche auf den Server (Lade-Anzeige, gesperrt). Läuft noch Gespeichertes im Hintergrund, kommt der Aufruf danach: Die Reihenfolge bleibt. */
   /* fehler (freiwillig): bekommt die Meldung; gibt sie true zurück, ist sie behandelt (z.B. Bestätigung nachfragen) */
   function ruf(name, args, ok, fehler) {
@@ -1107,7 +1129,7 @@
   /* ---------- Arbeitsbereich ---------- */
   function oeffne(r) {
     R = r; $('arbeit').hidden = false;
-    $('r-link').value = ''; $('r-tage').value = ''; $('r-ende').textContent = t('c.ende', endeText()); $('b-id').value = ''; $('t-quelle').textContent = S.kiAktiv ? '' : t('s2.keinki');
+    $('r-link').value = ''; $('r-tage').value = ''; $('r-endedt').value = r.agentEnde || isoLokal(naechstesEnde()); $('r-ende').textContent = ''; $('b-id').value = ''; $('t-quelle').textContent = S.kiAktiv ? '' : t('s2.keinki');
     fuelle(r); aktualisiere(r);
     if (ANSICHT === 'ablauf' && FA === 'schicht1') listingFall(r);
     else window.scrollTo(0, $('arbeit').offsetTop - 10);
@@ -1260,7 +1282,8 @@
     /* Prüfung 1: «Gelistet» nur aus «In Arbeit» oder «Bereit» (schon gelistet: der Server nimmt nur denselben Link nochmals) */
     if (['In Arbeit', 'Bereit', 'Gelistet'].indexOf(R.status) === -1) { melde(t('s4.status', st(R.status)), 'stop'); return; }
     /* Nach-Review 24.10.2026 (5): schon gelistet, anderer Link: der Server fragt («Link ersetzen?»), danach mit Bestätigung nochmals */
-    ruf('markiereGelistet', ok ? [R.id, $('r-link').value, $('r-tage').value, true] : [R.id, $('r-link').value, $('r-tage').value], function (r) {
+    if (!$('r-endedt').value) { melde(t('s4.ende.fehlt'), 'stop'); $('r-endedt').focus(); return; }
+    ruf('markiereGelistet', [R.id, $('r-link').value, '', ok === true, $('r-endedt').value], function (r) {
       melde(t('s4.fertig', r.id), 'ok'); LISTING_OFFEN = ''; cpNach();
       still('startDaten', [], function (s) { S = s; texte(); });
       if (typeof danach === 'function') danach(); else schliesse();
@@ -1337,8 +1360,10 @@
   }
   function verkauf(i, aktion) {
     var o = VK.offen[i];
-    var los = function () { ruf('setzeVerkauf', [o.nr, aktion], function (v) { VK = v; zeichneVerkaeufe(); }); };
-    if (aktion === 'gepackt') los(); else frage(t(aktion === 'versendet' ? 'v.f.versendet' : 'v.f.bezahlt', o.pgId || o.titel, o.total), los);
+    var los = function (scan) { ruf('setzeVerkauf', [o.nr, aktion, scan || ''], function (v) { VK = v; zeichneVerkaeufe(); }); };
+    if (aktion === 'gepackt') scanPruefen(t('scan.packen', o.pgId), o.pgId, los);
+    else if (aktion === 'versendet') scanPruefen(t('scan.versand', o.sendung), o.sendung, function (sc) { frage(t('v.f.versendet', o.pgId || o.titel, o.total), function () { los(sc); }); });
+    else frage(t('v.f.bezahlt', o.pgId || o.titel, o.total), los);
   }
   /* Eine Datei pro Versandklasse: Jede Datei einzeln im Postlogin hochladen und dort die passende Klasse wählen. */
   function post(ziel) {
@@ -1995,7 +2020,7 @@
           (F.postBereit ? etikettKnoepfe(o) : '') + sendungFeld(o))),
         aktion: [t('g.weiter'), function () { if (!o.sendung && F.postBereit && !o.ohneAdresse) frage(t('g.p.ohne.et'), function () { geheSchritt(2); }); else geheSchritt(2); }] },
       { titel: t('g.p.packen'), html: tun('physisch', t('g.p.packen.p', esc(regalName('unpaid'))), ''),
-        aktion: [t('g.p.gepackt'), function () { hinter('setzeVerkauf', [o.nr, 'gepackt'], { keys: [f.key], text: t('g.p.gepackt') + ' ' + o.nr }); NEU_LADEN.schicht3 = 1; fallFertig(); }] }
+        aktion: [t('g.p.gepackt'), function () { scanPruefen(t('scan.packen', o.pgId), o.pgId, function (sc) { hinter('setzeVerkauf', [o.nr, 'gepackt', sc], { keys: [f.key], text: t('g.p.gepackt') + ' ' + o.nr }); NEU_LADEN.schicht3 = 1; fallFertig(); }); }] }
     ];
   }
   /* Entscheid Jonas 19.10.2026: keine Adressprüfung über die Post (kostenpflichtig). Angezeigt wird nur die Adresse aus dem Verkaufsbericht. */
@@ -2040,7 +2065,7 @@
           { titel: t('g.v.wagen'), html: tun('physisch', t('g.v.wagen.p', '<strong>' + esc(x.pgId || x.nr) + '</strong>', esc(regalName('unpaid'))), ''), aktion: [t('g.weiter'), function () { geheSchritt(1); }] },
           { titel: t('g.v.bestaetigen'), html: tun('ricardo', t('g.v.bestaetigen.r', '<strong class="mono">' + esc(x.sendung || '–') + '</strong>'),
               '<button class="haupt-knopf"' + akt('sendung', x.sendung || '', x.link) + '>' + t(x.sendung ? 'g.v.bestaetigen.k' : 'g.verkauf.oeffnen') + '</button>'),
-            aktion: [t('g.v.versendet'), function () { hinter('setzeVerkauf', [x.nr, 'versendet'], { keys: [f.key], text: t('g.v.versendet') + ' ' + x.nr }); fallFertig(); }] }
+            aktion: [t('g.v.versendet'), function () { scanPruefen(t('scan.versand', x.sendung), x.sendung, function (sc) { hinter('setzeVerkauf', [x.nr, 'versendet', sc], { keys: [f.key], text: t('g.v.versendet') + ' ' + x.nr }); fallFertig(); }); }] }
         ];
       } };
     });
@@ -2408,12 +2433,14 @@
     if (!m) return null;
     var wt = tage.indexOf(m[1].toLowerCase()), hh = Number(m[2]), mi = Number(m[3]), jetzt = new Date();
     if (wt === -1) return null;
-    for (var d = (wt - jetzt.getDay() + 7) % 7; d <= 14; d += 7) {
+    for (var d = (wt - jetzt.getDay() + 7) % 7; d <= 21; d += 7) {
       var k = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + d, hh, mi, 0, 0);
-      if (k.getTime() - jetzt.getTime() >= 86400000) return { ende: k, tage: Math.max(1, Math.ceil((k.getTime() - jetzt.getTime()) / 86400000)), text: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][wt] + ' ' + ('0' + k.getDate()).slice(-2) + '.' + ('0' + (k.getMonth() + 1)).slice(-2) + '.' + k.getFullYear() + ' ' + ('0' + hh).slice(-2) + ':' + ('0' + mi).slice(-2) };
+      if (k.getTime() - jetzt.getTime() >= 3 * 86400000) return { ende: k, tage: Math.max(1, Math.ceil((k.getTime() - jetzt.getTime()) / 86400000)), text: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][wt] + ' ' + ('0' + k.getDate()).slice(-2) + '.' + ('0' + (k.getMonth() + 1)).slice(-2) + '.' + k.getFullYear() + ' ' + ('0' + hh).slice(-2) + ':' + ('0' + mi).slice(-2) };
     }
     return null;
   }
+  /* Datum als Wert für <input type=datetime-local> (Ortszeit) */
+  function isoLokal(e) { var d = e && e.ende ? e.ende : e; if (!(d instanceof Date)) return ''; function z(n) { return ('0' + n).slice(-2); } return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); }
   function endeText() { var e = naechstesEnde(); return e ? e.text : t('f.laufzeit.w'); }
   function cpRegal(k) { return (CP && CP.regale && CP.regale[k]) || ({ offline: 'Ricardo Offline', online: 'Ricardo Online', unpaid: 'Ricardo Unpaid' })[k]; }
   function tage(n) { return n === 0 ? t('c.heute') : n === 1 ? t('c.tag') : t('c.tage', n); }
@@ -2655,6 +2682,7 @@
       var reakt = !ana && o.wieder ? jetzt(t('c.p.reakt'), '<p>' + t('c.p.reakt.r', '<strong>' + endeText + '</strong>') + '</p>'
           + '<div class="knoepfe">' + lnkR(o.link, t('c.p.reakt.alt'), 'w' + o.id) + (o.kopieren ? lnkR(o.kopieren, t('c.p.reakt.kopie'), 'w' + o.id) : '') + '</div>'
           + '<label class="klein" for="wl-' + esc(o.id) + '">' + t('c.p.reakt.link') + '</label><input type="text" id="wl-' + esc(o.id) + '" placeholder="https://www.ricardo.ch/de/a/..." autocomplete="off">'
+          + '<label class="klein" for="we-' + esc(o.id) + '">' + t('s4.ende') + '</label><input type="datetime-local" id="we-' + esc(o.id) + '" value="' + esc(isoLokal(ae && ae.ms ? new Date(ae.ms) : naechstesEnde())) + '">'
           + '<div class="knoepfe">' + knR(t('c.p.reakt.ok'), 'cpGelistet', 'w' + o.id, o.id) + kn(t('c.p.reakt.ganz'), 'cpWeiter', false, o.id) + '</div>') : '';
       pOeffne(esc(o.id), esc(ana ? (o.titel || o.name) : o.name) + ' · ' + t('c.s.bereit') + ' · ' + esc(o.ort || cpRegal('offline')),
         (ana ? '<p class="still">' + t('c.p.analyse', esc(o.erfasst || ''), esc(zu(o.zustand)), esc(o.fotos || 0)) + (o.preis ? ' · ' + t('c.p.neupreis', Number(o.preis).toFixed(2)) : '') + '</p>' : '')
@@ -2825,10 +2853,13 @@
     cpAbbrechen: function (id) { frage(t('s4.abbr.frage', id), function () { cpRuf('setzeStatus', [id, 'Abgebrochen']); cpZu(); }); },
     cpUnverkauft: function (id, abgelaufen) { var uz = CP.unzugeordnet || []; frage(unzugText(uz) + (abgelaufen === '1' ? '' : t('u.laeuft') + ' ') + t('u.frage', id), function () { ruf('setzeStatus', [id, 'Unverkauft', uz.length > 0], function () { melde(t('c.gespeichert'), 'ok'); cpZu(); cpNach(); }); }); },
     cpEntscheid: function (id, e) { ruf('entscheidUnverkauft', [id, e], function () { melde(t('c.gespeichert'), 'ok'); if (e === 'Neu listen') { CPM = 'cockpit'; CPS = 'bereit'; CPT = null; CPQ = null; CPP = { key: 'b' + id, art: 'bereit' }; $('cp-veil').hidden = true; CPLADEN = false; ladeCockpit(); return; } melde(t('g.l.wohin.' + e), 'ok'); cpZu(); cpNach(); }); },
-    cpGelistet: function (id) { var f = $('wl-' + id), link = f ? f.value.trim() : ''; if (!link) { melde(t('s4.link'), 'stop'); if (f) f.focus(); return; } var los = function (ok) { ruf('markiereGelistet', ok ? [id, link, '', true] : [id, link, ''], function () { melde(t('s4.fertig', id), 'ok'); cpZu(); CPS = 'online'; cpNach(); }, function (m) { return bestaetigen(m, function () { los(true); }); }); }; los(false); },
+    cpGelistet: function (id) { var f = $('wl-' + id), link = f ? f.value.trim() : '', e = $('we-' + id), ende = e ? e.value : ''; if (!link) { melde(t('s4.link'), 'stop'); if (f) f.focus(); return; } if (!ende) { melde(t('s4.ende.fehlt'), 'stop'); if (e) e.focus(); return; } var los = function (ok) { ruf('markiereGelistet', [id, link, '', ok === true, ende], function () { melde(t('s4.fertig', id), 'ok'); cpZu(); CPS = 'online'; cpNach(); }, function (m) { return bestaetigen(m, function () { los(true); }); }); }; los(false); },
     cpVerkauf: function (nr, aktion) {
-      var o = (CP.verkauft || []).filter(function (x) { return x.nr === nr; })[0] || {}, los = function () { ruf('setzeVerkauf', [nr, aktion], function (v) { VK = v; melde(t('c.gespeichert'), 'ok'); if (aktion === 'versendet' || aktion === 'bezahlt') cpZu(); cpNach(); }); };
-      if (aktion === 'gepackt' || aktion === 'ricardoBezahlt') los(); else frage(t(aktion === 'versendet' ? 'v.f.versendet' : 'v.f.bezahlt', o.pgId || o.titel || nr, o.total || ''), los);
+      var o = (CP.verkauft || []).concat(CP.bezahlt || []).filter(function (x) { return x.nr === nr; })[0] || {}, los = function (scan) { ruf('setzeVerkauf', [nr, aktion, typeof scan === 'string' ? scan : ''], function (v) { VK = v; melde(t('c.gespeichert'), 'ok'); if (aktion === 'versendet' || aktion === 'bezahlt') cpZu(); cpNach(); }); };
+      if (aktion === 'gepackt') scanPruefen(t('scan.packen', o.pgId), o.pgId, los);
+      else if (aktion === 'ricardoBezahlt') los();
+      else if (aktion === 'versendet') scanPruefen(t('scan.versand', o.sendung), o.sendung, function (sc) { frage(t('v.f.versendet', o.pgId || o.titel || nr, o.total || ''), function () { los(sc); }); });
+      else frage(t('v.f.bezahlt', o.pgId || o.titel || nr, o.total || ''), los);
     },
     cpErledigt: function (id) { ruf('aufgabeErledigt', [id], function (a) { aufgabenStill(a); CP.aufgaben = a; zeichneCockpit(); }); },
     cpErinnert: function (nr) { ruf('erinnerungErledigt', [nr], function (a) { aufgabenStill(a); CP.aufgaben = a; zeichneCockpit(); }); },

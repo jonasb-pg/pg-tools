@@ -20,7 +20,7 @@
  * Prüfung 24.10.2026 (Version .2): Lauf-ID gegen doppelte Abschlüsse, Namen statt Positionen beim Abschluss (bezugPruefen_), Kanal-Tabs nach Kopfzeile erkannt (Vertrag V4).
  */
 
-const VERSION = '2026-12-07.1';
+const VERSION = '2026-12-07.2';
 const TZ = 'Europe/Zurich';
 const API = 'https://api.anthropic.com/v1';
 const API_VERSION = '2023-06-01';
@@ -188,12 +188,12 @@ const NEUE_EINSTELLUNGEN = [
   ['KI-Modell Handbuch', 'claude-haiku-5-5', 'Mit diesem Modell liest das Tool die Handbücher. Haiku reicht dafür (Test vom 14.10.2026: gleiche Qualität wie Sonnet zu einem Zwanzigstel des Preises).'],
   ['Handbuch-Anweisung', HANDBUCH_ANWEISUNG, 'So liest die KI ein Handbuch. Die Abschnitte und die fünf Kopfzeilen nicht umbenennen, das Tool liest sie aus.'],
   ['Ersatzteil-Shops', TEIL_SHOPS, 'Hier sucht die KI Ersatzteile zuerst, eine Zeile pro Shop: Name | Domain | Link | Info. Das Tool zeigt einen Shop nur, wenn die KI das Teil dort gefunden hat, mit Link direkt aufs Teil. Ohne Domain (Shops mit Login wie ASWO) sucht die KI dort nicht, das Tool zeigt den Link immer als Rückfall. Info erscheint beim Infoknopf neben dem Shop (z.B. Versandkosten). Findet die KI in diesen Shops nichts, sucht sie beim Hersteller und bei anderen Händlern. Seit 05.12.2026 massgebend im ERSATZTEIL TOOL (Tab Einstellungen), hier nur Rückfall.'],
-  ['Ricardo Mindeststartpreis CHF', 40, 'Auf Ricardo nur ab diesem Startpreis (Entscheid Jonas 07.12.2026). Darunter: anderer Kanal. 0 = kein Minimum.'],
+  ['Ricardo Mindeststartpreis CHF', 40, 'Auf Ricardo nur ab diesem Startpreis (Entscheid Jonas 07.12.2026). Darunter: anderer Kanal. Massgebend im RICARDO TOOL («Mindeststartpreis CHF»), hier nur Rückfall.'],
   ['Ricardo ab VP CHF', 50, 'Ab diesem Verkaufspreis schlägt das Tool im Entscheid «Auf Ricardo» vor. Die Person entscheidet.'],
   ['Ricardo-Foto-Ordner ID', '1DimLxvk4jqFf3gpbre1kKm5oE84_7TD4', 'Der Drive-Ordner «RICARDO FOTOS». Pro Produkt ein Ordner mit der PG-ID, darin die Fotos vom Handy, das Hauptbild zuerst.'],
   ['Web-App-Adresse für Fotos', '', 'Diese Adresse steckt im QR-Code für die Fotos. Leer = die Live-Adresse der Web-App. Zum Testen die Test-Adresse (endet auf /dev) eintragen.'],
   ['Ricardo-Versand', RICARDO_VERSAND, 'Versandklassen wie bei Ricardo, eine pro Zeile: Name | Preis CHF. Pretty Good versendet mit B-Post. Nur Vorschau in der Analyse: Das RICARDO TOOL rechnet mit seinem Tab «Versand» (Preise dort ändern, hier gleich nachführen).'],
-  ['KI-Modell Ricardo', 'claude-haiku-5-5', 'Mit diesem Modell schreibt das Tool Titel und Artikelbeschrieb für Ricardo.'],
+  ['KI-Modell Ricardo', 'claude-haiku-5-5', 'Mit diesem Modell schreibt das Tool Titel und Artikelbeschrieb für Ricardo. Massgebend im RICARDO TOOL («Claude-Modell»), hier nur Rückfall.'],
   ['Ricardo-Anweisung', RICARDO_ANWEISUNG, 'So schreibt die KI Titel, Einleitung und Stichpunkte. Zustand, Lieferumfang, Neupreis, Versand und Garantie setzt das Tool selbst darunter.'],
   ['Startpreis A/B % vom Neupreis', 50, 'Vorschlag für den Ricardo-Startpreis bei Grade A und B: so viel Prozent vom Neupreis. Ohne Neupreis gilt der VP. Die Person kann den Vorschlag in der Analyse ändern. Im Admin änderbar. Entscheid Jonas 17.10.2026.'],
   ['Startpreis C % vom Neupreis', 35, 'Wie oben, für Grade C (gebraucht).'],
@@ -653,11 +653,12 @@ function einst_() {
 }
 const EINST_QUELLEN = [
   { name: 'ERSATZTEIL TOOL', id: '1RII8qKWcrcSOESBbfiP-AQg7rDDu4zLy8xXLKM8ycZE', felder: { 'Ersatzteil-Anweisung': 'Ersatzteil-Anweisung', 'Ersatzteil-Shops': 'Ersatzteil-Shops' } },
-  { name: 'RICARDO TOOL', id: '1liRzxIAKCSKGS5-uN3FkFcboN_Luqd2Ar5Ae57cSmvg', felder: { 'Versandsatz': 'Ricardo-Versandsatz', 'Schlusssatz': 'Ricardo-Schlusssatz' } }
+  /* U1 (07.12.2026): auch Mindeststartpreis und Text-Modell für Ricardo nur noch im RICARDO TOOL pflegen */
+  { name: 'RICARDO TOOL', id: '1liRzxIAKCSKGS5-uN3FkFcboN_Luqd2Ar5Ae57cSmvg', felder: { 'Versandsatz': 'Ricardo-Versandsatz', 'Schlusssatz': 'Ricardo-Schlusssatz', 'Mindeststartpreis CHF': 'Ricardo Mindeststartpreis CHF', 'Claude-Modell': 'KI-Modell Ricardo' } }
 ];
 /** Werte aus den Einstellungen der anderen Tools (Tab «Einstellungen», Spalte A Name, B Wert), 10 Minuten im Zwischenspeicher. */
 function gemeinsameEinst_() {
-  const c = CacheService.getScriptCache(), k = 'einst-gemeinsam-1', alt = c.get(k);
+  const c = CacheService.getScriptCache(), k = 'einst-gemeinsam-2', alt = c.get(k);
   if (alt) return JSON.parse(alt);
   const m = {};
   EINST_QUELLEN.forEach(function (q) {
@@ -975,7 +976,12 @@ function abgleichen(manuell) {
       return ok;
     };
     let spiegelnOk = null;                                              // null: Import aus
-    if (String(e['Automatischer Import']) === 'Ja') spiegelnOk = schritt(function () { return spiegeln_(e); }, 'spiegeln');
+    /* A9 (Entscheid Jonas 07.12.2026): Return Tool nur lesen, wenn es sich seit dem letzten Lesen geändert hat. Spätestens jede Stunde voll, und immer über den Knopf. */
+    if (String(e['Automatischer Import']) === 'Ja') {
+      const stand = manuell ? true : spiegelnNoetig_(e);
+      if (stand) { spiegelnOk = schritt(function () { return spiegeln_(e); }, 'spiegeln'); if (spiegelnOk) spiegelStand_(stand); }
+      else { spiegelnOk = true; dauer.push('spiegeln übersprungen (Return Tool unverändert)'); }
+    }
     schritt(abholen_, 'abholen');
     schritt(function () { return starten_(e); }, 'starten');
     schritt(function () { return mmNachRicardo_(e); }, 'Matchmaker → Ricardo');
@@ -996,6 +1002,27 @@ function abgleichen(manuell) {
     return aus;
   });
   return r || { beschaeftigt: true };
+}
+/**
+ * A9: Muss das Return Tool gelesen werden? Vergleicht die letzte Änderung der Datei (Drive) mit dem Stand des letzten Lesens.
+ * Gibt die Änderungszeit (ms) zurück, wenn gelesen werden soll, sonst false. Im Zweifel (Drive nicht lesbar): true.
+ */
+function spiegelnNoetig_(e) {
+  try {
+    const p = PropertiesService.getScriptProperties(), id = String(e['Return Tool ID'] || '').trim();
+    const geaendert = DriveApp.getFileById(id).getLastUpdated().getTime();
+    const alt = Number(p.getProperty('SPIEGEL_STAND')) || 0, voll = Number(p.getProperty('SPIEGEL_VOLL')) || 0;
+    if (geaendert <= alt && Date.now() - voll < 3600000) return false;
+    return geaendert || true;
+  } catch (err) { return true; }
+}
+/** A9: Stand nach einem erfolgreichen Lesen merken. */
+function spiegelStand_(stand) {
+  try {
+    const p = PropertiesService.getScriptProperties();
+    p.setProperty('SPIEGEL_VOLL', String(Date.now()));
+    if (typeof stand === 'number') p.setProperty('SPIEGEL_STAND', String(stand)); else p.deleteProperty('SPIEGEL_STAND');
+  } catch (err) { /* nicht kritisch */ }
 }
 /** Z11 (24.10.2026): Nachts (22–06 Uhr) läuft nur jeder dritte Lauf (weniger Last und Kosten), ausser es sind Handbücher zu lesen (die laufen nur nachts). */
 function nachtPause_() {

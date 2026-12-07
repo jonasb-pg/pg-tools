@@ -17,8 +17,8 @@ const R = S.c('R_COLS'), rt = S.RE.d[1], rv = n => rt[R.indexOf(n)];
 ok(rv('Ricardo storniert am') && rv('Ricardo storniert am').getTime() === d.getTime() && rv('Status') === 'Abgeschlossen', 'Schritt «Bei Ricardo storniert» mit Datum der Mail, Retoure abgeschlossen');
 ok(S.zeile('PG-100')['Status'] === 'Retour abgeschlossen', 'Stück frei (Retour abgeschlossen)');
 ok(S.c('stornoAusMail_')(Object.assign({}, m, { datum: d })) === false, 'zweite Mail: nichts mehr');
-/* ohne offene Retoure: nur Log */
-ok(S.c('stornoAusMail_')(Object.assign({}, m, { verkauf: '7777', datum: d })) === false && S.log(/keine offene Retoure/), 'ohne Retoure: Log, nichts geändert');
+/* ohne Retoure (R6, 07.12.2026): Hinweis im Posteingang statt nur Log */
+ok(S.c('stornoAusMail_')(Object.assign({}, m, { verkauf: '7777', datum: d })) === true && S.pe('S-7777')['Status'] === 'Offen' && /kein Verkauf/.test(S.pe('S-7777')['Text']), 'ohne Retoure: Hinweis im Posteingang');
 /* Retoure ohne Rückzahlung: Schritt erledigt, Retoure bleibt offen */
 S = sandbox();
 S.retoure({ 'Retoure-Nr': 'RT-0002', 'Status': 'Offen', 'Verkauf-Nr': '9001-1111111111', 'PG-ID': 'PG-100', 'Grund': 'Defekt', 'Preis CHF': 40, 'Versand CHF': 9 });

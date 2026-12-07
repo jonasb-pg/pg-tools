@@ -94,3 +94,42 @@ ok(rs && rs.anzahl === 2 && rs.aeltestes === '28.10.2026', 'Rückstau zählt ber
 /* Modell */
 ok(S.c("DEFAULTS.filter(function (d) { return d[0] === 'Claude-Modell'; })[0][1]") === 'claude-haiku-5-5', 'Vorgabe Haiku 5.5');
 h.ende('t_ricardo_0712');
+
+/* 07.12.2026 (2): echtes Auktionsende beim «Gelistet». Vorschlag mindestens 72 Stunden voraus (am Mittwoch nicht der Donnerstag am nächsten Tag). */
+S = sandbox();
+const v = S.c('auktionsende_()');
+ok(v && v.ms - Date.now() >= 72 * 3600000, 'Vorschlag mindestens 72 Stunden voraus [' + v.text + ']');
+S.listing(Object.assign({ 'PG-ID': 'PG-400', 'Status': 'Bereit' }, KOMPLETT));
+const e8 = new Date(Date.now() + 8 * 86400000 - 3600000), isoE = e8.getFullYear() + '-' + p(e8.getMonth() + 1) + '-' + p(e8.getDate()) + 'T' + p(e8.getHours()) + ':' + p(e8.getMinutes());
+S.c("markiereGelistet('PG-400', 'https://www.ricardo.ch/de/a/toaster-1234567890/', '', false, '" + isoE + "')");
+ok(S.zeile('PG-400')['Status'] === 'Gelistet' && Number(S.zeile('PG-400')['Laufzeit Tage']) === 8, 'Laufzeit aus dem echten Ende: 8 Tage [' + S.zeile('PG-400')['Laufzeit Tage'] + ']');
+S.listing(Object.assign({ 'PG-ID': 'PG-401', 'Status': 'Bereit' }, KOMPLETT));
+wirft(() => S.c("markiereGelistet('PG-401', 'https://www.ricardo.ch/de/a/toaster-1234567891/', '', false, '2020-01-01T19:00')"), /Vergangenheit/, 'Ende in der Vergangenheit abgelehnt');
+wirft(() => S.c("markiereGelistet('PG-401', 'https://www.ricardo.ch/de/a/toaster-1234567891/', '', false, 'morgen')"), /nicht lesbar/, 'unlesbares Ende abgelehnt');
+
+/* R6: Storno-Mail ohne offene Retoure: Hinweis im Posteingang, Packen und Versenden gesperrt, Storno im Tool erledigt den Hinweis */
+S = sandbox();
+S.listing(Object.assign({ 'PG-ID': 'PG-500', 'Status': 'Verkauft', 'Verkauf-Nr': '7001' }, KOMPLETT));
+S.verkauf({ 'Verkauf-Nr': '7001', 'Artikel-Nr': '1234567800', 'PG-ID': 'PG-500', 'Titel': 'Toaster', 'Status': 'Zu packen', 'Verkauft am': new Date(Date.now() - 86400000), 'Preis CHF': 50 });
+ok(S.c("stornoAusMail_({ verkauf: '7001', artikel: '1234567800', referenz: 'PG-500', grund: 'Käufer will nicht mehr', datum: new Date() })") === true, 'Storno-Mail ohne Retoure verarbeitet');
+const hw = S.pe('S-7001');
+ok(hw['Art'] === 'Hinweis' && hw['Status'] === 'Offen' && /unbezahlten Verkauf/.test(hw['Text']) && /Käufer will nicht mehr/.test(hw['Text']), 'Hinweis im Posteingang mit Handlung [' + hw['Text'] + ']');
+ok(S.c("stornoAusMail_({ verkauf: '7001', artikel: '1234567800', referenz: 'PG-500', datum: new Date() })") === true && S.PE.d.filter(r => r[0] === 'S-7001').length === 1, 'zweite Mail: kein doppelter Hinweis');
+wirft(() => S.c("setzeVerkauf('7001', 'gepackt')"), /Nicht versenden/, 'Packen gesperrt');
+S.neu(); S.c("verkaufStornieren('7001')");
+ok(S.pe('S-7001')['Status'] === 'Automatisch erledigt' && S.vz('7001')['Status'] === 'Storniert', 'Storno im Tool erledigt den Hinweis');
+
+/* R9: Scan beim Packen und Versenden */
+S = sandbox();
+S.listing(Object.assign({ 'PG-ID': 'PG-600', 'Status': 'Verkauft', 'Verkauf-Nr': '7100' }, KOMPLETT));
+S.verkauf({ 'Verkauf-Nr': '7100', 'Artikel-Nr': '1234567801', 'PG-ID': 'PG-600', 'Titel': 'Toaster', 'Status': 'Zu packen', 'Verkauft am': new Date(), 'Preis CHF': 50, 'Bezahlt am': new Date(), 'Sendungsnummer': '99.00.123456.78901234' });
+wirft(() => S.c("setzeVerkauf('7100', 'gepackt', 'PG-601')"), /Falsches Stück/, 'falsche PG-ID: nicht packen');
+S.neu(); S.c("setzeVerkauf('7100', 'gepackt', 'pg 600')"); ok(S.vz('7100')['Status'] === 'Bereit zum Versand', 'richtige PG-ID (Schreibweise egal): gepackt');
+S.neu(); wirft(() => S.c("setzeVerkauf('7100', 'versendet', '990012345678901235')"), /Falsches Stück/, 'falsche Sendungsnummer: nicht versenden');
+S.neu(); S.c("setzeVerkauf('7100', 'versendet', '-')"); ok(S.vz('7100')['Status'] === 'Bezahlt und versendet' && S.log(/ohne Scan/), 'ohne Scan: geht, steht im Log');
+
+/* U3: Zustands-Mail (im TEST nichts gesendet) */
+S = sandbox();
+S.listing(Object.assign({ 'PG-ID': 'PG-700', 'Status': 'Bereit', 'Angelegt am': new Date(Date.now() - 5 * 86400000) }, KOMPLETT));
+let zm; try { zm = S.c('zustandsMail()'); } catch (e) { zm = 'FEHLER ' + e.message; }
+ok(/Rückstau: 1 Stücke/.test(zm) && /Posteingang offen/.test(zm) && /Fehler im Log/.test(zm), 'Zustands-Mail mit Kennzahlen [' + String(zm).slice(0, 300) + ']');

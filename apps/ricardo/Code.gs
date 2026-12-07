@@ -5,7 +5,7 @@
  * Einmalig: Funktion "einrichten" ausführen. Danach als Web-App bereitstellen.
  */
 
-const VERSION = '2026-12-07.1';
+const VERSION = '2026-12-07.2';
 const TAB_L = 'Listings', TAB_E = 'Einstellungen', TAB_V = 'Versand', TAB_LOG = 'Log', TAB_S = 'Verkäufe', TAB_P = 'Post-Adressen', TAB_W = 'Wochenübersicht', TAB_R = 'Retouren', TAB_A = 'Auszahlungen', TAB_D = 'Doku', TAB_I = 'Posteingang', TAB_F = 'Feedback';
 const TZ = 'Europe/Zurich';
 
@@ -105,6 +105,7 @@ const DEFAULTS = [
   ['Claude-Modell', 'claude-haiku-5-5', 'Modell für Titel und Beschrieb'],
   ['Mindeststartpreis CHF', 40, 'Erstes Listing nur ab diesem Startpreis (Entscheid Jonas 07.12.2026). Beim Neu-Listen nach «nicht verkauft» gilt kein Mindestpreis.'],
   ['Preis bei Neu listen %', 80, 'Neu listen nach dem ersten «nicht verkauft»: neuer Startpreis in Prozent des alten (Entscheid Jonas 07.12.2026: minus 20 %). Nach dem zweiten Lauf empfiehlt das Tool einen anderen Kanal.'],
+  ['Zustands-Mail an', 'jonas.b@pretty-good.ch', 'Montags um 07:00 eine kurze Übersicht (Rückstau, offene Verkäufe, Stornos, Nicht verkauft, Posteingang, Fehler). Mehrere Adressen mit Komma. Leer = keine Mail.'],
   ['KI-Modell Bildprüfung', 'claude-sonnet-5-5', 'Modell für die Bildprüfung beim Einplanen im Nachtlauf (Fotos gegen Zustand und Text). Leer = keine Bildprüfung.'],
   ['Regal Offline', REGAL_VORGABE['Regal Offline'], 'Regal für Stücke, die auf Ricardo warten (In Arbeit, Bereit). Gleicher Name wie im Analyse Tool'],
   ['Regal Online', REGAL_VORGABE['Regal Online'], 'Regal für gelistete Stücke'],
@@ -217,6 +218,7 @@ function einrichten() {
   SpreadsheetApp.openById(cfg_('Return Tool ID')).getName();
   SpreadsheetApp.openById(cfg_('Analyse Tool ID') || ANALYSE_ID).getName();
   mailsEinrichten_();
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'zustandsMail'; })) ScriptApp.newTrigger('zustandsMail').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(TZ).create();
   vorratEinrichten_();
   log_('Einrichten', '', 'Aufbau geprüft');
   try { SpreadsheetApp.getUi().alert('Ricardo Tool ist eingerichtet.'); } catch (err) { /* ohne UI aufgerufen */ }
@@ -1565,6 +1567,9 @@ function laufzeitVon_(wert, standard) { const n = Number(wert); return n >= 1 &&
  * Ist die Einstellung leer oder unlesbar: null, dann gilt «Laufzeit Tage» wie bisher.
  */
 const WOCHENTAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'], MIN_LAUFZEIT_STUNDEN = 24;
+/* 07.12.2026 (Jonas: «es waren keine Produkte nur 2 Tage online»): Der Vorschlag fürs Ende liegt mindestens 72 Stunden voraus. Mit 24 Stunden schlug das Tool am Mittwoch
+   den Donnerstag am nächsten Tag vor; auf Ricardo liefen die Angebote aber 8 Tage. Das Ende wird jetzt beim «Gelistet» bestätigt (Feld «Auktionsende»). */
+const VORSCHLAG_STUNDEN = 72;
 function auktionsende_(ab) {
   const m = /^([a-zäö]+)\s+(\d{1,2})[:.](\d{2})$/i.exec(String(cfg_('Auktionsende') || '').trim());
   if (!m) return null;
@@ -1573,10 +1578,10 @@ function auktionsende_(ab) {
   const jetzt = ab instanceof Date ? ab : new Date();
   const heute = Utilities.formatDate(jetzt, TZ, 'yyyy-MM-dd'), wtHeute = Number(Utilities.formatDate(jetzt, TZ, 'u')) % 7;   // u: 1 = Montag … 7 = Sonntag
   let ende = null;
-  for (let d = (wt - wtHeute + 7) % 7; d <= 14 && !ende; d += 7) {
+  for (let d = (wt - wtHeute + 7) % 7; d <= 21 && !ende; d += 7) {
     const tag = Utilities.formatDate(new Date(new Date(heute + 'T12:00:00Z').getTime() + d * 86400000), 'UTC', 'yyyy-MM-dd');   // Datum des Kandidaten
     const kand = new Date(tag + 'T' + ('0' + hh).slice(-2) + ':' + ('0' + mi).slice(-2) + ':00' + zoneOffset_(tag));          // Offset an jenem Tag (Sommer-/Winterzeit)
-    if (kand.getTime() - jetzt.getTime() >= MIN_LAUFZEIT_STUNDEN * 3600000) ende = kand;
+    if (kand.getTime() - jetzt.getTime() >= VORSCHLAG_STUNDEN * 3600000) ende = kand;
   }
   if (!ende) return null;
   const kurz = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][wt];
@@ -1597,8 +1602,21 @@ function laufzeitNeu_(tage) {
  * Klick: nichts ändern. Jeder andere Status: Fehler mit dem aktuellen Status (sonst fiele ein verkauftes Stück auf «Gelistet» zurück).
  * Link: nur Angebotslinks ricardo.ch/…/a/…-<Artikel-Nr> (angebotsLink_), Zusätze nach ? und # fallen weg; Doppel über die Artikel-Nr, nicht über die Schreibweise.
  */
-function markiereGelistet(id, link, tage, bestaetigt) {
+/** Echtes Auktionsende aus dem Feld «Auktionsende» (yyyy-MM-ddTHH:mm, Zeit Zürich): Laufzeit in Tagen ab jetzt. Leer: null. */
+function laufzeitAusEnde_(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(String(iso || '').trim());
+  if (!m) { if (String(iso || '').trim()) throw new Error('Auktionsende nicht lesbar.'); return null; }
+  const d = new Date(m[1] + 'T' + m[2] + ':' + m[3] + ':00' + zoneOffset_(m[1]));
+  if (isNaN(d.getTime())) throw new Error('Auktionsende nicht lesbar.');
+  if (d.getTime() <= Date.now()) throw new Error('Das Auktionsende liegt in der Vergangenheit. Bitte das Ende eintragen, das auf Ricardo steht.');
+  if (d.getTime() - Date.now() > 31 * 86400000) throw new Error('Auktionsende höchstens 30 Tage in der Zukunft.');
+  return Math.max(1, Math.ceil((d.getTime() - Date.now()) / 86400000));
+}
+
+function markiereGelistet(id, link, tage, bestaetigt, ende) {
   id = String(id).trim();
+  const ausEnde = laufzeitAusEnde_(ende);                                 // 07.12.2026: echtes Ende von Ricardo, schlägt jede Berechnung
+  if (ausEnde) tage = ausEnde;
   const a = angebotsLink_(link);
   if (!a) throw new Error('Das ist kein gültiger Ricardo-Angebotslink. Bitte die Adresse des veröffentlichten Angebots einfügen (ricardo.ch/…/a/…).');
   /* 13.11.2026 (Jonas: Stücke als «No bid», aber verkauft): 8 Links vom 05.11. endeten auf einer 9-stelligen Nummer (…-198580646), die Ricardo nicht kennt.
@@ -1626,6 +1644,7 @@ function markiereGelistet(id, link, tage, bestaetigt) {
     });
     if (ersetzen) {
       const alt = String(rec['Ricardo-Link'] || '');
+      if (ausEnde) { const g = rec['Gelistet am'] instanceof Date ? rec['Gelistet am'].getTime() : Date.now(); tage = Math.min(30, Math.max(1, Math.ceil((Date.now() - g) / 86400000) + ausEnde)); }
       rec['Ricardo-Link'] = a.link; rec['Bearbeitet von'] = nutzer_();
       if (tage !== undefined && tage !== '') rec['Laufzeit Tage'] = laufzeitVon_(tage, cfg_('Laufzeit Tage'));
       schreibe_(sh, zeile, rec, true);
@@ -1766,7 +1785,8 @@ function lade_(id) {
     masse: masse_(rec['Spezifikationen']),
     englisch: en.slice(1).join('\n'), englischAlt: en[0] !== pruefsumme_(rec['Titel'] + '\n' + rec['Beschrieb']),
     quelle: String(rec['Quelle Tab']), analyse: istAnalyse_(rec), analyseNr: String(rec['Analyse-Nr'] || ''), fotoOrdner: String(rec['Foto-Ordner'] || ''),
-    geaendert: String(rec['Text geändert'] || ''), regal: regal_(rec['Status'])
+    geaendert: String(rec['Text geändert'] || ''), regal: regal_(rec['Status']),
+    agentEnde: rec['Agent Ende'] instanceof Date ? Utilities.formatDate(rec['Agent Ende'], TZ, "yyyy-MM-dd'T'HH:mm") : ''
   };
 }
 
@@ -2348,8 +2368,8 @@ function sendungSetzen(nr, sendung, ueberschreiben) {
   } finally { lock.releaseLock(); }
   return { nr: nr, sendung: sendung };
 }
-function setzeVerkauf(nr, aktion) {
-  nr = String(nr).trim();
+function setzeVerkauf(nr, aktion, scan) {
+  nr = String(nr).trim(); scan = String(scan == null ? '' : scan).trim();
   const lock = sperre_(20000);
   try {
     const ss = SpreadsheetApp.getActive();
@@ -2362,6 +2382,14 @@ function setzeVerkauf(nr, aktion) {
     const v = {}; V_COLS.forEach(function (k, i) { v[k] = row[i]; });
     let listingStatus = '';
     const bezahlt = v['Bezahlt am'] instanceof Date;
+    /* R6 (07.12.2026): offener Storno-Hinweis sperrt Packen und Versenden */
+    if (aktion === 'gepackt' || aktion === 'versendet') { const sp = versandSperre_(nr); if (sp) throw new Error('Nicht versenden: ' + sp); }
+    /* R9 (07.12.2026): Scan beim Packen (PG-ID) und Versenden (Sendungsnummer). «-» = ohne Scan, kommt ins Log. Leer = alte Oberfläche oder kein Sollwert. */
+    if (scan && (aktion === 'gepackt' || aktion === 'versendet')) {
+      const soll = aktion === 'gepackt' ? String(v['PG-ID'] || '') : String(v['Sendungsnummer'] || ''), n = function (x) { return String(x).toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+      if (scan === '-') log_('Ohne Scan', String(v['PG-ID'] || ''), (aktion === 'gepackt' ? 'Gepackt' : 'Versendet') + ' ohne Scan, Verkauf ' + nr + ', ' + nutzer_());
+      else if (soll && n(scan) !== n(soll)) throw new Error('Falsches Stück: gescannt ' + scan + ', erwartet ' + soll + '. Nicht ' + (aktion === 'gepackt' ? 'packen.' : 'versenden.'));
+    }
     if (aktion === 'gepackt') {
       if (v['Status'] !== 'Zu packen') throw new Error('Verkauf ist bereits «' + v['Status'] + '».');
       v['Status'] = bezahlt ? 'Bereit zum Versand' : 'Wartet auf Zahlung'; v['Gepackt am'] = new Date();
@@ -3196,6 +3224,47 @@ function mailKontrolle_() {
     unecht: un.length === 2 && jetzt - Number(un[0]) < 86400000 ? Number(un[1]) : 0 };
 }
 
+/**
+ * U3 (Entscheid Jonas 07.12.2026): Zustands-Mail, montags 07:00 (Auslöser aus «einrichten»). Nur Zahlen und was zu tun ist, keine Kundendaten.
+ * Gibt den Text zurück (für Tests und den Aufruf aus dem Editor). Im TEST-Tool wird nichts gesendet.
+ */
+function zustandsMail() {
+  const an = String(cfg_('Zustands-Mail an') || '').split(/[,;\s]+/).filter(function (x) { return /@/.test(x); });
+  const c = cockpit(), jetzt = Date.now(), woche = jetzt - 7 * 86400000;
+  const pe = werte_(TAB_I, I_COLS.length).filter(function (r) { return r[I_COLS.indexOf('Status')] === 'Offen'; }), arten = {};
+  pe.forEach(function (r) { const a = String(r[I_COLS.indexOf('Art')]); arten[a] = (arten[a] || 0) + 1; });
+  const storniert = pe.filter(function (r) { return /^S-/.test(String(r[0])); }).length;
+  let fehler = 0, ohneScan = 0;
+  try {
+    const lg = SpreadsheetApp.getActive().getSheetByName(TAB_LOG), n = lg ? lg.getLastRow() - 1 : 0, ab = Math.max(1, n - 3000);
+    if (n > 0) lg.getRange(ab + 1, 1, n - ab + 1, 5).getValues().forEach(function (r) {
+      if (!(r[0] instanceof Date) || r[0].getTime() < woche) return;
+      if (/fehler|nicht lesbar|fehlgeschlagen/i.test(String(r[2]) + ' ' + String(r[4]))) fehler++;
+      if (r[2] === 'Ohne Scan') ohneScan++;
+    });
+  } catch (e) { /* Log nicht lesbar: ohne Fehlerzahl */ }
+  const offen = c.verkauft || [], zuPacken = offen.filter(function (v) { return v.status === 'Zu packen'; }).length;
+  const online = (c.online || []).filter(function (x) { return !x.abgelaufen; }).length, mk = mailKontrolle_();
+  const z = [
+    'Ricardo Tool, Stand ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'),
+    '',
+    'Rückstau: ' + c.rueckstau.anzahl + ' Stücke bereit, aber nicht gelistet' + (c.rueckstau.aeltestes ? ' (ältestes seit ' + c.rueckstau.aeltestes + ')' : ''),
+    'Online: ' + online + ' Angebote' + (c.aktiv ? ' (laut Ricardo ' + c.aktiv + ' aktiv)' : ''),
+    'Verkauft, nicht versendet: ' + offen.length + (zuPacken ? ', davon ' + zuPacken + ' zu packen' : ''),
+    'Storno prüfen (unbezahlt seit ' + c.stornoTage + ' Tagen): ' + (c.storno || []).length,
+    'Storno-Mails offen: ' + storniert,
+    'Nicht verkauft ohne Entscheid: ' + (c.nichtverkauft || []).length + ((c.ohneMail || []).length ? ', davon ' + c.ohneMail.length + ' abgelaufen ohne Ricardo-Mail' : ''),
+    'Retouren offen: ' + (c.retouren || []).length,
+    'Posteingang offen: ' + (pe.length ? Object.keys(arten).map(function (a) { return a + ' ' + arten[a]; }).join(', ') : '0'),
+    'Fehler im Log (7 Tage): ' + fehler + (ohneScan ? ' · ohne Scan gepackt oder versendet: ' + ohneScan : ''),
+    'Ricardo-Mails: ' + (mk.aktiv ? 'letzte ' + (mk.letzte || '–') + (mk.warnung ? ' (zu lange keine, prüfen)' : '') : 'nicht eingerichtet')
+  ];
+  const text = z.join('\n');
+  if (an.length && !TEST) MailApp.sendEmail({ to: an.join(','), subject: 'Ricardo Tool: Wochenstand ' + Utilities.formatDate(new Date(), TZ, 'dd.MM.'), body: text, name: 'Ricardo Tool' });
+  log_('Zustands-Mail', '', an.length ? (TEST ? 'TEST, nicht gesendet' : 'an ' + an.join(', ')) : 'keine Adresse');
+  return text;
+}
+
 function aufgabeErledigt(id) {
   id = String(id);
   const si = SpreadsheetApp.getActive().getSheetByName(TAB_I), lock = sperre_(20000);
@@ -3717,7 +3786,7 @@ function adminLoescheVerkauf(zeile, nr, bestaetigt) {
     /* Nach-Review 24.10.2026 (3): bezahlt, aber nicht versendet (z.B. Stück fehlt oder kaputt): Storno mit Rückfrage, die Rückzahlung kommt als Aufgabe in den Posteingang */
     const bezahlt = v['Bezahlt am'] instanceof Date, betrag = (Number(v['Total CHF']) || 0).toFixed(2), wer = [v['Vorname'], v['Nachname']].join(' ').trim() || String(v['Käufer'] || '');
     if (bezahlt && bestaetigt !== true) throw new Error('Bitte bestätigen: Verkauf ' + nr + ' ist bezahlt (CHF ' + betrag + ' am ' + datum_(v['Bezahlt am']) + '), aber nicht versendet. Stornieren? Das Geld muss zurück: die Rückzahlung läuft wie bei einer Retoure über «Rückzahlungen an» (IBAN beim Käufer erfragen).');
-    v['Status'] = 'Storniert'; v['Storniert am'] = new Date();
+    v['Status'] = 'Storniert'; v['Storniert am'] = new Date(); stornoHinweisErledigt_(nr);
     ADRESSE.forEach(function (k) { v[k] = ''; });
     sv.getRange(zeile, 1, 1, V_COLS.length).setValues([V_COLS.map(function (k) { return v[k]; })]);
     const pg = String(v['PG-ID']).trim();
@@ -3962,10 +4031,57 @@ function stornoAusMail_(info) {
   const vk = String(info.verkauf || '').trim();
   if (!vk) return false;
   const r = rZeilen_().filter(function (x) { return x['Status'] !== 'Abgeschlossen' && orderNr_(x['Verkauf-Nr']) === orderNr_(vk); })[0];
-  if (!r) { log_('Storno-Mail', String(info.referenz || ''), 'Stornierungsanfrage für Verkauf ' + vk + ' (' + (info.grund || 'ohne Grund') + '), keine offene Retoure.'); return false; }
+  if (!r) {
+    /* Retoure zu diesem Verkauf schon abgeschlossen: Storno ist erledigt */
+    if (rZeilen_().some(function (x) { return orderNr_(x['Verkauf-Nr']) === orderNr_(vk); })) return false;
+    return stornoHinweis_(info, vk);
+  }
   if (r['Ricardo storniert am']) return false;
   retoureSchrittIntern_(String(r['Retoure-Nr']), 'ricardo', '', true, info.datum instanceof Date ? info.datum : new Date());
   return true;
+}
+/**
+ * R6 (Entscheid Jonas 07.12.2026): Storno-Mail ohne offene Retoure. Früher nur ein Log-Eintrag, das Tool wusste nichts vom Storno.
+ * Jetzt ein Hinweis im Posteingang (ID S-<Verkaufs-Nr>, einmal pro Verkauf) mit der Handlung je nach Stand des Verkaufs. Der Verkauf selbst wird nicht
+ * automatisch storniert: Die Mail kann auch eine Anfrage sein, die der Käufer ablehnt. Beim Versenden sperrt ein offener Storno-Hinweis (versandSperre_).
+ */
+function stornoHinweis_(info, vk) {
+  vergiss_();                                                             // Verkäufe aus derselben Mail-Runde sind eben erst geschrieben
+  const vs = alleVerkaeufe_().filter(function (v) { return orderNr_(v['Verkauf-Nr']) === orderNr_(vk); });
+  const grund = info.grund ? ' Grund: ' + info.grund + '.' : '';
+  if (vs.length && vs.every(function (v) { return v['Status'] === 'Storniert' || v['Status'] === 'Retourniert'; })) {
+    log_('Storno-Mail', String(info.referenz || ''), 'Stornierungsanfrage für Verkauf ' + vk + ', im Tool schon storniert.'); return false;
+  }
+  const v = vs.filter(function (x) { return x['Status'] !== 'Storniert' && x['Status'] !== 'Retourniert'; })[0];
+  let text;
+  if (!v) text = 'Storno-Mail zu Verkauf ' + vk + ', im Tool kein Verkauf dazu.' + grund + ' Auf Ricardo prüfen.';
+  else if (v['Status'] === 'Bezahlt und versendet') text = 'Storno-Mail zu einem bezahlten und versendeten Verkauf.' + grund + ' Retoure eröffnen und Rückzahlung prüfen.';
+  else if (v['Bezahlt am'] instanceof Date) text = 'Storno-Mail zu einem bezahlten Verkauf.' + grund + ' Nicht versenden. Im Tool stornieren, die Rückzahlung kommt als Aufgabe.';
+  else text = 'Storno-Mail zu einem unbezahlten Verkauf.' + grund + ' Nicht versenden. Im Tool stornieren, das Stück geht zurück auf «Bereit».';
+  const si = SpreadsheetApp.getActive().getSheetByName(TAB_I);
+  hinweiseSchreiben_(si, [{ id: 'S-' + orderNr_(vk), nr: v ? String(v['Verkauf-Nr']) : vk, artikel: info.artikel || (v ? v['Artikel-Nr'] : ''), pg: v ? String(v['PG-ID'] || '') : String(info.referenz || ''),
+    titel: v ? v['Titel'] : '', text: text, datum: info.datum }]);
+  log_('Storno-Mail', String(info.referenz || (v ? v['PG-ID'] : '')), text);
+  return true;
+}
+/** Nach dem Storno im Tool: Storno-Hinweis zum Verkauf erledigen. */
+function stornoHinweisErledigt_(nr) {
+  const si = SpreadsheetApp.getActive().getSheetByName(TAB_I);
+  if (!si || si.getLastRow() < 2) return;
+  const ii = function (k) { return I_COLS.indexOf(k); }, id = 'S-' + orderNr_(nr), rows = si.getRange(2, 1, si.getLastRow() - 1, I_COLS.length).getValues();
+  rows.forEach(function (r, i) {
+    if (String(r[0]) !== id || r[ii('Status')] !== 'Offen') return;
+    si.getRange(i + 2, ii('Status') + 1).setValue('Automatisch erledigt');
+    si.getRange(i + 2, ii('Erledigt am') + 1, 1, 2).setValues([[new Date(), 'Storno im Tool']]);
+  });
+}
+/** Offener Storno-Hinweis zu diesem Verkauf? Dann darf er nicht als versendet gelten. Text oder ''. */
+function versandSperre_(nr) {
+  const si = SpreadsheetApp.getActive().getSheetByName(TAB_I);
+  if (!si || si.getLastRow() < 2) return '';
+  const ii = function (k) { return I_COLS.indexOf(k); }, id = 'S-' + orderNr_(nr);
+  const r = si.getRange(2, 1, si.getLastRow() - 1, I_COLS.length).getValues().filter(function (x) { return String(x[0]) === id && x[ii('Status')] === 'Offen'; })[0];
+  return r ? String(r[ii('Text')]) : '';
 }
 function retoureSchrittIntern_(rtNr, schritt, wert, bestaetigt, am) {
   rtNr = String(rtNr).trim();
@@ -4315,7 +4431,7 @@ function verkaufStornieren(nr) {
     if (!v) throw new Error('Verkauf ' + nr + ' nicht gefunden.');
     if (V_OFFEN.indexOf(v['Status']) === -1) throw new Error('Verkauf ist «' + v['Status'] + '» und kann hier nicht storniert werden.');
     if (v['Bezahlt am'] instanceof Date) throw new Error('Dieser Verkauf ist bezahlt. Storno nur über eine Retoure.');
-    v['Status'] = 'Storniert'; v['Storniert am'] = new Date();
+    v['Status'] = 'Storniert'; v['Storniert am'] = new Date(); stornoHinweisErledigt_(nr);
     ADRESSE.forEach(function (k) { v[k] = ''; });
     sv.getRange(v._zeile, 1, 1, V_COLS.length).setValues([V_COLS.map(function (k) { return v[k]; })]);
     const pg = String(v['PG-ID'] || '').trim(), lz = pg ? findeZeile_(sl, pg) : 0;
