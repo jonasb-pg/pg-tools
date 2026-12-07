@@ -186,17 +186,17 @@ const NEUE_EINSTELLUNGEN = [
   ['Handbuch-Guthaben', 0, 'Kostenbremse: So viele Handbücher darf das Tool noch suchen und lesen (rund USD 0.05 bis 0.10 pro Handbuch). Jedes zieht eins ab, bei 0 macht es keines mehr.'],
   ['KI-Modell Handbuch', 'claude-haiku-5-5', 'Mit diesem Modell liest das Tool die Handbücher. Haiku reicht dafür (Test vom 14.10.2026: gleiche Qualität wie Sonnet zu einem Zwanzigstel des Preises).'],
   ['Handbuch-Anweisung', HANDBUCH_ANWEISUNG, 'So liest die KI ein Handbuch. Die Abschnitte und die fünf Kopfzeilen nicht umbenennen, das Tool liest sie aus.'],
-  ['Ersatzteil-Shops', TEIL_SHOPS, 'Hier sucht die KI Ersatzteile zuerst, eine Zeile pro Shop: Name | Domain | Link | Info. Das Tool zeigt einen Shop nur, wenn die KI das Teil dort gefunden hat, mit Link direkt aufs Teil. Ohne Domain (Shops mit Login wie ASWO) sucht die KI dort nicht, das Tool zeigt den Link immer als Rückfall. Info erscheint beim Infoknopf neben dem Shop (z.B. Versandkosten). Findet die KI in diesen Shops nichts, sucht sie beim Hersteller und bei anderen Händlern.'],
+  ['Ersatzteil-Shops', TEIL_SHOPS, 'Hier sucht die KI Ersatzteile zuerst, eine Zeile pro Shop: Name | Domain | Link | Info. Das Tool zeigt einen Shop nur, wenn die KI das Teil dort gefunden hat, mit Link direkt aufs Teil. Ohne Domain (Shops mit Login wie ASWO) sucht die KI dort nicht, das Tool zeigt den Link immer als Rückfall. Info erscheint beim Infoknopf neben dem Shop (z.B. Versandkosten). Findet die KI in diesen Shops nichts, sucht sie beim Hersteller und bei anderen Händlern. Seit 05.12.2026 massgebend im ERSATZTEIL TOOL (Tab Einstellungen), hier nur Rückfall.'],
   ['Ricardo ab VP CHF', 50, 'Ab diesem Verkaufspreis schlägt das Tool im Entscheid «Auf Ricardo» vor. Die Person entscheidet.'],
   ['Ricardo-Foto-Ordner ID', '1DimLxvk4jqFf3gpbre1kKm5oE84_7TD4', 'Der Drive-Ordner «RICARDO FOTOS». Pro Produkt ein Ordner mit der PG-ID, darin die Fotos vom Handy, das Hauptbild zuerst.'],
   ['Web-App-Adresse für Fotos', '', 'Diese Adresse steckt im QR-Code für die Fotos. Leer = die Live-Adresse der Web-App. Zum Testen die Test-Adresse (endet auf /dev) eintragen.'],
-  ['Ricardo-Versand', RICARDO_VERSAND, 'Versandklassen wie bei Ricardo, eine pro Zeile: Name | Preis CHF. Pretty Good versendet mit B-Post.'],
+  ['Ricardo-Versand', RICARDO_VERSAND, 'Versandklassen wie bei Ricardo, eine pro Zeile: Name | Preis CHF. Pretty Good versendet mit B-Post. Nur Vorschau in der Analyse: Das RICARDO TOOL rechnet mit seinem Tab «Versand» (Preise dort ändern, hier gleich nachführen).'],
   ['KI-Modell Ricardo', 'claude-haiku-5-5', 'Mit diesem Modell schreibt das Tool Titel und Artikelbeschrieb für Ricardo.'],
   ['Ricardo-Anweisung', RICARDO_ANWEISUNG, 'So schreibt die KI Titel, Einleitung und Stichpunkte. Zustand, Lieferumfang, Neupreis, Versand und Garantie setzt das Tool selbst darunter.'],
   ['Startpreis A/B % vom Neupreis', 50, 'Vorschlag für den Ricardo-Startpreis bei Grade A und B: so viel Prozent vom Neupreis. Ohne Neupreis gilt der VP. Die Person kann den Vorschlag in der Analyse ändern. Im Admin änderbar. Entscheid Jonas 17.10.2026.'],
   ['Startpreis C % vom Neupreis', 35, 'Wie oben, für Grade C (gebraucht).'],
-  ['Ricardo-Versandsatz', 'Versand ausschliesslich per Post, keine Abholung.', 'Steht in jedem Artikelbeschrieb.'],
-  ['Ricardo-Schlusssatz', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.', 'Steht am Ende jedes Artikelbeschriebs. Keine Domain verwenden. Gleicher Satz wie «Schlusssatz» im Ricardo Tool. Stand 17.10.2026.'],
+  ['Ricardo-Versandsatz', 'Versand ausschliesslich per Post, keine Abholung.', 'Steht in jedem Artikelbeschrieb. Seit 05.12.2026 massgebend im RICARDO TOOL («Versandsatz»), hier nur Rückfall.'],
+  ['Ricardo-Schlusssatz', 'Bei unseren Auktionen handelt es sich um Neuware und Second-Hand-Artikel von verschiedenen Schweizer Händlern. Auf alle Produkte gewähren wir eine Garantie von 30 Tagen.', 'Steht am Ende jedes Artikelbeschriebs. Keine Domain verwenden. Seit 05.12.2026 massgebend im RICARDO TOOL («Schlusssatz»), hier nur Rückfall.'],
   ['Matchmaker-Schlusssatz', '', 'Steht am Ende jedes Artikelbeschriebs für den Matchmaker. Leer = kein Schlusssatz (Entscheid Jonas 21.10.2026).'],
   ['Handbuch-Suche', HANDBUCH_SUCHE, 'So sucht die KI ein Handbuch, wenn es weder im Ordner noch bei Icecat noch in der Recherche eines gibt. Das JSON-Format nicht ändern, das Tool liest es aus.'],
   ['Feedback-Sheet ID', FB_SHEET, 'Sheet «FEEDBACK TOOLS» (Ordner OPS TOOLS): Hierhin schreibt das Tool jedes Feedback aus der Oberfläche, mit der Spalte «Tool». Gleiches Sheet für alle Tools.'],
@@ -643,6 +643,29 @@ function zellen_(n, liste) {
 function einst_() {
   const m = {};
   lies_('Einstellungen').z.forEach(function (r) { m[String(r['Einstellung']).trim()] = r['Wert']; });
+  /* 05.12.2026 (Jonas: jede Einstellung nur an einem Ort): Ersatzteil-Anweisung und -Shops führt das ERSATZTEIL TOOL, Versand- und Schlusssatz für Ricardo
+     das RICARDO TOOL. Das Analyse Tool liest sie dort (10 Minuten gemerkt). Ist die Quelle nicht lesbar oder leer, gilt der eigene Wert hier als Rückfall. */
+  try { const g = gemeinsameEinst_(); Object.keys(g).forEach(function (k) { if (String(g[k] || '').trim()) m[k] = g[k]; }); } catch (err) { /* eigener Wert gilt */ }
+  return m;
+}
+const EINST_QUELLEN = [
+  { name: 'ERSATZTEIL TOOL', id: '1RII8qKWcrcSOESBbfiP-AQg7rDDu4zLy8xXLKM8ycZE', felder: { 'Ersatzteil-Anweisung': 'Ersatzteil-Anweisung', 'Ersatzteil-Shops': 'Ersatzteil-Shops' } },
+  { name: 'RICARDO TOOL', id: '1liRzxIAKCSKGS5-uN3FkFcboN_Luqd2Ar5Ae57cSmvg', felder: { 'Versandsatz': 'Ricardo-Versandsatz', 'Schlusssatz': 'Ricardo-Schlusssatz' } }
+];
+/** Werte aus den Einstellungen der anderen Tools (Tab «Einstellungen», Spalte A Name, B Wert), 10 Minuten im Zwischenspeicher. */
+function gemeinsameEinst_() {
+  const c = CacheService.getScriptCache(), k = 'einst-gemeinsam-1', alt = c.get(k);
+  if (alt) return JSON.parse(alt);
+  const m = {};
+  EINST_QUELLEN.forEach(function (q) {
+    try {
+      SpreadsheetApp.openById(q.id).getSheetByName('Einstellungen').getDataRange().getValues().forEach(function (r) {
+        const n = String(r[0]).trim();
+        if (q.felder[n] && String(r[1]).trim()) m[q.felder[n]] = String(r[1]);
+      });
+    } catch (err) { log_('Einstellungen', '', 'Gemeinsame Einstellungen aus ' + q.name + ' nicht lesbar, eigener Wert gilt: ' + String(err.message || err).slice(0, 200)); }
+  });
+  try { c.put(k, JSON.stringify(m), 600); } catch (err) { /* nicht kritisch */ }
   return m;
 }
 /** Tab «Listen»: Zeile 2 sind die Listennamen, darunter die Werte. */
@@ -965,7 +988,7 @@ function abgleichen(manuell) {
     /* Laufzeit: immer im Admin, im Log nur, wenn der Lauf lang war oder etwas gemacht hat (sonst 144 Zeilen pro Tag) */
     const sek = Math.round((Date.now() - t0) / 1000), text = sek + ' s' + (manuell ? ' (Knopf)' : '') + ': ' + dauer.join(', ');
     try { props.setProperty('ABGLEICH_DAUER', zeit_() + ' · ' + text); } catch (err) { /* nicht kritisch */ }
-    if (sek >= 20 || aus.neu || aus.entfaellt || aus.fertig || aus.gestartet || aus.hinweise.length) log_('Abgleich-Lauf', '', text);
+    if (sek >= 120 || aus.neu || aus.entfaellt || aus.fertig || aus.gestartet || aus.hinweise.length) log_('Abgleich-Lauf', '', text); // 05.12.2026: Grenze 20 → 120 s (fast jeder Lauf dauert 40 s und mehr)
     try { startPaket_(); } catch (err) { /* nicht kritisch */ }          // Startseite für die nächsten 10 Minuten vorbereiten
     return aus;
   });
@@ -1095,7 +1118,8 @@ function spiegeln_(e) {
   const fehltNeu = einmalProTag_('rt-tab', gelesen.fehlt);
   if (fehltNeu.length) log_('Abgleich-Hinweis', '', 'Return Tool: nicht lesbar, darum fällt in diesem Lauf nichts heraus: ' + fehltNeu.join(', '));
   const w = einmalProTag_('wieder', wieder);
-  if (w.length) log_('Abgleich-Hinweis', '', 'Erledigt, steht im Return Tool aber (wieder) in der Analyse ohne «Reusable»: ' + w.join(', ') + '. Retoure? Dann mit Suche → «Neu analysieren».');
+  /* 05.12.2026 (Jonas): Ins Return Tool wird nichts zurückgeschrieben, analysierte Stücke bleiben dort im Tab «Analyse». Darum kein Log mehr (waren rund 60 Zeilen pro Tag); die Liste steht weiter im Admin (abgleichInfoMerken_). */
+  void w;
   const ob = einmalProTag_('ohne-bez', ohneBez);
   if (ob.length) log_('Abgleich-Hinweis', '', 'Return Tool: Zeile mit ID, aber ohne Bezeichnung (nicht übernommen, fällt auch nicht heraus): ' + ob.join(', '));
   abgleichInfoMerken_({ zeit: zeit_(), verdacht: aus.verdacht, wieder: wieder, ohneBez: ohneBez, nichtLesbar: gelesen.fehlt, tabs: tabs });

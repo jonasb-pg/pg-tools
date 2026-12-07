@@ -5,9 +5,7 @@
  * Einmalig: Funktion "einrichten" ausführen. Danach als Web-App bereitstellen.
  */
 
-const VERSION = '2026-10-30.1';
-/* TESTUMGEBUNG (Sheet RICARDO TOOL TEST): schreibt nie ins ANALYSE TOOL, sendet keine Mails, Feedback als «Ricardo Tool TEST». Vor Übernahme ins Live-Tool TEST auf false. */
-const TEST = true;
+const VERSION = '2026-12-05.1';
 const TAB_L = 'Listings', TAB_E = 'Einstellungen', TAB_V = 'Versand', TAB_LOG = 'Log', TAB_S = 'Verkäufe', TAB_P = 'Post-Adressen', TAB_W = 'Wochenübersicht', TAB_R = 'Retouren', TAB_A = 'Auszahlungen', TAB_D = 'Doku', TAB_I = 'Posteingang', TAB_F = 'Feedback';
 const TZ = 'Europe/Zurich';
 
@@ -16,7 +14,7 @@ const L_COLS = ['PG-ID', 'Status', 'EAN', 'Bezeichnung', 'Kategorie', 'Neupreis 
   'Titel', 'Beschrieb', 'Ricardo-Link', 'Bearbeitet von',
   'Angelegt am', 'Gelistet am', 'Verkauft am', 'Versendet am', 'Spezifikationen', 'Produktlink', 'Quelle Tab',
   'Bündel-IDs', 'Bündel-Inhalt', 'Getestet', 'Erzielter Preis CHF', 'Verkauf-Nr', 'Mängel Text', 'Text Englisch',
-  'Analyse-Nr', 'Foto-Ordner', 'Text geändert', 'Laufzeit Tage', 'Entscheid unverkauft', 'Frühere Links'];
+  'Analyse-Nr', 'Foto-Ordner', 'Text geändert', 'Laufzeit Tage', 'Entscheid unverkauft', 'Frühere Links', 'Agent', 'Agent am', 'Entwurf-Link', 'Agent Hinweis'];
 
 const V_COLS = ['Verkauf-Nr', 'Artikel-Nr', 'PG-ID', 'Titel', 'Verkauft am', 'KW', 'Preis CHF', 'Versand CHF', 'Total CHF',
   'Provision CHF', 'Auszahlung CHF', 'Status', 'Käufer', 'Firma', 'Vorname', 'Nachname', 'Strasse', 'Hausnummer', 'Postfach',
@@ -58,7 +56,11 @@ const SCHLUSSSATZ = 'Bei unseren Auktionen handelt es sich um Neuware und Second
 const ANALYSE_ID = '1jhmq1JoyM6Xor33pM77AmOixbvqKuGzfFX-js9PdIrM', ANALYSE_TAB = 'Ricardo';
 /* Feedback aus der Web-App: seit 24.10.2026 zentral im Sheet «FEEDBACK TOOLS» (Ordner OPS TOOLS), Tab «Feedback», für alle Tools (Entscheid Jonas).
    Die Spalte «Tool» zeigt, woher es kommt. Der eigene Tab «Feedback» wird nicht mehr beschrieben (bleibt, bis Jonas ihn löscht). */
+/* TESTUMGEBUNG (Sheet RICARDO TOOL TEST): schreibt nie ins ANALYSE TOOL, sendet keine Mails, Feedback als «Ricardo Tool TEST». Vor Übernahme ins Live-Tool TEST auf false. */
+const TEST = true;
 const FB_SHEET = '1iGyQrvX3MFPEFzpI4K8kCm4bdI5MpL1mPKr8bipFX-Q', FB_TAB = 'Feedback', FB_TOOL = TEST ? 'Ricardo Tool TEST' : 'Ricardo Tool';
+/** TEST: Auslöser «suchVorrat» anlegen (im Testprojekt wurden keine Auslöser kopiert; ohne ihn ist jede Suche kalt). Aus dem Editor ausführen. */
+function testVorratEinrichten() { vorratEinrichten_(); }
 const FB_KOPF = ['Zeit', 'Tool', 'Person', 'PG-ID', 'Bereich', 'Feedback', 'Status'];
 // Status, in denen ein Stück wieder frei ist und neu gelistet werden kann
 const FREI = ['Abgebrochen', 'Unverkauft', 'Storniert', 'Retour abgeschlossen'];
@@ -105,7 +107,7 @@ const DEFAULTS = [
   ['Regal Online', REGAL_VORGABE['Regal Online'], 'Regal für gelistete Stücke'],
   ['Regal Unpaid', REGAL_VORGABE['Regal Unpaid'], 'Regal für verkaufte Stücke, bis sie bezahlt und versendet sind'],
   ['Mails prüfen zwischen', '07:00-19:00', 'In diesem Zeitfenster liest das Tool alle 30 Minuten die Ricardo-Mails (Verkäufe, Fragen, Preisvorschläge). Dazu immer, wenn jemand das Tool öffnet. Leer = nie automatisch.'],
-  ['Rückzahlungen an', 'invoices@pretty-good.ch', 'An diese Adresse schickt das Tool bei jeder neuen Retoure eine Mail mit PG-ID, Produkt, Name, Adresse, IBAN und Betrag inkl. Porto. Wer zahlt, klickt danach im Tool «Rückzahlung gemacht»'],
+  ['Rückzahlungen an', 'invoices@pretty-good.ch', 'An diese Adresse schickt das Tool bei jeder neuen Retoure eine Mail mit PG-ID, Produkt, Name, Adresse, IBAN und Betrag inkl. Porto. Mehrere Adressen mit Komma trennen. Wer zahlt, klickt danach im Tool «Rückzahlung gemacht»'],
   ['Mail-Absender', 'care@pretty-good.ch', 'Von dieser Adresse kommen die Ricardo-Mails ins Postfach (Google-Gruppe). Das Tool verarbeitet nur Mails, die nachweislich von Ricardo stammen.'],
   ['Preisvorschlag bis Stunden nach Auktionsende', 24, 'Preisvorschläge, die bis so viele Stunden nach dem Ende der Auktion eintreffen, empfiehlt das Tool anzunehmen. Spätere ablehnen. Entscheid Jonas 16.10.2026.'],
   ['Storno vorschlagen nach Tagen', 14, 'Ricardo gibt Käufer*innen 14 Tage zum Zahlen. Ist ein Verkauf danach nicht bezahlt, schlägt der Ablauf «Täglich» den Storno vor. Storniert wird nur von Hand.'],
@@ -273,8 +275,8 @@ const DOKU = [
   ]],
   ['GRUNDREGELN', [
     'Das Return Tool (Inventar) wird nur gelesen, das Skript schreibt dort nie. Das ANALYSE TOOL wird gelesen, mit einer Ausnahme: Kommt ein Stück aus dem Matchmaker (Status «Offen») in ein Listing oder Bündel, fragt das Tool nach und setzt dort im Tab «Matchmaker» den Status auf «Ricardo», aber nur, wenn er noch «Offen» ist. Gelingt das nicht, startet das Listing nicht. Status «Geholt» sperrt: das Stück ist vergeben. Alles andere zu Ricardo, auch der Status, steht in diesem Sheet.',
-    'Doppelte Nummern verhindern: Die Suche liest alle Kanal-Tabs des Return Tools (Einstellungen «Such-Tabs» und «Hinweis-Tabs», dazu neue Tabs mit den Spalten ID und Bezeichnung), die Tabs «Archiv …» (auch «ARCHIV …»), das ANALYSE TOOL und den eigenen Tab «Listings». Gelistet wird direkt nur aus den Such-Tabs und der Analyse; Treffer in anderen Kanälen erst nach Bestätigung, Treffer im Archiv nie. Vor dem Start liest das Tool das Return Tool frisch.',
-    'Rückfragen beim Start (24.10.2026): Ein analysiertes Stück, das laut Return Tool in einem anderen Kanal liegt (nicht Tab «Online» oder «Analyse», Lagerort nicht «Analyse») oder dort gar nicht steht, startet erst nach Bestätigung. Ebenso ein nicht analysiertes Stück mit Lagerort «Analyse» (wartet auf die Analyse).',
+    'Doppelte Nummern verhindern: Die Suche liest alle Kanal-Tabs des Return Tools (Einstellungen «Such-Tabs» und «Hinweis-Tabs», dazu neue Tabs mit den Spalten ID und Bezeichnung), die Tabs «Archiv …» (auch «ARCHIV …»), das ANALYSE TOOL und den eigenen Tab «Listings». Gelistet wird direkt nur aus den Such-Tabs und der Analyse; Treffer in anderen Kanälen erst nach Bestätigung, Treffer im Archiv nie. Beim Start nimmt das Tool die Kopie des Return Tools (Auslöser alle 5 Minuten), frisch gelesen wird nur, wenn das Stück dort fehlt.',
+    'Rückfragen beim Start (05.12.2026): Bei analysierten Stücken entscheidet die Analyse, der Ort im Return Tool spielt keine Rolle. Rückfrage nur, wenn das Stück in einem Archiv-Tab des Return Tools steht. Ein nicht analysiertes Stück mit Lagerort «Analyse» (wartet auf die Analyse) startet erst nach Bestätigung.',
     'Stücke aus der Analyse: Zustand und «geprüft» kommen aus der Analyse und sind gesperrt. Titel und Beschrieb dürfen geändert werden, die Spalte «Text geändert» hält fest, wer und wann. «Text aus der Analyse» stellt den Text der Analyse wieder her. Wird ein Bündel daraus, gilt der normale Ablauf (neuer Text, neue Prüfung).',
     'Regale: In Arbeit und Bereit = «Ricardo Offline», Gelistet und verkauft, aber noch nicht gepackt = «Ricardo Online», gepackt bis versendet = «Ricardo Unpaid» (Rollcontainer). Die Packliste zeigt das Regal, der Lagerort aus dem Return Tool steht nur als Hinweis dabei. Die Namen stehen in den Einstellungen «Regal Offline/Online/Unpaid» und lassen sich im Admin-Teil umbenennen.',
     'Das Tool veröffentlicht nichts bei Ricardo und überweist kein Geld. Es führt nur Buch.',
@@ -658,8 +660,6 @@ function vorratFuellen_() {
   if (!c.get('vorrat:archiv')) { t.archiv.forEach(lies); c.put('vorrat:archiv', '1', 3300); }
 }
 /** Teil von «einrichten»: Auslöser für suchVorrat (einmal) und die Kopien gleich füllen (nach dem Einspielen ist die Suche sonst bis 5 Minuten langsam). */
-/** TEST: Auslöser «suchVorrat» anlegen (im Testprojekt wurden keine Auslöser kopiert; ohne ihn ist jede Suche kalt). Aus dem Editor ausführen. */
-function testVorratEinrichten() { vorratEinrichten_(); }
 function vorratEinrichten_() {
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'suchVorrat'; })) ScriptApp.newTrigger('suchVorrat').timeBased().everyMinutes(5).create();
   try { vorratFuellen_(); } catch (e) { console.warn('Vorrat füllen: ' + e.message); }
@@ -1055,7 +1055,11 @@ function imArchiv_(id, meldungen) {
 function vorpruefen_(id, auchAndere) {
   const ana = findeAnalyse_(id), pg = /^PG-\d+$/.test(idNorm_(id));
   if (ana && !pg) return { ana: ana, rt: null, archiv: '', pg: false };   // AN-…: steht nicht im Return Tool
-  const fehler = [], rtFehler = [], rt = findeQuelle_(id, !!ana || auchAndere, true, rtFehler), archiv = pg ? imArchiv_(id, fehler) : '';
+  /* Entscheid Jonas 05.12.2026: Bei analysierten Stücken entscheidet die Analyse. Wo das Stück im Return Tool steht, spielt keine Rolle:
+     keine Rückfrage zum Kanal und kein frisches Lesen aller Kanal-Tabs (war der grösste Teil der rund 30 s beim Start). Geprüft wird nur das Archiv
+     (nur ID-Spalten), mit Rückfrage statt Sperre. */
+  if (ana) { const af = [], arch = imArchiv_(id, af); return { ana: ana, rt: null, pg: true, archiv: '', auchArchiv: arch, archivFehler: af.join(' '), rtFehler: '', anaEntscheidet: true }; }
+  const fehler = [], rtFehler = [], rt = findeQuelle_(id, !!ana || auchAndere, false, rtFehler), archiv = pg ? imArchiv_(id, fehler) : '';
   return { ana: ana, rt: rt, pg: pg, archiv: rt ? '' : archiv, auchArchiv: rt ? archiv : '', archivFehler: fehler.join(' '), rtFehler: rtFehler.join(' ') };
 }
 
@@ -1080,14 +1084,16 @@ function vorFreigabe_(id, vor, ok, buendel) {
   const q = vor.ana, rt = vor.rt;
   if (vor.archiv) throw new Error('Produkt ' + id + ' steht im Return Tool im Tab «' + vor.archiv + '» (nicht mehr an Lager). Nicht listen.');
   if (q && q.mm && q.mmStatus === MM_GEHOLT) throw new Error(id + ' wurde im Matchmaker geholt (Auftrag «' + (q.auftrag || '–') + '»). Das Stück ist vergeben und kommt nicht auf Ricardo.');
-  if (vor.auchArchiv) {
+  if (vor.auchArchiv && vor.anaEntscheidet) {
+    if (!bestaetigt_(ok, 'archiv')) throw rueckfrage_(id + ' ist für Ricardo analysiert, steht im Return Tool aber im Tab «' + vor.auchArchiv + '». Nur listen, wenn das Stück sicher hier ist.', 'archiv');
+  } else if (vor.auchArchiv) {
     if (buendel) throw new Error('Produkt ' + id + ' steht im Return Tool aktiv und zugleich im Tab «' + vor.auchArchiv + '». Bitte zuerst im Return Tool klären.');
     if (!bestaetigt_(ok, 'archiv')) throw rueckfrage_(id + ' steht im Return Tool aktiv im Tab «' + (rt ? rt.tab : 'Analyse') + '» und zugleich im Tab «' + vor.auchArchiv + '». Nur listen, wenn das Stück sicher an Lager ist.', 'archiv');
   }
   if (vor.archivFehler && !bestaetigt_(ok, 'archiv')) throw rueckfrage_('Das Archiv des Return Tools konnte nicht geprüft werden (' + vor.archivFehler + '). Nur listen, wenn ' + id + ' sicher an Lager ist.', 'archiv');
   if (q && q.mm && q.mmStatus === 'Offen' && !bestaetigt_(ok, 'mm')) throw rueckfrage_(id + ' liegt im Matchmaker für Auftrag «' + (q.auftrag || '–') + '». Dort nicht verkauft und jetzt auf Ricardo?', 'mm');
   if (q && vor.pg && rt && !rtPasstZurAnalyse_(rt) && !bestaetigt_(ok, 'kanal')) throw rueckfrage_(id + ' ist analysiert, steht im Return Tool aber im Tab «' + rt.tab + '»' + (rt.ort ? ' (Lagerort «' + rt.ort + '»)' : '') + '. Nur listen, wenn das Stück für Ricardo bestimmt ist. Danach im Return Tool den Kanal auf «Online» umstellen.', 'kanal');
-  if (q && vor.pg && !rt && !bestaetigt_(ok, 'rt')) throw rueckfrage_(id + ' wurde im Return Tool nicht gefunden (in keinem Kanal-Tab und nicht im Archiv' + (vor.rtFehler ? '; ' + vor.rtFehler : '') + '). Nur listen, wenn das Stück sicher an Lager ist.', 'rt');
+  if (q && vor.pg && !rt && !vor.anaEntscheidet && !bestaetigt_(ok, 'rt')) throw rueckfrage_(id + ' wurde im Return Tool nicht gefunden (in keinem Kanal-Tab und nicht im Archiv' + (vor.rtFehler ? '; ' + vor.rtFehler : '') + '). Nur listen, wenn das Stück sicher an Lager ist.', 'rt');
   if (!q && rt && /^analyse$/i.test(String(rt.ort || '').trim()) && !bestaetigt_(ok, 'analyse')) throw rueckfrage_(id + ' liegt in der Analyse (Lagerort «Analyse» im Tab «' + rt.tab + '») und ist noch nicht analysiert. Nur listen, wenn es nicht mehr analysiert wird.', 'analyse');
 }
 /** Klare Meldung, warum ein Stück mit bestehendem Listing nicht (neu) startet. Nichts zu melden: «In Arbeit» oder «Bereit» (weiter bearbeiten). */
@@ -1141,7 +1147,7 @@ function starteListing(id, auchAndere, bestaetigt) {
     }
     else {
       const sh = SpreadsheetApp.getActive().getSheetByName(TAB_L);
-      const q = vor.rt;                                                 // M6: frisch gelesen, die gemerkte Kopie kann 10 Minuten alt sein
+      const q = vor.rt; // 05.12.2026 (Jonas): aus der Kopie des Return Tools (Auslöser alle 5 Min.), frisch nur, wenn das Stück dort fehlt. Früher M6: frisch gelesen, die gemerkte Kopie kann 10 Minuten alt sein
       if (!q) throw new Error('Produkt ' + id + ' wurde in den Such-Tabs des Return Tools nicht gefunden.');
       if (!q.vp) throw new Error('Produkt ' + id + ' hat im Return Tool keinen Preis (VP). Bitte dort ergänzen.');
       const rec = {};
@@ -1592,6 +1598,9 @@ function markiereGelistet(id, link, tage, bestaetigt) {
   id = String(id).trim();
   const a = angebotsLink_(link);
   if (!a) throw new Error('Das ist kein gültiger Ricardo-Angebotslink. Bitte die Adresse des veröffentlichten Angebots einfügen (ricardo.ch/…/a/…).');
+  /* 13.11.2026 (Jonas: Stücke als «No bid», aber verkauft): 8 Links vom 05.11. endeten auf einer 9-stelligen Nummer (…-198580646), die Ricardo nicht kennt.
+     Gebote, Verkäufe und «nicht verkauft» liessen sich darum nicht zuordnen. Ricardo-Artikelnummern haben 10 Stellen (1334608262). */
+  if (a.artikel.length < 10) throw new Error('Die Nummer am Ende des Links (' + a.artikel + ') ist keine Ricardo-Artikelnummer (die hat 10 Stellen, z.B. 1334608262). Bitte das veröffentlichte Angebot auf Ricardo öffnen und die Adresse aus der Adresszeile kopieren.');
   const n = Number(tage);
   if (tage !== undefined && tage !== '' && !(n >= 1 && n <= 30 && Math.round(n) === n)) throw new Error('Laufzeit: bitte eine ganze Zahl von 1 bis 30 Tagen eintragen.');
   const lock = sperre_(20000);
@@ -3229,7 +3238,8 @@ function api(lang, name, args) {
     aufgaben: aufgaben, aufgabeErledigt: aufgabeErledigt, erinnerungErledigt: erinnerungErledigt, mailsJetzt: mailsJetzt,
     ablauf: ablauf, bankAbgleich: bankAbgleich, bankBestaetigen: bankBestaetigen, etikette: etikette, adressePruefen: adressePruefen, adresseUebernehmen: adresseUebernehmen, entscheidUnverkauft: entscheidUnverkauft, verkaufStornieren: verkaufStornieren,
     adminBetrieb: adminBetrieb, verbindungTest: verbindungTest, kennzahlen: kennzahlen, feedback: feedback, feedbackListe: feedbackListe, feedbackStatus: feedbackStatus,
-    zaehler: zaehler, uiTempo: uiTempo_, adminVerkaufZuordnen: adminVerkaufZuordnen, cockpit: cockpit, cockpitSuche: cockpitSuche }[name];
+    zaehler: zaehler, uiTempo: uiTempo_, adminVerkaufZuordnen: adminVerkaufZuordnen, cockpit: cockpit, cockpitSuche: cockpitSuche,
+    agentDaten: agentDaten, agentEinplanen: agentEinplanen, agentEntfernen: agentEntfernen }[name];
   if (!f) throw new Error('Unbekannte Funktion.');
   let r;
   const t0 = Date.now();
@@ -3282,6 +3292,7 @@ const EN_REGELN = [
   [/^Bitte zuerst den Zustand wählen und speichern\.$/, 'Please choose the condition and save first.'],
   [/^Bitte zuerst die Mängel beschreiben\.$/, 'Please describe the defects first.'],
   [/^Das ist kein gültiger Ricardo-Angebotslink\..*$/, 'This is not a valid Ricardo listing link. Please paste the address of the published listing.'],
+  [/^Die Nummer am Ende des Links \((\d+)\) ist keine Ricardo-Artikelnummer.*$/, 'The number at the end of the link ($1) is not a Ricardo article number (it has 10 digits, e.g. 1334608262). Please open the published listing on Ricardo and copy the address from the address bar.'],
   [/^Listing ist noch nicht vollständig: (.*)$/, function (m, l) { return 'Listing is not complete yet: ' + l.split('; ').map(en_).join('; '); }],
   [/^Dieser Ricardo-Link ist bereits bei (\S+) hinterlegt\.$/, 'This Ricardo link is already stored for $1.'],
   [/^Unbekannter Status\.$/, 'Unknown status.'],
@@ -3898,7 +3909,7 @@ function rueckzahlungMail_(r) {
     'Nach der Zahlung im Ricardo Tool unter «Retouren» auf «Rückzahlung gemacht» klicken. Danach löscht das Tool IBAN und Adresse.'
   ];
   try {
-    if (!TEST) MailApp.sendEmail({ to: an, subject: 'Rückzahlung ' + r['Retoure-Nr'] + ' · ' + r['PG-ID'] + ' · CHF ' + betrag, body: zeilen.join('\n'), name: 'Ricardo Tool' });
+    if (!TEST) MailApp.sendEmail({ to: liste.join(','), subject: 'Rückzahlung ' + r['Retoure-Nr'] + ' · ' + r['PG-ID'] + ' · CHF ' + betrag, body: zeilen.join('\n'), name: 'Ricardo Tool' });
     log_('Rückzahlungs-Mail', String(r['PG-ID']), r['Retoure-Nr'] + ' an ' + an);
     return { ok: true, an: an };
   } catch (err) {
@@ -4486,5 +4497,87 @@ function postTest() {
   const aus = 'Post ok: Sendungsnummer ' + (x.sendungsnummer || '(Muster)') + ', ' + x.typ.toUpperCase() + ' ' + Math.round(String(x.daten || '').length * 3 / 4 / 1024) + ' KB' + (x.warnungen ? ', Hinweise: ' + x.warnungen : '');
   console.log(aus);
   return aus;
+}
+
+
+/* ======================================================================
+ * NACHTLAUF (05.12.2026, Entscheid Jonas): Kachel «Nachtlauf». Am Tag wählt ein Mensch Stücke aus der Analyse aus und plant sie ein.
+ * In der Nacht erstellt der Ricardo-Agent (Claude in Chrome, geplante Aufgabe) je Stück einen Entwurf auf Ricardo, veröffentlicht nie
+ * und trägt das Ergebnis in die letzten vier Spalten von «Listings» ein: Agent (Eingeplant, Entwurf, Fehler), Agent am, Entwurf-Link, Agent Hinweis.
+ * Veröffentlicht wird morgens von Hand. Mit dem gespeicherten Link wird das Stück «Gelistet» und verschwindet aus dem Nachtlauf.
+ * Wo das Stück im Return Tool steht, spielt keine Rolle (Entscheid 05.12.2026, siehe vorpruefen_).
+ * ====================================================================== */
+const AGENT_EINGEPLANT = 'Eingeplant', AGENT_ENTWURF = 'Entwurf', AGENT_FEHLER = 'Fehler';
+/** Für die Kachel: Kandidaten (aus der Analyse und eigene Listings aus der Analyse ohne Agent), Eingeplant, Entwürfe, Fehler. */
+function agentDaten() {
+  const min = Number(cfg_('Mindestanzahl Fotos')) || 3, rows = werte_(TAB_L, L_COLS.length);
+  const eingeplant = [], entwuerfe = [], fehler = [], kandidaten = [], schon = {};
+  const anaMap = {}; leseAnalyse_().forEach(function (q) { anaMap[idNorm_(q.id)] = q; });
+  rows.forEach(function (r) {
+    const id = String(r[0]).trim(), rec = {};
+    L_COLS.forEach(function (k, i) { rec[k] = r[i]; });
+    const st = rec['Status'], a = String(rec['Agent'] || '').trim();
+    if (!id || OFFEN.indexOf(st) === -1) return;
+    const x = { id: id, titel: String(rec['Titel'] || rec['Bezeichnung'] || ''), preis: zahl_(rec['Startpreis CHF']), zustand: String(rec['Zustand'] || ''), status: st,
+      am: rec['Agent am'] instanceof Date ? Utilities.formatDate(rec['Agent am'], TZ, 'dd.MM.yyyy HH:mm') : String(rec['Agent am'] || ''), link: String(rec['Entwurf-Link'] || ''), hinweis: String(rec['Agent Hinweis'] || ''), fotos: '' };
+    schon[idNorm_(id)] = 1;
+    if (a === AGENT_EINGEPLANT) eingeplant.push(x);
+    else if (a === AGENT_ENTWURF) entwuerfe.push(x);
+    else if (a === AGENT_FEHLER) fehler.push(x);
+    else if (istAnalyse_(rec)) {
+      const q = anaMap[idNorm_(id)], p = st === 'Bereit' ? [] : pruefe_(rec), f = st === 'Bereit' ? [] : (p.length ? p : [st]);
+      x.fotos = q ? (Number(q.fotos) || 0) : '';
+      if (!String(rec['Foto-Ordner'] || '').trim()) f.push('kein Foto-Ordner');
+      else if (x.fotos !== '' && x.fotos < min) f.push(x.fotos + ' Fotos, mindestens ' + min);
+      x.grund = f.join(', '); kandidaten.push(x);
+    }
+  });
+  analyseListe().forEach(function (q) {
+    if (schon[idNorm_(q.id)]) return;
+    const g = [], n = Number(q.fotos) || 0;
+    if (q.mm) g.push('liegt im Matchmaker');
+    if (n < min) g.push(n + ' Fotos, mindestens ' + min);
+    if (!q.preis) g.push('kein Startpreis');
+    if (!q.titel) g.push('kein Titel');
+    if (!q.zustand) g.push('kein Zustand');
+    kandidaten.push({ id: q.id, titel: q.titel || q.name, preis: q.preis, zustand: q.zustand, fotos: n, grund: g.join(', ') });
+  });
+  return { kandidaten: kandidaten, eingeplant: eingeplant, entwuerfe: entwuerfe, fehler: fehler, min: min };
+}
+/** Ein Stück für die Nacht einplanen: falls nötig zuerst übernehmen (wie «Listen»), dann Agent = Eingeplant. Nur «Bereit». Antwort statt Fehler, damit die Oberfläche weiterläuft. */
+function agentEinplanen(id) {
+  id = String(id || '').trim();
+  try {
+    if (!id) throw new Error('Keine Nummer.');
+    if (!listingsIndex_()[idNorm_(id)]) { starteListing(id, false, []); vergiss_(); }
+    const lock = sperre_(20000);
+    try {
+      const sh = SpreadsheetApp.getActive().getSheetByName(TAB_L), z = findeZeile_(sh, id);
+      if (!z) throw new Error('Listing nicht gefunden.');
+      const rec = zeileZuRec_(sh, z), a = String(rec['Agent'] || '').trim();
+      if (rec['Status'] !== 'Bereit') { const f = pruefe_(rec); throw new Error('ist «' + rec['Status'] + '»' + (f.length ? ': ' + f.join(', ') : '')); }
+      if (a) throw new Error('ist schon im Nachtlauf («' + a + '»).');
+      sh.getRange(z, col_('Agent'), 1, 4).setValues([[AGENT_EINGEPLANT, new Date(), '', '']]);
+      vergiss_();
+      log_('Agent eingeplant', id, String(rec['Titel'] || ''));
+    } finally { lock.releaseLock(); }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, grund: String(err.message || err).replace(/^Bitte bestätigen: /, '').replace(/\s\[[a-z]+\]$/, '') };
+  }
+}
+/** Aus dem Nachtlauf nehmen (Eingeplant, Fehler oder ein Entwurf, der auf Ricardo gelöscht wurde). Das Listing bleibt «Bereit». */
+function agentEntfernen(id) {
+  id = String(id || '').trim();
+  const lock = sperre_(20000);
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(TAB_L), z = findeZeile_(sh, id);
+    if (!z) throw new Error('Listing ' + id + ' nicht gefunden.');
+    const a = String(sh.getRange(z, col_('Agent')).getValue() || '').trim();
+    sh.getRange(z, col_('Agent'), 1, 4).setValues([['', '', '', '']]);
+    vergiss_();
+    log_('Agent entfernt', id, a);
+  } finally { lock.releaseLock(); }
+  return agentDaten();
 }
 
