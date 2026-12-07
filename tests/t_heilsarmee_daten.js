@@ -37,7 +37,8 @@ rtH.rows.push(['HEILSARMEE'], [], KOPF, ['', 'PG-100', 'S1', '', 'Testmarke Spei
 rtO.rows.push(KOPF, ['', 'PG-200', 'S2', '', '=Beispiel Lampe', '2', '0012345678905', '', 'Home', '118,00', '', '', '', 'ONL-3'], ['', 'PG-100', 'S2', '', 'Doppelt', '1', '', '', '', '', '', '', '', '']);
 let rtLesbar = true, rtGelesen = 0, rtSchreibt = 0;
 [rtH, rtO].forEach((b) => { ['appendRow', 'deleteRow', 'clear'].forEach((f) => { b[f] = () => { rtSchreibt++; }; }); });
-c.SpreadsheetApp.openById = () => { rtGelesen++; if (!rtLesbar) throw new Error('kein Zugriff'); return { getSheetByName: (nm) => ({ Heilsarmee: rtH, Online: rtO }[nm] || null) }; };
+const LSP = { getDataRange: () => ({ getDisplayValues: () => [['Palette-ID', 'Kanal', 'Lagerort', 'Status']] }) };   // 1.8.0: Lager Scan, leer
+c.SpreadsheetApp.openById = (id) => { if (id === '1U_xNdL96lri5tHx1LzMYki1hY0kgTFJeVuDV89O9wW8') return { getSheetByName: (nm) => (nm === 'Paletten' ? LSP : null) }; rtGelesen++; if (!rtLesbar) throw new Error('kein Zugriff'); return { getSheetByName: (nm) => ({ Heilsarmee: rtH, Online: rtO }[nm] || null) }; };
 
 // CSV
 eq(c.csv_('﻿a,b\n"x, y","Zeile 1\nZeile 2"\n"sagt ""hallo""",2\n\n'), [['a', 'b'], ['x, y', 'Zeile 1\nZeile 2'], ['sagt "hallo"', '2']], 'CSV: BOM, Komma im Feld, Umbruch im Feld, doppelte Anführungszeichen, Leerzeile');

@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.7.1';
+const VERSION = '1.8.0';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -24,6 +24,8 @@ const CONFIG_DEFAULTS = [
   ['RABATT_NEU', 0.5, 'Neu: Rabatt auf den OVP (0.5 = 50% Rabatt, Preis = 50% vom OVP)'],
   ['RABATT_GEBRAUCHT', 0.75, 'Gebraucht: Rabatt auf den ungefähren Neupreis (0.75 = 75% Rabatt, Preis = 25% vom Neupreis)'],
   ['LOT_PREFIX', 'BRO-', 'Vorsilbe der Lot-ID'],
+  /* 1.8.0 Jonas B. 07.12.2026: keine Palette eröffnen, die es schon gibt (auch nicht im Lager Scan) */
+  ['LAGER_SCAN_ID', '1U_xNdL96lri5tHx1LzMYki1hY0kgTFJeVuDV89O9wW8', 'Sheet-ID des Lager Scan (wird nur gelesen): Paletten dort gelten als vergeben. «aus» = keine Prüfung'],
   /* 1.6.0 Adminbereich (Jonas B. 03.12.2026) */
   /* Jonas B. 03.12.2026: «Alle müssen Adminsachen machen können» → Standard «Alle». Mit Mail-Adressen lässt es sich später einschränken. */
   ['ADMINS', 'Alle', 'Wer den Adminbereich sieht: «Alle» oder Mail-Adressen, Komma getrennt (Lots eröffnen und abschliessen, Daten einlesen, Suche einstellen)'],
@@ -390,13 +392,32 @@ function suche(q) {
   return { treffer: t };
 }
 
+/* ---------- Keine doppelten Paletten (1.8.0, Jonas B. 07.12.2026) ----------
+ * «Die Tools sollen keine Paletten eröffnen können, die es schon gibt.» Heilsarmee-Paletten entstehen auch im Lager Scan
+ * (Sheet von Jonas M., Tab «Paletten», Spalte «Lagerort», z. B. BRO-12). Deren Namen gelten hier als vergeben, egal welcher Status.
+ * Vergleich ohne Gross-/Kleinschreibung, Leerschläge und Striche: «BRO-12», «bro 12» und «BRO12» sind dieselbe Palette.
+ * Ist der Lager Scan nicht lesbar, wird kein Lot eröffnet (lieber eine Fehlermeldung als eine doppelte Nummer). */
+function lotSchluessel_(x) { return str_(x).toLowerCase().replace(/[\s\-–—_]+/g, ''); }
+
+function lagerScanNamen_() {
+  const id = str_(getConfig_().LAGER_SCAN_ID);
+  if (!id || id.toLowerCase() === 'aus') return [];                         // «aus» = keine Prüfung (bewusst abgeschaltet; leer gilt als Standard)
+  let sh = null;
+  try { sh = SpreadsheetApp.openById(id).getSheetByName('Paletten'); } catch (e) { sh = null; }
+  if (!sh) throw new Error('Lager Scan nicht lesbar: Es wird kein Lot eröffnet, damit keine Nummer doppelt entsteht. Bitte später nochmals oder Jonas B. melden.');
+  const v = sh.getDataRange().getDisplayValues(), i = v.length ? v[0].map((h) => str_(h)).indexOf('Lagerort') : -1;
+  if (i < 0) throw new Error('Lager Scan: Spalte «Lagerort» im Tab «Paletten» fehlt. Es wird kein Lot eröffnet.');
+  return v.slice(1).map((r) => str_(r[i])).filter(Boolean);
+}
+
 function neuesLot(von) {
   nurAdmin_();
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const cfg = getConfig_(), sh = tab_('Lots', LOT_COLS), pre = str_(cfg.LOT_PREFIX) || 'BRO-';
+    const preK = lotSchluessel_(pre), hier = zeilen_(sh, LOT_COLS).map((l) => str_(l['Lot'])), dort = lagerScanNamen_();
     let max = 0;                                                            // nur Lots mit der Vorsilbe zählen: eigene Namen (Palette-500) verschieben die Zählung nicht
-    zeilen_(sh, LOT_COLS).forEach((l) => { const id = str_(l['Lot']); if (id.toLowerCase().indexOf(pre.toLowerCase()) !== 0) return; const k = id.slice(pre.length); if (/^\d+$/.test(k)) max = Math.max(max, Number(k)); });
+    hier.concat(dort).forEach((id) => { const k = lotSchluessel_(id); if (k.indexOf(preK) !== 0) return; const z = k.slice(preK.length); if (/^\d+$/.test(z)) max = Math.max(max, Number(z)); });
     const lot = pre + (max + 1);
     sh.appendRow([lot, new Date(), str_(von) || nutzer_(), 'Offen', '', 0, 0, 0]);
     return { lot: lot, lots: lots_() };
@@ -420,6 +441,8 @@ function lotVonHand(name, zahl, von) {
   try {
     const sh = tab_('Lots', LOT_COLS);
     if (zeilen_(sh, LOT_COLS).some((l) => str_(l['Lot']).toLowerCase() === klein)) throw new Error('Lot ' + lot + ' gibt es schon.');
+    const key = lotSchluessel_(lot);                                        // 1.8.0: auch nicht, wenn es die Palette im Lager Scan schon gibt
+    if (lagerScanNamen_().some((x) => lotSchluessel_(x) === key)) throw new Error('Palette ' + lot + ' gibt es schon im Lager Scan. Bitte andere Zahl.');
     // Die Inventarliste wird ein Tab mit dem Namen des Lots: kein bestehender Tab darf so heissen (er würde beim Abschluss überschrieben)
     if (SpreadsheetApp.getActive().getSheets().some((x) => str_(x.getName()).toLowerCase() === klein)) throw new Error('Im Sheet gibt es schon einen Tab «' + lot + '». Bitte andere Zahl oder anderen Namen.');
     sh.appendRow([lot, new Date(), str_(von) || nutzer_(), 'Offen', '', 0, 0, 0]);

@@ -70,7 +70,8 @@ const rt = blatt('Heilsarmee');
 rt.rows.push(['HEILSARMEE'], [], [], [], [], ['', 'ID', 'Sendung', 'Erfasst', 'Bezeichnung', '#', 'Barcode', 'Link', 'Kategorie', 'OVP', 'VP', 'Wert', 'CH', 'Lagerort']);
 rt.rows.push(['', 'PG-100', 'S1', '', 'Testmarke Speiseteller Gamma', '1', '7612345678901', '', 'Home', '39,00', '', '', '', 'HEI-1']);
 rt.rows.push(['', 'PG-102', 'S1', '', 'Ubiquiti Poe-24-12w-G', '2', '0134389313', '', 'Tech', '13,30', '', '', '', 'HEI-1']);
-c.SpreadsheetApp.openById = () => ({ getSheetByName: (nm) => (nm === 'Heilsarmee' ? rt : null) });
+const LS = blatt('Paletten'); LS.rows.push(['Palette-ID', 'Kanal', 'Lagerort', 'Status']);   // 1.8.0: Lager Scan, hier leer
+c.SpreadsheetApp.openById = (id) => (id === '1U_xNdL96lri5tHx1LzMYki1hY0kgTFJeVuDV89O9wW8' ? { getSheetByName: (nm) => (nm === 'Paletten' ? LS : null) } : { getSheetByName: (nm) => (nm === 'Heilsarmee' ? rt : null) });
 const cache = {}; c.CacheService = { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; } }) };
 
 c.setup();

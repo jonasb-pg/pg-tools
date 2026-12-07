@@ -129,3 +129,11 @@ Jonas B. 04.12.2026: «Pal aus dem Reuse Bubble Export sollte im Tool angezeigt 
 - Tests: t_heilsarmee_reuse_ui.py (Marke im Treffer und auf dem Stück-Screen), übrige unverändert bestanden.
 - Live seit 04.12.2026 14:12 als Bereitstellungs-Version 12 «1.7.1 Lagerort aus Bubble sichtbar». Editor vorher = 1.7.0, nachher = Repo (Code.gs 37779 / 1880270390, Index.html 52550 / 3922757137).
   Die Live-Adresse liefert die neue Oberfläche. TOOL LINKS nachgeführt. Nicht am echten Sheet durchgeklickt (Namensabfrage blockiert die Fernsteuerung).
+
+## 1.8.0 Keine Palette doppelt (07.12.2026, Go Jonas B. 14:41)
+- Entscheid Jonas B. 07.12.2026: «Die Tools sollen keine Paletten eröffnen können, die es schon gibt.» Heilsarmee-Paletten entstehen auch im Lager Scan (Sheet «Lager Scan DB TEST» von Jonas M., Tab «Paletten», Spalte «Lagerort»).
+- `neuesLot` zählt die nächste Nummer über die Lots hier und die Lagerorte im Lager Scan; `lotVonHand` lehnt Namen ab, die es dort schon gibt. Vergleich ohne Gross-/Kleinschreibung, Leerschläge, Striche. Lager Scan nicht lesbar = kein Lot (Fehlermeldung). Config `LAGER_SCAN_ID`, «aus» schaltet die Prüfung ab.
+- Tests: tests/t_heilsarmee_palette.js (15), bestehende Tests angepasst (Stub Lager Scan).
+- Live seit 07.12.2026 14:46 als Bereitstellungs-Version 13. Editor vorher = 1.7.1 (Code.gs 37779 / 1880270390, Index.html 52550 / 3922757137), nachher = Repo (Code.gs 39901 / 153339074, Index.html 52964 / 762025838). `setup` 14:44 (Config-Zeile LAGER_SCAN_ID). TOOL LINKS nachgeführt.
+- Gegenrichtung (Lager Scan prüft Heilsarmee Tool) fehlt: Code bei Jonas M.
+- Daten 04./07.12.2026: BRO-4 bis 10 im Sheet abgeschlossen (4–7 «nicht geliefert»), BRO-11 in den Lager Scan verschoben, BRO-11 bis 17 hier storniert (Nummern liegen im Lager Scan).
