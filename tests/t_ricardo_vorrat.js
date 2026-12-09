@@ -126,6 +126,10 @@ fest(9); liest = 0; S.c('suchVorrat()');
 ok(liest === Object.keys(S.RT).length, 'suchVorrat um 9 Uhr: alle Tabs gelesen (' + liest + ')');
 ok(!!S.c("gepacktLesen_('ana-lang:' + VERSION)"), 'lange Kopie der Analyse da');
 liest = 0; S.c('suchVorrat()'); ok(liest === 1, 'nächster Lauf: nur Such-Tab (' + liest + ')');
+/* 09.12.2026: kein zweiter Lauf, solange einer läuft; Merker danach weg */
+ok(!S.CACHE['vorrat:laeuft'], 'Merker «läuft» nach dem Lauf entfernt');
+S.CACHE['vorrat:laeuft'] = '1'; liest = 0; S.c('suchVorrat()'); ok(liest === 0, 'voriger Lauf noch aktiv: übersprungen (' + liest + ')');
+delete S.CACHE['vorrat:laeuft'];
 S.ctx.Date = echt;
 delete S.CACHE['ana:' + S.c('VERSION') + ':n'];
 S.c('ANALYSE_FRISCH = null');
@@ -134,4 +138,11 @@ r = S.c("suche('Stihl')");
 ok(r.treffer.length === 1 && r.treffer[0].quelle === 'analyse' && anaOeffnen === 0, 'Suche nimmt die lange Kopie der Analyse (ANALYSE TOOL nicht geöffnet)');
 S.c('ANALYSE_FRISCH = null');
 S.c("analyseListe()"); ok(anaOeffnen === 1, 'Liste «Aus der Analyse» liest weiter frisch nach 60 s');
+/* 09.12.2026: Zeitmessung der Suche stört das Ergebnis nicht und bleibt nicht hängen */
+r = S.c("suche('Toaster')"); ok(r.treffer.length >= 1 && S.c('SUCH_T') === null, 'Suche mit Zeitmessung: Treffer da, Messung aufgeräumt');
+/* 09.12.2026: Start der Web-App ohne Mailprüfung */
+const html = fs.readFileSync(path.join(__dirname, '../apps/ricardo/Index.html'), 'utf8');
+const startTeil = html.slice(html.lastIndexOf("api(L, 'startDaten'") - 800);
+ok(!/still\('mailsJetzt'/.test(startTeil) && /still\('aufgaben'/.test(startTeil), 'Start lädt die Aufgaben ohne Mailprüfung');
+ok(/ruf\('mailsJetzt'/.test(html), 'Knopf «Mails prüfen» ruft die Mailprüfung weiterhin');
 console.log(fehler ? fehler + ' FEHLER' : 'alle Tests ok'); process.exit(fehler ? 1 : 0);

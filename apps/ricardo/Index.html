@@ -2999,7 +2999,8 @@ Object.assign(AKTIONEN, {
     lade(false); S = s; texte(); zeige('cockpit');
     /* Tempo 19.10.2026: die Marken in einem Aufruf (statt verkaeufe, retouren und ein zweites ablauf('taeglich')); «Täglich» setzt seine Marke selbst */
     zaehlerLaden();
-    still('mailsJetzt', [], function (a) { AU = a; marke($('z-aufgaben'), a.anzahl); if (CP) { CP.aufgaben = a; if (ANSICHT === 'cockpit') zeichneCockpit(); } });
+    /* Tempo 09.12.2026: beim Start keine Mailprüfung mehr (hielt bis 14 s die Sperre, das Cockpit wartete). Mails holt der Auslöser alle 30 Minuten, sofort über «Mails prüfen». */
+    still('aufgaben', [], function (a) { AU = a; marke($('z-aufgaben'), a.anzahl); if (CP) { CP.aufgaben = a; if (ANSICHT === 'cockpit') zeichneCockpit(); } });
   }).withFailureHandler(function (e) {
     $('lade').hidden = true; melde(String(e.message || e).replace(/^Error:\s*/, ''), 'stop'); $('hinweis').onclick = null;
   }).api(L, 'startDaten', []);

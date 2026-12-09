@@ -5,7 +5,7 @@
  * Einmalig: Funktion "einrichten" ausführen. Danach als Web-App bereitstellen.
  */
 
-const VERSION = '2026-12-07.3';
+const VERSION = '2026-12-09.1';
 const TAB_L = 'Listings', TAB_E = 'Einstellungen', TAB_V = 'Versand', TAB_LOG = 'Log', TAB_S = 'Verkäufe', TAB_P = 'Post-Adressen', TAB_W = 'Wochenübersicht', TAB_R = 'Retouren', TAB_A = 'Auszahlungen', TAB_D = 'Doku', TAB_I = 'Posteingang', TAB_F = 'Feedback';
 const TZ = 'Europe/Zurich';
 
@@ -485,12 +485,23 @@ function startDaten() {
  * Gleiche EAN aus verschiedenen Quellen mit verschiedener Nummer: Warnung «möglicherweise dasselbe Stück».
  */
 function suche(q) {
-  try { return sucheIntern_(q, false); } finally { VORRAT = null; }
+  SUCH_T = { t0: Date.now(), teile: [] };
+  try { return sucheIntern_(q, false); }
+  finally {
+    VORRAT = null;
+    /* Tempo 09.12.2026: Dauer pro Schritt in die Cloud-Logs (kein Schreibzugriff aufs Sheet), damit man sieht, wo die Suche Zeit braucht */
+    const ms = Date.now() - SUCH_T.t0;
+    if (ms >= 2000) console.log('Tempo suche ' + ms + ' ms: ' + SUCH_T.teile.join(' · '));
+    SUCH_T = null;
+  }
 }
+var SUCH_T = null;
+function suchMarke_(name) { if (!SUCH_T) return; const j = Date.now(); SUCH_T.teile.push(name + ' ' + (j - (SUCH_T.letzt || SUCH_T.t0)) + ' ms'); SUCH_T.letzt = j; }
 function sucheIntern_(q, frisch) {
   q = String(q || '').trim();
   if (q.length < 3) return { treffer: [], andere: [], archiv: [], eigene: [], hinweis: 'Bitte mindestens 3 Zeichen eingeben oder eine EAN scannen.' };
   const src = rtQuelle_(), passt = matcher_(q), listings = listingsIndex_(), ana = {}, aktiv = {}, lesefehler = [];
+  suchMarke_(frisch ? 'frisch: Start' : 'Start');
   const mitStatus = function (r, quelle) {
     const l = r.id ? listings[idNorm_(r.id)] : null;
     r.status = l ? l.status : ''; r.teilVon = l && l.teilVon ? l.teilVon : ''; r.entscheid = l && l.vergeben ? l.entscheid : ''; r.quelle = quelle;
@@ -500,8 +511,10 @@ function sucheIntern_(q, frisch) {
   const treffer = [], andere = [], archiv = [], eigene = [];
   const tabs = rtTabs_(src, frisch);
   if (!VORRAT) vorratLaden_(tabs.such.concat(tabs.hinweis, tabs.archiv));
+  suchMarke_('Kopie laden');
   /* Analyse immer aus der Kopie (höchstens 5 Minuten alt, Auslöser suchVorrat): frisch lesen kostet 3 s. Der Start liest sie ohnehin frisch. */
   leseAnalyse_(false, true).filter(passt).forEach(function (r) { ana[idNorm_(r.id)] = true; treffer.push(mitStatus(r, 'analyse')); });
+  suchMarke_('Analyse');
   /* Prüfung 17 (24.10.2026, richtiggestellt): Der zweite Durchgang (nichts gefunden) liest nur die Such-Tabs frisch. Die Analyse kommt auch dann aus der
      Kopie (Tempo, bewusst seit .3); Hinweis- und Archiv-Tabs ebenso. Ein eben analysiertes Stück steht im Return Tool (meist Tab «Analyse», Lagerort
      «Analyse») und wird dort gefunden; beim Start liest das Tool die Analyse frisch (findeAnalyse_) und nimmt dann deren Angaben. */
@@ -514,9 +527,11 @@ function sucheIntern_(q, frisch) {
       });
     });
   });
+  suchMarke_('Such- und Hinweis-Tabs');
   tabs.archiv.forEach(function (tab) {
     quelleSicher_(src, tab, false, lesefehler, false).filter(passt).forEach(function (r) { r.archiv = true; archiv.push(mitStatus(r, 'archiv')); });
   });
+  suchMarke_('Archiv');
   listingsZeilen_().filter(passt).forEach(function (r) {
     const k = idNorm_(r.id);
     if (ana[k] || aktiv[k]) return;                                  // steht schon oben, mit Status
@@ -526,6 +541,7 @@ function sucheIntern_(q, frisch) {
   });
   /* Nichts gefunden mit der gemerkten Kopie: vielleicht wurde das Stück eben erst im Return Tool erfasst. Dann einmal frisch lesen. */
   if (!frisch && !treffer.length && !andere.length && !archiv.length && !/^(RC|AN)[\s'\-]?\d+$/i.test(q)) return sucheIntern_(q, true);   // RC-, AN-: stehen nie im Return Tool
+  suchMarke_('Listings');
   warnungen_(treffer.concat(andere, archiv, eigene));
   return { treffer: treffer.slice(0, 40), andere: andere.slice(0, 40), archiv: archiv.slice(0, 20), eigene: eigene.slice(0, 20),
     mehr: treffer.length > 40 || andere.length > 40 || archiv.length > 20 || eigene.length > 20,
@@ -675,7 +691,13 @@ function suchVorrat() {
   if (vonWebApp_()) return;                                               // Prüfung 21: nur als Auslöser (oder im Editor), nicht über die Web-App
   const h = Number(Utilities.formatDate(new Date(), TZ, 'H'));
   if (h < 6 || h >= 21) return;
-  vorratFuellen_();
+  /* Tempo 09.12.2026: Läufe dauerten bis 455 s und überschnitten sich. Läuft noch einer, startet kein zweiter (Merker höchstens 10 Minuten). */
+  const c = CacheService.getScriptCache();
+  if (c.get('vorrat:laeuft')) { console.log('suchVorrat: voriger Lauf noch aktiv, übersprungen'); return; }
+  c.put('vorrat:laeuft', String(Date.now()), 600);
+  const t0 = Date.now();
+  try { vorratFuellen_(); }
+  finally { try { c.remove('vorrat:laeuft'); } catch (e) { /* läuft nach 10 Minuten ab */ } console.log('suchVorrat ' + (Date.now() - t0) + ' ms'); }
 }
 function vorratFuellen_() {
   const c = CacheService.getScriptCache(), src = rtQuelle_(), t = rtTabs_(src, true);
