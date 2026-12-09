@@ -5,7 +5,7 @@
  * Einmalig: Funktion "einrichten" ausführen. Danach als Web-App bereitstellen.
  */
 
-const VERSION = '2026-12-09.1';
+const VERSION = '2026-12-09.2';
 const TAB_L = 'Listings', TAB_E = 'Einstellungen', TAB_V = 'Versand', TAB_LOG = 'Log', TAB_S = 'Verkäufe', TAB_P = 'Post-Adressen', TAB_W = 'Wochenübersicht', TAB_R = 'Retouren', TAB_A = 'Auszahlungen', TAB_D = 'Doku', TAB_I = 'Posteingang', TAB_F = 'Feedback';
 const TZ = 'Europe/Zurich';
 
@@ -3779,6 +3779,8 @@ function feedbackStatus(r, text, status) {
 
 function adminSuche(q) { pruefeAdmin_(); return sucheAlles_(q); }
 function sucheAlles_(q) {
+  /* 09.12.2026: Scanner mit US-Tastatur liefern «PG'123» statt «PG-123» (Schweizer Tastatur): Apostroph nach dem Kürzel wie Bindestrich */
+  q = String(q == null ? '' : q).trim().replace(/^([A-Za-z]{2})[’'‘`´]\s*(?=\d)/, '$1-');
   /* Feedback Jonas 02.11.2026: Käufer auch über Vor- und Nachnamen finden; Akzente und Gross/klein egal («andre» findet «André») */
   const norm = function (t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   const woerter = norm(q).split(/\s+/).filter(String);

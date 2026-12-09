@@ -12,4 +12,10 @@ ok(nrn('andre').indexOf('9101') !== -1, 'Vorname allein, ohne Akzent, klein');
 ok(nrn('ZELLER').indexOf('9101') !== -1, 'Nachname gross, ohne Akzent');
 ok(nrn('k4').indexOf('9101') !== -1, 'Ricardo-Benutzername wie bisher');
 ok(nrn('Vera').length === 0, 'Fremder Name findet nichts');
+/* 09.12.2026: Scan mit US-Tastatur liefert «PG'100» */
+const ids = q => S.c('cockpitSuche')(q).listings.map(l => l.id);
+ok(ids("PG'100").indexOf('PG-100') !== -1, "Cockpit findet PG'100 (Apostroph vom Scanner)");
+ok(ids('PG’100').indexOf('PG-100') !== -1, 'Cockpit findet PG’100 (typografischer Apostroph)');
+ok(nrn("PG'100").indexOf('9101') !== -1, "Verkauf über PG'100 gefunden");
+ok(ids('PG-100').indexOf('PG-100') !== -1, 'PG-100 wie bisher');
 console.log('Alle Suche-Tests bestanden');
