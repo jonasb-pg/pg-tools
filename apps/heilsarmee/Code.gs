@@ -12,7 +12,7 @@
  * Das Return Tool wird nur gelesen (Entscheid Jonas B. 30.10.2026). Das Verschieben ins «Archiv Heilsarmee» macht das Team selbst.
  * Preisstufen: 1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59, dann 69, 79 … (Pilot-Excel, Tab PREISE GEBRAUCHT).
  */
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 const TZ = 'Europe/Zurich';
 
 const CONFIG_DEFAULTS = [
@@ -75,7 +75,8 @@ function zahl_(v) {
   return isFinite(n) ? n : null;
 }
 const eanNorm_ = (v) => str_(v).replace(/\D/g, '').replace(/^0+/, '');          // UPC-A (12) = EAN-13 mit führender 0
-const pgNorm_ = (v) => str_(v).toUpperCase().replace(/[–—\s]/g, '-').replace(/-+/g, '-');
+/* 09.12.2026: Scanner mit US-Tastatur tippen auf der Schweizer Tastatur «PG'123» statt «PG-123»: Apostrophe gelten wie ein Bindestrich */
+const pgNorm_ = (v) => str_(v).toUpperCase().replace(/[–—'’‘`´\s]/g, '-').replace(/-+/g, '-');
 const fmtZeit_ = (d) => Utilities.formatDate(d, TZ, 'dd.MM.yyyy HH:mm');
 function nutzer_() { try { return Session.getActiveUser().getEmail() || ''; } catch (e) { return ''; } }
 

@@ -34,6 +34,8 @@ eq(c.suche_('7612345678901', L, { 'PG-100': 'BRO-1/1 (BRO-1)' }).map((x) => x.id
 eq(c.suche_('12345678905', L, {}).map((x) => x.id), ['PG-102'], 'UPC ohne führende 0');
 eq(c.suche_('pg-102', L, {}).map((x) => x.id), ['PG-102'], 'PG-ID klein');
 eq(c.suche_('PG–102', L, {}).map((x) => x.id), ['PG-102'], 'PG-ID mit Gedankenstrich');
+eq(c.suche_("PG'102", L, {}).map((x) => x.id), ['PG-102'], 'PG-ID mit Apostroph (Scanner mit US-Tastatur, 09.12.2026)');
+eq(c.suche_('PG’102', L, {}).map((x) => x.id), ['PG-102'], 'PG-ID mit typografischem Apostroph');
 eq(c.suche_('topf beta', L, {}).map((x) => x.id), ['PG-102'], 'Name');
 eq(c.suche_('', L, {}), [], 'leer');
 
