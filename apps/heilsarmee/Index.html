@@ -128,9 +128,8 @@
       <div class="muted" style="margin-top:6px" data-t="aSucheInfo">Gilt für alle Geräte ab dem nächsten Start des Tools.</div>
     </div>
     <div class="trenn"><span class="lbl" data-t="lots">Lots</span>
-      <button class="btn primary" id="aNeuesLot" onclick="neuesLot()" data-t="neuesLot" style="margin-bottom:8px">Neues Lot</button>
-      <!-- 1.7.0 (Jonas B. 04.12.2026): Lot mit eigenem Namen und eigener Zahl, z. B. Palette-3 -->
-      <div style="margin-bottom:12px"><span class="lbl" data-t="eigenesLot">Eigener Name, z. B. Palette</span>
+      <!-- 1.9.0 (Jonas B. 10.12.2026): neue Lots nur noch von Hand mit Name und Zahl, keine automatische Nummer mehr -->
+      <div style="margin-bottom:12px" id="aNeuesLotForm"><span class="lbl" data-t="eigenesLot">Neues Lot: Name und Zahl, z. B. BRO 24</span>
         <div class="eigenReihe"><div class="field"><input id="eName" type="text" autocomplete="off" maxlength="30" aria-label="Name" onkeydown="if(event.key==='Enter'){event.preventDefault();$('eZahl').focus();}"></div><div class="field"><input id="eZahl" type="text" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Zahl" onkeydown="if(event.key==='Enter'){event.preventDefault();eigenesLot();}"></div><button class="btn" id="btnEigenesLot" onclick="eigenesLot()" data-t="erstellen">Erstellen</button></div>
       </div>
       <div id="aLots" class="stack"></div>
@@ -166,7 +165,7 @@ const LS = { get: (k, d) => { try { const v = localStorage.getItem('ha.' + k); r
 let L = LS.get('lang', 'de') === 'en' ? 'en' : 'de';
 const T = {
   zurueck: ['Zurück', 'Back'], name: ['Name', 'Name'], deinName: ['Dein Name', 'Your name'],
-  neuesLot: ['Neues Lot', 'New lot'], eigenesLot: ['Eigener Name, z. B. Palette', 'Own name, e.g. Pallet'], erstellen: ['Erstellen', 'Create'], phName: ['Name', 'Name'], phZahl: ['Zahl', 'No.'],
+  neuesLot: ['Neues Lot', 'New lot'], eigenesLot: ['Neues Lot: Name und Zahl, z. B. BRO 24', 'New lot: name and number, e.g. BRO 24'], lotVonHandInfo: ['Name und Zahl des neuen Lots eingeben, dann «Erstellen».', 'Enter name and number of the new lot, then «Create».'], erstellen: ['Erstellen', 'Create'], phName: ['Name', 'Name'], phZahl: ['Zahl', 'No.'],
   nameFehlt: ['Bitte einen Namen eingeben.', 'Please enter a name.'], zahlFehlt: ['Bitte eine Zahl eingeben (1 bis 99999).', 'Please enter a number (1 to 99999).'], lots: ['Lots', 'Lots'], keineLots: ['Noch keine Lots.', 'No lots yet.'],
   stuecke: ['{0} Stücke', '{0} items'], eroeffnet: ['{0} eröffnet', '{0} opened'],
   abgeschlossenInfo: ['{0} ist abgeschlossen. Reporting im Sheet, Tab «{0}».', '{0} is closed. Report in the sheet, tab «{0}».'],
@@ -315,9 +314,11 @@ function zeichneLots() {
     esc(t('stuecke', x.stuecke)) + ' · CHF ' + chf(x.summe) + ' · ' + esc(x.eroeffnet) + '</span></span></button>').join('') : '<div class="muted">' + t('keineLots') + '</div>';
   if (!boot.admin && !l.some((x) => x.status === 'Offen')) $('lotListe').innerHTML += '<div class="note">' + t('keineOffenen') + '</div>';
 }
+/* 1.9.0 (Jonas B. 10.12.2026): «Neues Lot» eröffnet kein Lot mehr mit automatischer Nummer, sondern führt zum Feld für Name und Zahl. */
 function neuesLot() {
-  busy(true);
-  call('neuesLot', name()).then((r) => { busy(false); boot.lots = r.lots; toast(t('eroeffnet', r.lot)); if (screen === 'admin') zeichneAdmin(); else oeffneLot(r.lot); }).catch((e) => { busy(false); toast(srv(e.message), 6000); });
+  if (screen !== 'admin') zeige('admin');
+  toast(t('lotVonHandInfo'), 4000);
+  setTimeout(() => { const f = $('aNeuesLotForm'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'center' }); $('eName').focus(); }, 50);
 }
 /* 1.7.0: Lot mit eigenem Namen und eigener Zahl (z. B. Palette-3). Bleibt im Adminbereich, das Lot steht danach in der Liste. */
 function eigenesLot() {

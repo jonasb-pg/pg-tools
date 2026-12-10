@@ -141,8 +141,10 @@ with sync_playwright() as p:
     pg.click('#aSucheWahl [data-w="Nur Reuse"]'); pg.wait_for_function("boot.suche === 'Nur Reuse'")
     check('Admin: Nur Reuse gesetzt und markiert', 'sel' in pg.get_attribute('#aSucheWahl [data-w="Nur Reuse"]', 'class') and pg.evaluate('SUCHE') == 'Nur Reuse')
     if BILD: pg.screenshot(path=os.path.join(BILD, 'ha_admin.png'), full_page=True)
-    pg.click('#aNeuesLot'); pg.wait_for_function("document.getElementById('aLots').innerText.indexOf('BRO-2') >= 0")
-    check('Admin: Neues Lot bleibt im Adminbereich', pg.is_visible('#screen-admin') and pg.locator('#aLots .x').count() == 2)
+    # 1.9.0: kein automatisches Lot mehr; «Neues Lot» (Startseite) führt zu Name und Zahl
+    check('Admin: kein Knopf für automatisches Lot mehr', pg.locator('#aNeuesLot').count() == 0)
+    pg.click('#btnZurueck'); pg.click('#btnNeuesLot'); pg.wait_for_timeout(300)
+    check('Neues Lot: führt in den Adminbereich zu Name und Zahl, kein Aufruf', pg.is_visible('#screen-admin') and pg.evaluate('document.activeElement.id') == 'eName' and 'neuesLot' not in pg.evaluate('RUFE') and 'Name und Zahl' in pg.inner_text('#toast'))
     # 1.7.0 Lot mit eigenem Namen und eigener Zahl
     check('Eigenes Lot: Felder Name, Zahl und Knopf passen auf 390 px', pg.is_visible('#eName') and pg.is_visible('#eZahl') and pg.eval_on_selector('#btnEigenesLot', 'e => e.getBoundingClientRect().right') <= 390
           and pg.eval_on_selector('#eName', 'e => e.getBoundingClientRect().width') >= 110)
@@ -155,7 +157,7 @@ with sync_playwright() as p:
     pg.fill('#eName', 'palette'); pg.fill('#eZahl', '3'); pg.click('#btnEigenesLot'); pg.wait_for_function("document.getElementById('toast').textContent.indexOf('gibt es schon') >= 0")
     check('doppelt: Meldung vom Server, Eingabe bleibt', pg.input_value('#eName') == 'palette')
     pg.fill('#eName', ''); pg.fill('#eZahl', '')
-    pg.click('#lgEN'); check('Englisch: Titel und Platzhalter', 'OWN NAME' in pg.inner_text('#screen-admin').upper() and pg.get_attribute('#eZahl', 'placeholder') == 'No.'); pg.click('#lgDE')
+    pg.click('#lgEN'); check('Englisch: Titel und Platzhalter', 'NAME AND NUMBER' in pg.inner_text('#screen-admin').upper() and pg.get_attribute('#eZahl', 'placeholder') == 'No.'); pg.click('#lgDE')
     pg.click('#btnZurueck'); check('Startseite zeigt das eigene Lot', 'Palette-3' in pg.inner_text('#lotListe'))
     pg.click('#lotListe >> text=Palette-3'); check('eigenes Lot lässt sich öffnen', pg.is_visible('#screen-lot') and pg.inner_text('#titel').upper() == 'PALETTE-3')
     pg.click('#btnZurueck'); pg.click('#chipAdmin')
