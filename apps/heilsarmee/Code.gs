@@ -474,6 +474,8 @@ function stueckSpeichern(p) {
   const ovp = zahl_(p.ovp), rabatt = zustand === 'Neu' ? cfg.RABATT_NEU : cfg.RABATT_GEBRAUCHT;
   const vorschlag = preisVorschlag_(ovp, rabatt);
   let preis = zahl_(p.preis);
+  /* 1.9.0 (Jonas B. 10.12.2026): ein Preis von Hand muss eine Preisstufe der Heilsarmee sein */
+  if (preis != null && !stufen_(preis + 10).some((x) => Math.abs(x - preis) < 0.001)) throw new Error('Preis CHF ' + preis.toFixed(2) + ' ist keine Preisstufe der Heilsarmee. Bitte eine Stufe aus der Liste wählen.');
   if (preis == null) preis = vorschlag;
   if (preis == null || preis <= 0) throw new Error('Preis fehlt: OVP eingeben oder Brockipreis von Hand.');
   const menge = Math.max(1, Math.round(zahl_(p.menge) || 1));

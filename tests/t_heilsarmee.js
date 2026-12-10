@@ -87,6 +87,8 @@ eq([s1.pos, s1.preis], ['BRO-1/1', 18.9], 'Neu 50%');
 assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-100', bez: 'x', zustand: 'Neu', ovp: 39 }), /\[doppelt\]/, 'doppelt'); n++;
 eq(c.suche('7612345678901').treffer[0].vergeben, 'BRO-1/1 (BRO-1)', 'vergeben angezeigt');
 assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-102', bez: 'x', ovp: 13.3 }), /Neu oder Gebraucht/, 'Zustand Pflicht'); n++;
+assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-102', bez: 'x', zustand: 'Neu', ovp: 20, preis: 5.5 }), /keine Preisstufe/, '1.9.0 Preis nur als Stufe'); n++;
+assert.throws(() => c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-102', bez: 'x', zustand: 'Neu', ovp: 20, preis: 600 }), /keine Preisstufe/, '1.9.0 Preis über 500 nein'); n++;
 const s2 = c.stueckSpeichern({ lot: 'BRO-1', pgid: 'PG-102', bez: 'Ubiquiti Poe-24-12w-G', menge: 2, zustand: 'Gebraucht', ovp: 13.3, preis: 4.9 });
 eq([s2.pos, s2.preis, s2.vorschlag], ['BRO-1/2', 4.9, 2.9], 'Gebraucht 75% Rabatt (13.30 → 3.33 → 2.90), Preis von Hand');
 const s3 = c.stueckSpeichern({ lot: 'BRO-1', bez: 'Fleecedecke', zustand: 'Gebraucht', ovp: '', preis: '6.90' });

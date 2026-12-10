@@ -13,6 +13,7 @@ const RET = [['PG-100','Testmarke Speiseteller',1,'7612345678901',39,'HEI-1'],['
 let REUSE = [['RU1740','1740','Stuhl Holz','Testmarke','Möbel',120,40,1,'H-2','EHF Muri','Muri'],['PG–RU–13503','13503','Pfanne 28 cm','','Haushalt',49.9,null,4,'','Wädi','Wädenswil'],
   ['RU1800','1800','Lampe ohne Neuwert','','Licht',null,null,1,'','EHF Bern','Bern']];
 for (let i = 0; i < 30; i++) REUSE.push(['RU3' + (100 + i), String(3100 + i), 'Glas Serie ' + i, '', 'Haushalt', 10, 3, 1, '', 'EHF Thun', 'Thun']);
+REUSE.push(['RU4001','4001','Lampe Messing','','Beleuchtung',60,20,1,'ZRH-4','EHF Bern','Bern'], ['RU4002','4002','Hocker rot','','Möbel',40,15,1,'ZRH-4','EHF Bern','Bern']);
 const daten = () => ({retouren: RET, reuse: REUSE, vergeben: {'PG-101': 'BRO-0/3 (BRO-0)'}, stand: {retouren: {am: Date.now() - (ALT ? 20 : 1) * 3600000, n: RET.length}, reuse: {am: Date.now() - 7200000, n: REUSE.length}}, jetzt: Date.now()});
 const API = {
   sucheSetzen: (w) => { window.SUCHE = w; return {suche: w}; },
@@ -50,7 +51,7 @@ with sync_playwright() as p:
     pg.goto('http://ha.test/')
     pg.wait_for_function("typeof D !== 'undefined' && D !== null")
     pg.click('#chipAdmin'); st = pg.inner_text('#standText')
-    check('Adminbereich zeigt den Stand beider Listen', 'Retouren: 3 Stücke' in st and 'Reuse: 33 Stücke' in st)
+    check('Adminbereich zeigt den Stand beider Listen', 'Retouren: 3 Stücke' in st and 'Reuse: 35 Stücke' in st)
     check('frisches Abbild: kein Aktualisieren im Hintergrund', 'retourenAktualisieren' not in pg.evaluate('RUFE'))
     check('Daten-Knöpfe passen auf 390 px', pg.eval_on_selector('#btnReuseEin', 'e => e.getBoundingClientRect().right') <= 390)
     pg.click('#btnZurueck')
@@ -111,11 +112,19 @@ with sync_playwright() as p:
     pg.click('#btnZurueck')
     pg.fill('#q', '1800'); pg.click('#btnSuchen'); pg.click('#treffer button')
     check('Reuse ohne Neuwert: Preis von Hand nötig', pg.is_disabled('#btnUebernehmen') and 'OVP fehlt' in pg.inner_text('#preisInfo'))
-    pg.fill('#preisHand', '9.90'); check('Preis von Hand gibt frei', not pg.is_disabled('#btnUebernehmen'))
+    pg.select_option('#preisHand', '9.9'); check('Preis von Hand gibt frei', not pg.is_disabled('#btnUebernehmen'))
     pg.click('#btnZurueck')
     # Löschen gibt das Stück wieder frei
     pg.click('#stuecke .x'); pg.wait_for_function("window._st && window._st.length === 1")
     pg.fill('#q', '13503'); pg.click('#btnSuchen'); check('nach dem Löschen wieder frei', 'schon in' not in pg.inner_text('#treffer'))
+    # 1.9.0 Palette suchen: alle Produkte mit diesem Lagerort aus Bubble
+    pg.fill('#q', 'zrh 4'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
+    check('1.9.0 Palette ZRH-4: Hinweis und beide Produkte', 'Palette ZRH-4 (Bubble): 2 Produkte' in tr and 'Lampe Messing' in tr and 'Hocker rot' in tr and 'Stuhl Holz' not in tr)
+    pg.fill('#q', 'H-2'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
+    check('1.9.0 Palette H-2: ein Produkt', 'Palette H-2 (Bubble): 1 Produkt' in tr and 'Stuhl Holz' in tr)
+    pg.fill('#q', 'Lampe'); pg.click('#btnSuchen'); check('1.9.0 Textsuche zeigt Lagerort weiter', pg.inner_text('#treffer .tag.ort') == 'ZRH-4')
+    # 1.9.0 Preis von Hand nur aus der Liste
+    check('1.9.0 Preis von Hand ist eine Auswahl', pg.evaluate("document.getElementById('preisHand').tagName") == 'SELECT')
     # Englisch
     pg.click('#lgEN'); tr = pg.inner_text('#treffer')
     check('Englisch: Treffer', 'New value CHF' in tr and 'RETURN' in tr.upper())
@@ -125,7 +134,7 @@ with sync_playwright() as p:
     check('Retouren aktualisiert: 4 Stücke', 'Retouren: 4 Stücke' in pg.inner_text('#standText'))
     pg.set_input_files('#reuseDatei', {'name': 'falsch.csv', 'mimeType': 'text/csv', 'buffer': 'Name,Preis\nA,1\n'.encode()})
     pg.wait_for_function("document.getElementById('toast').textContent.indexOf('kein Reuse-Export') >= 0")
-    check('falsche Datei: Meldung, Daten bleiben', pg.evaluate('D.nReuse') == 33)
+    check('falsche Datei: Meldung, Daten bleiben', pg.evaluate('D.nReuse') == 35)
     pg.set_input_files('#reuseDatei', {'name': 'reuse.csv', 'mimeType': 'text/csv', 'buffer': '﻿PG-ID,Beschreibung\nRU1,KLEIN Äpfel\n'.encode('utf-8')})
     pg.wait_for_function("D.nReuse === 1")
     check('Export eingelesen (kleine Datei nach Bestätigung)', 'Reuse: 1 Stücke' in pg.inner_text('#standText') and pg.evaluate("RUFE.filter(x => x === 'reuseEinlesen').length") == 3)

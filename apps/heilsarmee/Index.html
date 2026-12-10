@@ -116,7 +116,7 @@
       <div id="stufenWahl" style="display:none"><div class="stufen4" id="stufen4"></div>
         <select id="stufeMehr" onchange="stufeSetzen(Number(this.value))"></select></div>
       <div class="row2" id="tiefHoch" style="margin-top:12px"><button class="btn" id="btnTiefer" onclick="stufeWahl(-1)">–</button><button class="btn" id="btnHoeher" onclick="stufeWahl(1)">–</button></div>
-      <div id="preisHandBox" style="margin-top:12px"><label class="lbl" for="preisHand" data-t="andererPreis">Anderer Preis CHF</label><div class="field"><input id="preisHand" type="text" inputmode="decimal" autocomplete="off" oninput="rechne()"></div></div>
+      <div id="preisHandBox" style="margin-top:12px"><label class="lbl" for="preisHand" data-t="andererPreis">Anderer Preis CHF</label><select id="preisHand" onchange="rechne()"></select></div>
     </div>
     <button class="btn primary big" id="btnUebernehmen" onclick="uebernehmen()" disabled data-t="uebernehmen">Übernehmen</button>
   </section>
@@ -181,7 +181,7 @@ const T = {
   bez: ['Bezeichnung', 'Description'], ovp: ['OVP / Neupreis CHF', 'Original price CHF'], menge: ['Menge', 'Quantity'], mengeN: ['Menge {0}', 'Quantity {0}'],
   zustand: ['Zustand', 'Condition'], 'z.Neu': ['Neu', 'New'], 'z.Gebraucht': ['Gebraucht', 'Used'],
   schonErfasst: ['Schon erfasst in {0}.', 'Already recorded in {0}.'],
-  preisGun: ['Brockipreis', 'Shop price'], andererPreis: ['Anderer Preis CHF', 'Other price CHF'],
+  preisGun: ['Brockipreis', 'Shop price'], vorschlagNehmen: ['Vorschlag (keine andere Stufe)', 'Suggestion (no other step)'], paletteTreffer: ['Palette {0} (Bubble): {1} Produkte', 'Pallet {0} (Bubble): {1} products'], paletteTreffer1: ['Palette {0} (Bubble): 1 Produkt', 'Pallet {0} (Bubble): 1 product'], andererPreis: ['Anderer Preis CHF', 'Other price CHF'],
   vonHandVorschlag: ['Von Hand (Vorschlag {0})', 'By hand (suggested {0})'], prozentVon: ['{0}% Rabatt auf OVP CHF {1}, gerundet', '{0}% discount on original price CHF {1}, rounded'],
   prozentNeuwert: ['{0}% Rabatt auf Neuwert CHF {1}, gerundet', '{0}% discount on new value CHF {1}, rounded'],
   ovpNichtDa: ['Neupreis nicht verfügbar', 'Original price not available'],
@@ -224,6 +224,7 @@ const SRV_EN = [
   [/^Dieser Name geht nicht: Das Sheet liest «(.+)» als Datum oder Zahl\. Bitte anderen Namen\.$/, 'This name does not work: the sheet reads «$1» as a date or number. Please use another name.'],
   [/^Im Sheet gibt es schon einen Tab «(.+)»\. Bitte andere Zahl oder anderen Namen\.$/, 'The sheet already has a tab «$1». Please use another number or name.'], [/^Lot (.+) ist abgeschlossen\.$/, 'Lot $1 is closed.'],
   [/^Bitte bestätigen: (.+) steht schon in (.+) \((.+)\)\. Trotzdem nochmals erfassen\? \[doppelt\]$/, 'Please confirm: $1 is already in $2 ($3). Record it again anyway? [doppelt]'],
+  [/^Preis CHF ([\d.]+) ist keine Preisstufe der Heilsarmee\. .*$/, 'Price CHF $1 is not a Heilsarmee price step. Please pick a step from the list.'],
   [/^Die Datei ist leer oder kein CSV\.$/, 'The file is empty or not a CSV.'], [/^Das ist kein Reuse-Export: Spalten «PG-ID» und «Beschreibung» fehlen\.$/, 'This is not a Reuse export: columns «PG-ID» and «Beschreibung» are missing.'],
   [/^Im Export steht kein Reuse-Stück\.$/, 'The export contains no Reuse item.'], [/^Im Return Tool wurde kein Stück gefunden\. Die bisherigen Daten bleiben\.$/, 'No item found in the Return Tool. The existing data stays.'],
   [/^Bitte bestätigen: Die Datei hat nur (\d+) Stücke, bisher waren es (\d+)\. Trotzdem einlesen\? \[bestaetigen\]$/, 'Please confirm: The file has only $1 items, before there were $2. Import anyway? [bestaetigen]'],
@@ -242,7 +243,7 @@ function setLang(l) {
   /* Sichtbares neu zeichnen, ohne Eingaben zu verlieren */
   if (screen === 'start') zeichneLots();
   zeichneStand(); zeichneAdmin();
-  if (screen === 'lot' && lot) { ladeStuecke(window._st); if (window._t && $('treffer').innerHTML) zeichneTreffer(window._t, window._tn); }
+  if (screen === 'lot' && lot) { ladeStuecke(window._st); if (window._t && $('treffer').innerHTML) zeichneTreffer(window._t, window._tn, window._tp); }
   if (screen === 'stueck' && st) { kopfStueck(); if (st.ovpNA) stufenZeichnen(); rechne(); }
 }
 let boot = { admin: false, suche: 'Alles', rabattNeu: .5, rabattGebraucht: .75, stufen: [1.9, 2.9, 4.9, 6.9, 9.9, 14.9, 18.9, 24.9, 29.9, 39, 49, 59], lots: [] };
@@ -401,13 +402,25 @@ function reuseEin(datei, text, ok) {
   fr.readAsText(datei, 'utf-8');
 }
 /** Suche im Gerät: EAN (6–14 Ziffern, exakt), Nummer (1–5 Ziffern: Reuse-Nr oder Zahl der PG-ID), ID (PG-…, RU…), sonst Wörter in Bezeichnung, Marke und ID. Freie zuerst. */
-const MAX_TREFFER = 20;
+const MAX_TREFFER = 20, MAX_PALETTE = 300;
+/* Lagerorte der Reuse-Produkte, die wie eine Palette aussehen (Buchstaben + Zahl: PAL 12, ZRH 4, BASEL 1), Schlüssel ohne Leerschlag/Strich */
+function reuseOrte() {
+  if (D && D._orte) return D._orte;
+  const o = {}; (D ? D.alle : []).forEach((x) => { if (x.art !== 'Reuse' || !x.ort) return; const k = idKey(x.ort); if (/^[A-Z]+\d+$/.test(k) && !o[k]) o[k] = String(x.ort); });
+  if (D) D._orte = o; return o;
+}
 function sucheLokal(q) {
   q = String(q || '').trim(); if (!q || !D) return { treffer: [], total: 0 };
   const z = q.replace(/\s/g, ''), k = idKey(q), nur = boot.suche === 'Nur Reuse' ? 'Reuse' : (boot.suche === 'Nur Retouren' ? 'Retoure' : ''), A = nur ? D.alle.filter((x) => x.art === nur) : D.alle; let tr;
   if (/^\d{6,14}$/.test(z)) { const e = eanNorm(z); tr = A.filter((x) => (e && x._e === e) || x._z === z); }
   else if (/^\d{1,5}$/.test(z)) tr = A.filter((x) => x._z === z || (x.nr && String(x.nr) === z));
   else if (/^(PG|RU)[A-Z]*\d+$/.test(k)) tr = A.filter((x) => x._k === k);
+  else if (/^[A-Z]+\d+$/.test(k) && reuseOrte()[k]) {
+    /* 1.9.0 (Jonas B. 10.12.2026): Palette suchen (z. B. ZRH-4, PAL 12) = alle Reuse-Produkte mit diesem Lagerort aus Bubble */
+    tr = D.alle.filter((x) => x.art === 'Reuse' && idKey(x.ort) === k);
+    tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
+    return { treffer: tr.slice(0, MAX_PALETTE), total: tr.length, palette: reuseOrte()[k] };
+  }
   else { const w = q.toLowerCase().split(/\s+/).filter(Boolean); tr = A.filter((x) => w.every((y) => x._t.indexOf(y) >= 0)); }
   tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
   return { treffer: tr.slice(0, MAX_TREFFER), total: tr.length };
@@ -423,7 +436,7 @@ function suchen() {
     if (!tr.length) { $('treffer').innerHTML = '<div class="note">' + esc(t('nichts', q)) + (lokal ? '<br>' + esc(t('nichtsAkt')) : '') + '</div>'; return; }
     const frei = tr.filter((x) => !x.vergeben);
     if (frei.length === 1 && /^\d{6,14}$/.test(q.replace(/\s/g, ''))) { waehle(frei[0]); return; }   // Scan mit eindeutigem freiem Treffer: direkt weiter
-    zeichneTreffer(tr, r.total);
+    zeichneTreffer(tr, r.total, r.palette);
   };
   const server = () => {
     $('treffer').innerHTML = '<div class="muted">' + t('sucht') + '</div>';
@@ -436,9 +449,9 @@ function suchen() {
   if (!nurReuse && !r.treffer.length && (/^\d{6,14}$/.test(q.replace(/\s/g, '')) || /^PG\d+$/.test(idKey(q)))) { server(); return; }
   zeigen(r, true);
 }
-function zeichneTreffer(tr, total) {
-  window._t = tr; window._tn = total || tr.length;
-  $('treffer').innerHTML = tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + ' <span class="tag">' + (x.art === 'Reuse' ? 'Reuse' : (L === 'en' ? 'Return' : 'Retoure')) + '</span>' + (x.art === 'Reuse' && x.ort ? ' <span class="tag ort">' + esc(x.ort) + '</span>' : '') + '<br><span class="muted">' + esc(x.id) + ' · ' +
+function zeichneTreffer(tr, total, palette) {
+  window._t = tr; window._tn = total || tr.length; window._tp = palette || '';
+  $('treffer').innerHTML = (palette ? '<div class="note">' + esc(t(window._tn === 1 ? 'paletteTreffer1' : 'paletteTreffer', palette, window._tn)) + '</div>' : '') + tr.map((x, i) => '<button class="btn list' + (x.vergeben ? ' vergeben' : '') + '" onclick="waehle(window._t[' + i + '])"><span>' + esc(x.bez) + ' <span class="tag">' + (x.art === 'Reuse' ? 'Reuse' : (L === 'en' ? 'Return' : 'Retoure')) + '</span>' + (x.art === 'Reuse' && x.ort ? ' <span class="tag ort">' + esc(x.ort) + '</span>' : '') + '<br><span class="muted">' + esc(x.id) + ' · ' +
     (x.art === 'Reuse' ? esc(t('neuwert')) + ' ' : (L === 'en' ? 'Orig. ' : 'OVP ')) + 'CHF ' + chf(x.ovp) +
     (x.menge > 1 ? ' · ' + x.menge + '×' : '') + (x.art === 'Reuse' && (x.sammel || x.quelle) ? ' · ' + esc(x.sammel || x.quelle) : '') +
     (x.vergeben ? ' · ' + esc(t('schonIn', String(x.vergeben).replace(/\s*\(.*\)$/, ''))) : '') + '</span></span></button>').join('') +
@@ -477,7 +490,7 @@ function kopfStueck() {
 }
 function startStueck() {
   $('btnNeu').classList.remove('sel'); $('btnGebraucht').classList.remove('sel');
-  $('preisBox').style.display = 'none'; $('preisHand').value = ''; $('btnUebernehmen').disabled = true;
+  $('preisBox').style.display = 'none'; handSetzen(''); $('btnUebernehmen').disabled = true;
   st.wahl = null; st.ovpNA = false; preisModus();
   zeige('stueck');
 }
@@ -497,7 +510,7 @@ function preisModus() {
 }
 function ovpNA() {
   st.ovpNA = !st.ovpNA; st.wahl = null;
-  $('hOvp').value = st.ovpNA ? 'NA' : ''; $('hOvp').readOnly = st.ovpNA; $('preisHand').value = '';
+  $('hOvp').value = st.ovpNA ? 'NA' : ''; $('hOvp').readOnly = st.ovpNA; handSetzen('');
   if (!st.ovpNA) { $('preisBox').style.display = st.zustand ? 'block' : 'none'; setTimeout(() => $('hOvp').focus(), 50); }
   preisModus(); rechne();
 }
@@ -539,8 +552,14 @@ function nachbarn(preis) {
 function stufeWahl(r) {
   const nb = nachbarn(st && st.preis), v = r < 0 ? nb[0] : nb[1];
   if (!v) return;
-  $('preisHand').value = v.toFixed(2); rechne();
+  handSetzen(v); rechne();
 }
+/* 1.9.0 (Jonas B. 10.12.2026): ein anderer Preis nur aus den Preisstufen der Heilsarmee, keine freie Eingabe */
+function handStufen() {
+  const sel = $('preisHand'); if (!sel || sel.options.length > 1) return;
+  sel.innerHTML = '<option value="">' + esc(t('vorschlagNehmen')) + '</option>' + stufen(500).map((x) => '<option value="' + x + '">CHF ' + chf(x) + '</option>').join('');
+}
+function handSetzen(v) { handStufen(); $('preisHand').value = v ? String(Number(v)) : ''; }
 function mengeLesen() { return Math.min(999, Math.max(1, parseInt($('hMenge').value, 10) || 1)); }
 function mengeAendern(d) { $('hMenge').value = String(Math.min(999, Math.max(1, mengeLesen() + d))); }
 function uebernehmen(ok) {
