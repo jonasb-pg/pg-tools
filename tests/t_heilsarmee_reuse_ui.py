@@ -122,6 +122,12 @@ with sync_playwright() as p:
     check('1.9.0 Palette ZRH-4: Hinweis und beide Produkte', 'Palette ZRH-4 (Bubble): 2 Produkte' in tr and 'Lampe Messing' in tr and 'Hocker rot' in tr and 'Stuhl Holz' not in tr)
     pg.fill('#q', 'H-2'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
     check('1.9.0 Palette H-2: ein Produkt', 'Palette H-2 (Bubble): 1 Produkt' in tr and 'Stuhl Holz' in tr)
+    pg.fill('#q', 'ZRH 4 lampe'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
+    check('1.9.1 Palette plus Begriff vorn: nur Lampe auf ZRH-4', 'Lampe Messing' in tr and 'Hocker rot' not in tr and 'ZRH-4 · «lampe»' in tr)
+    pg.fill('#q', 'hocker ZRH-4'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
+    check('1.9.1 Palette plus Begriff hinten', 'Hocker rot' in tr and 'Lampe Messing' not in tr)
+    pg.fill('#q', 'Stuhl Holz'); pg.click('#btnSuchen'); tr = pg.inner_text('#treffer')
+    check('1.9.1 normale Wortsuche unverändert', 'Stuhl Holz' in tr and 'Palette' not in tr)
     pg.fill('#q', 'Lampe'); pg.click('#btnSuchen'); check('1.9.0 Textsuche zeigt Lagerort weiter', pg.inner_text('#treffer .tag.ort') == 'ZRH-4')
     # 1.9.0 Preis von Hand nur aus der Liste
     check('1.9.0 Preis von Hand ist eine Auswahl', pg.evaluate("document.getElementById('preisHand').tagName") == 'SELECT')

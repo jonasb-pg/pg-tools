@@ -409,6 +409,18 @@ function reuseOrte() {
   const o = {}; (D ? D.alle : []).forEach((x) => { if (x.art !== 'Reuse' || !x.ort) return; const k = idKey(x.ort); if (/^[A-Z]+\d+$/.test(k) && !o[k]) o[k] = String(x.ort); });
   if (D) D._orte = o; return o;
 }
+/* Palette am Anfang oder am Ende der Suche (1 oder 2 Wörter, z. B. «PAL 18», «ZRH-4»), dazu mindestens ein Begriff. Sonst null. */
+function paletteUndWort(q) {
+  const t = String(q || '').trim().split(/\s+/).filter(Boolean); if (t.length < 2) return null;
+  const o = reuseOrte();
+  for (const n of [2, 1]) {
+    if (t.length <= n) continue;
+    const vorn = idKey(t.slice(0, n).join(' ')), hinten = idKey(t.slice(-n).join(' '));
+    if (/^[A-Z]+\d+$/.test(vorn) && o[vorn]) return { k: vorn, w: t.slice(n).map((x) => x.toLowerCase()) };
+    if (/^[A-Z]+\d+$/.test(hinten) && o[hinten]) return { k: hinten, w: t.slice(0, -n).map((x) => x.toLowerCase()) };
+  }
+  return null;
+}
 function sucheLokal(q) {
   q = String(q || '').trim(); if (!q || !D) return { treffer: [], total: 0 };
   const z = q.replace(/\s/g, ''), k = idKey(q), nur = boot.suche === 'Nur Reuse' ? 'Reuse' : (boot.suche === 'Nur Retouren' ? 'Retoure' : ''), A = nur ? D.alle.filter((x) => x.art === nur) : D.alle; let tr;
@@ -421,7 +433,16 @@ function sucheLokal(q) {
     tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
     return { treffer: tr.slice(0, MAX_PALETTE), total: tr.length, palette: reuseOrte()[k] };
   }
-  else { const w = q.toLowerCase().split(/\s+/).filter(Boolean); tr = A.filter((x) => w.every((y) => x._t.indexOf(y) >= 0)); }
+  else {
+    const w = q.toLowerCase().split(/\s+/).filter(Boolean), pal = paletteUndWort(q);
+    if (pal) {
+      /* 1.9.1 (Jonas B. 11.12.2026): Palette plus Begriff (z. B. «PAL 18 Lampe»): nur Reuse-Produkte dieser Palette, die den Begriff enthalten */
+      tr = D.alle.filter((x) => x.art === 'Reuse' && idKey(x.ort) === pal.k && pal.w.every((y) => x._t.indexOf(y) >= 0));
+      tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
+      return { treffer: tr.slice(0, MAX_PALETTE), total: tr.length, palette: reuseOrte()[pal.k] + ' · «' + pal.w.join(' ') + '»' };
+    }
+    tr = A.filter((x) => w.every((y) => x._t.indexOf(y) >= 0));
+  }
   tr = tr.map((x) => Object.assign({}, x, { vergeben: D.verg[pgNorm(x.id)] || '' })).sort((a, b) => (a.vergeben ? 1 : 0) - (b.vergeben ? 1 : 0));
   return { treffer: tr.slice(0, MAX_TREFFER), total: tr.length };
 }
