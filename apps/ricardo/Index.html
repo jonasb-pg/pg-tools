@@ -220,6 +220,8 @@
   .cp-top .cp-quelle { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:48px; padding-top:4px; padding-bottom:4px; line-height:1.15; }
   .cp-top .cp-quelle small { display:block; font:500 12px/1.2 var(--sans); text-transform:none; letter-spacing:0; color:#5f5f5c; }
   .cp-top .cp-quelle small:empty { display:none; }
+  .cp-zahlung { align-self:center; padding:6px 12px; border-radius:999px; font:600 13px/1.2 var(--sans); white-space:nowrap; background:#ececea; color:#1a1a1a; }
+  .cp-zahlung.offen { background:#ffbaf5; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
   .chip { border-radius:24px; background:var(--weiss); display:inline-flex; align-items:center; gap:8px; }
   .chip.an { background:var(--pink); font-weight:900; }
@@ -322,6 +324,7 @@
           <button class="cp-quelle" onclick="cpMails()"><span data-t="c.mails"></span><small id="cp-d-mails"></small></button>
           <button class="cp-quelle" onclick="cpBericht()"><span data-t="c.bericht"></span><small id="cp-d-bericht"></small></button>
           <button class="cp-quelle" onclick="cpBank()"><span data-t="c.bank"></span><small id="cp-d-bank"></small></button>
+          <span class="cp-zahlung" id="cp-zahlung" hidden></span>
         </div>
         <div id="cp-warn"></div>
         <div class="chips cp-tun" id="cp-tun"></div>
@@ -2180,7 +2183,7 @@
       var z = bankZeilen(rows);
       if (!z) { lade(false); melde(t('f.t1.format'), 'stop'); return; }
       lade(false);
-      ruf('bankAbgleich', [z], function (r) { BANK = r; $('f-bank-erg').innerHTML = (CPP && CPP.art === 'bank') ? cpBankHtml() : bankHtml(); });
+      ruf('bankAbgleich', [z], function (r) { BANK = r; if (CP && r.zahlungHeute) { CP.zahlungHeute = r.zahlungHeute; var zh = $('cp-zahlung'); if (zh) { zh.className = 'cp-zahlung' + (r.zahlungHeute === 'nein' ? ' offen' : ''); zh.textContent = t(r.zahlungHeute === 'ja' ? 'c.zahlung.ja' : 'c.zahlung.nein'); } } $('f-bank-erg').innerHTML = (CPP && CPP.art === 'bank') ? cpBankHtml() : bankHtml(); });
     };
     lade(true);
     var leser = new FileReader();
@@ -2334,7 +2337,7 @@
   Object.assign(T, {
     'nav.cockpit': ['Cockpit', 'Cockpit'], 'nav.todos': ['To-dos', 'To-dos'], 'nav.listing': ['Listing starten', 'Start listing'], 'nav.zahlen': ['Reporting', 'Reporting'], 'nav.einst': ['Einstellungen', 'Settings'],
     'c.such.platz': ['PG-ID, Titel, Käufer, Verkaufs-Nr.', 'PG-ID, title, buyer, sale no.'],
-    'c.bericht': ['Verkaufsbericht einlesen', 'Import sales report'], 'c.bank': ['Bank-Export einlesen', 'Import bank export'], 'c.listing': ['Listing starten', 'Start listing'],
+    'c.bericht': ['Verkaufsbericht einlesen', 'Import sales report'], 'c.bank': ['Bank-Export einlesen', 'Import bank export'], 'c.zahlung.ja': ['Zahlung heute aktualisiert', 'Payments updated today'], 'c.zahlung.nein': ['Zahlung heute nicht aktualisiert', 'Payments not updated today'], 'c.listing': ['Listing starten', 'Start listing'],
     'c.stand': ['Mails {0} · Verkaufsbericht {1} · Bank-Export {2}', 'Mails {0} · sales report {1} · bank export {2}'], 'c.nie': ['noch nie', 'never'],
     'c.s.bereit': ['Bereit', 'Ready'], 'c.s.online': ['Am Verkaufen', 'Selling'], 'c.s.verkauft': ['Verkauft', 'Sold'], 'c.s.bezahlt': ['Bezahlt', 'Paid'], 'c.s.versendet': ['Versendet', 'Shipped'],
     'c.s.nichtverkauft': ['Nicht verkauft', 'Not sold'], 'c.s.retouren': ['Retouren', 'Returns'], 'c.s.storniert': ['Storniert', 'Cancelled'],
@@ -2584,6 +2587,7 @@
     var k = CP.aufgaben && CP.aufgaben.kontrolle, h = '';
     var kurz = function (x) { return x ? t('c.zuletzt', String(x).replace(/\.(\d{4})\b/, '.')) : t('c.nie'); };
     $('cp-d-mails').textContent = kurz(k && k.letzte); $('cp-d-bericht').textContent = kurz(CP.letzterImport); $('cp-d-bank').textContent = kurz(CP.letzteBank);
+    var zh = $('cp-zahlung'); zh.hidden = !CP.zahlungHeute; zh.className = 'cp-zahlung' + (CP.zahlungHeute === 'nein' ? ' offen' : ''); zh.textContent = CP.zahlungHeute ? t(CP.zahlungHeute === 'ja' ? 'c.zahlung.ja' : 'c.zahlung.nein') : '';
     if (k && !k.aktiv) h += '<div class="meldung warn">' + t('c.mail.aus') + '</div>';
     else if (k && k.warnung) h += '<div class="meldung warn">' + t('c.mail.still', esc(k.letzte)) + '</div>';
     if (k && k.unecht) h += '<div class="meldung warn">' + t('a.unecht', k.unecht) + '</div>';

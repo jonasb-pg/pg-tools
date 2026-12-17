@@ -5,7 +5,7 @@
  * Einmalig: Funktion "einrichten" ausführen. Danach als Web-App bereitstellen.
  */
 
-const VERSION = '2026-12-09.2';
+const VERSION = '2026-12-17.1';
 const TAB_L = 'Listings', TAB_E = 'Einstellungen', TAB_V = 'Versand', TAB_LOG = 'Log', TAB_S = 'Verkäufe', TAB_P = 'Post-Adressen', TAB_W = 'Wochenübersicht', TAB_R = 'Retouren', TAB_A = 'Auszahlungen', TAB_D = 'Doku', TAB_I = 'Posteingang', TAB_F = 'Feedback';
 const TZ = 'Europe/Zurich';
 
@@ -4313,7 +4313,7 @@ function cockpit() {
     nichtverkauft: unverkauft.filter(function (x) { return x.status !== 'Storniert'; }), ohneMail: ohneMail,
     storniert: unverkauft.filter(function (x) { return x.status === 'Storniert'; }),
     retouren: rt.offen, retourenAbgeschlossen: rt.abgeschlossen, retoureGruende: RETOURE_GRUENDE,
-    aufgaben: tg.aufgaben, melden: tg.melden, storno: tg.storno, offenZahlung: tg.offen, doppelt: tg.doppelt, stornoTage: tg.stornoTage, letzteBank: tg.letzteBank,
+    aufgaben: tg.aufgaben, melden: tg.melden, storno: tg.storno, offenZahlung: tg.offen, doppelt: tg.doppelt, stornoTage: tg.stornoTage, letzteBank: tg.letzteBank, zahlungHeute: zahlungHeute_(),
     letzterImport: ue.letzterImport, unzugeordnet: ue.unzugeordnet, aktiv: ue.aktiv, schwelle: ue.schwelle, laufzeit: ue.laufzeit,
     links: { listen: RICARDO_LISTEN, verkauft: RICARDO_VERKAUFT, amVerkaufen: RICARDO_AM_VERKAUFEN, artikel: RICARDO_A },
     regale: { offline: regal_('Bereit'), online: regal_('Am Verkaufen'), unpaid: regal_('Verkauft') }, entscheide: ENTSCHEIDE_UNVERKAUFT,
@@ -4367,7 +4367,19 @@ function bankNorm_(s) {
  */
 function bankAbgleich(zeilen) {
   if (!Array.isArray(zeilen)) throw new Error('Keine Bankdaten erhalten.');
-  return bankAbgleichRechnen_(zeilen, alleVerkaeufe_());
+  const r = bankAbgleichRechnen_(zeilen, alleVerkaeufe_());
+  /* 17.12.2026 (Jonas B.): Hochladen des Bank-Exports zählt als «Zahlung heute aktualisiert», auch ohne Treffer */
+  PropertiesService.getScriptProperties().setProperty('BANK_EXPORT', String(Date.now()));
+  log_('Bank-Export', '', r.gutschriften + ' Gutschriften gelesen');
+  r.zahlungHeute = zahlungHeute_();
+  return r;
+}
+/** Mo–Fr: 'ja' wenn heute ein Bank-Export hochgeladen wurde, sonst 'nein'. Am Wochenende ''. */
+function zahlungHeute_(jetzt) {
+  jetzt = jetzt || new Date();
+  if (Number(Utilities.formatDate(jetzt, TZ, 'u')) > 5) return '';
+  const ts = Number(PropertiesService.getScriptProperties().getProperty('BANK_EXPORT')) || 0;
+  return ts && Utilities.formatDate(new Date(ts), TZ, 'yyyy-MM-dd') === Utilities.formatDate(jetzt, TZ, 'yyyy-MM-dd') ? 'ja' : 'nein';
 }
 function bankAbgleichRechnen_(zeilen, vs) {
   const offen = vs.filter(function (v) { return V_OFFEN.indexOf(v['Status']) !== -1 && !(v['Bezahlt am'] instanceof Date); });

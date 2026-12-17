@@ -29,7 +29,7 @@ COCKPIT = {
     'retourenAbgeschlossen': 3, 'retoureGruende': ['Defekt', 'Transportschaden', 'Falscher Artikel'],
     'aufgaben': AUFGABEN, 'melden': [{'nr': '54000003', 'pgId': 'PG-403', 'titel': 'Lego', 'total': '100.00', 'name': 'M. Keller', 'link': 'https://www.ricardo.ch/de/my-ricardo/selling/order/54000003/'}],
     'storno': [{'nr': '54000002', 'pgId': 'PG-402', 'titel': 'Toner', 'tage': 15, 'status': 'Wartet auf Zahlung', 'storno': 'https://www.ricardo.ch/de/my-ricardo/selling/order/cancelation/54000002/', 'total': '23.80', 'name': 'L. Fischer'}],
-    'offenZahlung': [{'nr': '54000001', 'tage': 1}, {'nr': '54000002', 'tage': 15}], 'doppelt': [], 'stornoTage': 14, 'letzteBank': '30.10.2026 08:37',
+    'offenZahlung': [{'nr': '54000001', 'tage': 1}, {'nr': '54000002', 'tage': 15}], 'doppelt': [], 'stornoTage': 14, 'letzteBank': '30.10.2026 08:37', 'zahlungHeute': 'nein',
     'letzterImport': '30.10.2026', 'unzugeordnet': [], 'aktiv': 111, 'schwelle': 150, 'laufzeit': 6,
     'links': {'listen': 'https://www.ricardo.ch/de/list/', 'verkauft': 'https://www.ricardo.ch/de/my-ricardo/selling/orders/', 'amVerkaufen': 'https://www.ricardo.ch/de/my-ricardo/selling/offers/', 'artikel': 'https://www.ricardo.ch/de/a/'},
     'regale': {'offline': 'Ricardo Offline', 'online': 'Ricardo Online', 'unpaid': 'Ricardo Unpaid'}, 'entscheide': ['Neu listen', 'Anderer Kanal', 'Entsorgung'], 'postBereit': False, 'test': True}
@@ -61,6 +61,12 @@ with sync_playwright() as p:
     def L(): return s.inner_text('#cp-liste').upper()
     def zu(): s.keyboard.press('Escape'); s.wait_for_timeout(50)
     ok('TESTUMGEBUNG' in s.inner_text('#cp-warn'), 'Hinweis Testumgebung')
+    ok(s.is_visible('#cp-zahlung') and s.inner_text('#cp-zahlung').lower() == 'zahlung heute nicht aktualisiert' and 'offen' in s.get_attribute('#cp-zahlung', 'class'), '2026-12-17.1: Hinweis «Zahlung heute nicht aktualisiert» oben (pink)')
+    s.evaluate("CP.zahlungHeute = 'ja'; zeichneCockpit()")
+    ok(s.inner_text('#cp-zahlung').lower() == 'zahlung heute aktualisiert' and 'offen' not in s.get_attribute('#cp-zahlung', 'class'), '2026-12-17.1: nach Bank-Export «Zahlung heute aktualisiert» (grau)')
+    s.evaluate("CP.zahlungHeute = ''; zeichneCockpit()")
+    ok(s.is_hidden('#cp-zahlung'), '2026-12-17.1: am Wochenende kein Hinweis')
+    s.evaluate("CP.zahlungHeute = 'nein'; zeichneCockpit()")
     ok(s.is_hidden('#cp-tun') and s.is_visible('#nav-todos'), 'Zu-tun-Zeile nicht im Cockpit, eigener Reiter To-dos')
     s.click('#nav-todos'); s.wait_for_timeout(100)
     tun = s.inner_text('#cp-tun').upper().replace('\n', ' ')
